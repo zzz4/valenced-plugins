@@ -441,25 +441,48 @@
       );
       cleanup(unsubClip);
 
-      async function copyToClipboard(text) {
-        if (!text) return false;
+      function tryGetClipboardMod() {
+        if (ClipboardMod) return ClipboardMod;
         try {
-          if (typeof ClipboardMod?.setString === "function") {
-            ClipboardMod.setString(String(text));
+          if (RN?.Clipboard) {
+            ClipboardMod = RN.Clipboard;
+            return ClipboardMod;
+          }
+        } catch (_) {}
+        try {
+          const found = finders.findByProps?.("setString");
+          if (found) {
+            ClipboardMod = found;
+            return ClipboardMod;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      async function copyToClipboard(text) {
+        const str = String(text || "");
+        if (!str) return false;
+        const clip = tryGetClipboardMod();
+
+        try {
+          if (typeof clip?.setString === "function") {
+            const ret = clip.setString(str);
+            if (ret && typeof ret.then === "function") await ret;
             return true;
           }
         } catch (_) {}
 
         try {
-          if (typeof ClipboardMod?.setClipboard === "function") {
-            ClipboardMod.setClipboard(String(text));
+          if (typeof clip?.setClipboard === "function") {
+            const ret = clip.setClipboard(str);
+            if (ret && typeof ret.then === "function") await ret;
             return true;
           }
         } catch (_) {}
 
         try {
           if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
-            await navigator.clipboard.writeText(String(text));
+            await navigator.clipboard.writeText(str);
             return true;
           }
         } catch (_) {}
