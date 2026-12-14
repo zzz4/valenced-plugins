@@ -62,7 +62,7 @@
       const head = await fetch(streamUrl, { method: "HEAD" });
       if (head.ok) {
         const len = Number(head.headers.get("content-length") || 0);
-        if (len > maxBytes) return { tooLarge: true };
+        if (len > 0 && len > maxBytes) return { tooLarge: true };
         return {
           streamUrl,
           sizeBytes: len,
@@ -148,6 +148,28 @@
     return null;
   }
 
+  function extractCobaltCandidates(data) {
+    if (!data || typeof data !== "object") return [];
+    const list = [];
+
+    if (typeof data.url === "string" && data.url) {
+      list.push({ url: data.url, filename: data.filename });
+    }
+
+    if (Array.isArray(data.picker)) {
+      for (const item of data.picker) {
+        if (item && typeof item.url === "string" && item.url) {
+          list.push({
+            url: item.url,
+            filename: item.filename || data.filename,
+          });
+        }
+      }
+    }
+
+    return list;
+  }
+
   async function resolveBestStream(videoUrl, profile) {
     if (TIKTOK_REGEX.test(videoUrl)) {
       const tt = await resolveTikTok(videoUrl, profile.maxBytes);
@@ -157,7 +179,8 @@
     for (const quality of profile.qualities) {
       for (const endpoint of COBALT_ENDPOINTS) {
         try {
-          const res = await fetch(endpoint, {
+          const baseEndpoint = endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
+          const res = await fetch(baseEndpoint, {
             method: "POST",
             headers: {
               Accept: "application/json",
@@ -173,23 +196,20 @@
 
           if (!res.ok) continue;
           const data = await res.json();
-          const streamUrl =
-            data.url ||
-            (Array.isArray(data.picker) && data.picker[0]?.url) ||
-            null;
+          if (data?.status === "error") continue;
 
-          if (!streamUrl) continue;
-
-          const checked = await checkStreamSize(
-            streamUrl,
-            `${quality}p`,
-            data.filename || `video_${quality}p.mp4`,
-            profile.maxBytes
-          );
-
-          if (!checked) continue;
-          if (checked.tooLarge) break;
-          return checked;
+          const candidates = extractCobaltCandidates(data);
+          for (const cand of candidates) {
+            const checked = await checkStreamSize(
+              cand.url,
+              `${quality}p`,
+              cand.filename || `video_${quality}p.mp4`,
+              profile.maxBytes
+            );
+            if (!checked) continue;
+            if (checked.tooLarge) continue;
+            return checked;
+          }
         } catch (_) {
           continue;
         }
