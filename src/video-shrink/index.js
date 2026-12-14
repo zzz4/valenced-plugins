@@ -170,10 +170,11 @@
     return list;
   }
 
-  async function resolveBestStream(videoUrl, profile) {
+  async function resolveBestStream(videoUrl, profile, errorsLog) {
     if (TIKTOK_REGEX.test(videoUrl)) {
       const tt = await resolveTikTok(videoUrl, profile.maxBytes);
       if (tt) return tt;
+      errorsLog?.push("TikTok: no playable stream under size limit");
     }
 
     for (const quality of profile.qualities) {
@@ -194,11 +195,23 @@
             }),
           });
 
-          if (!res.ok) continue;
+          if (!res.ok) {
+            errorsLog?.push(`${baseEndpoint} (${quality}p): HTTP ${res.status}`);
+            continue;
+          }
           const data = await res.json();
-          if (data?.status === "error") continue;
+          if (data?.status === "error") {
+            const errCode = data?.error?.code || data?.text || "cobalt error";
+            errorsLog?.push(`${baseEndpoint} (${quality}p): ${errCode}`);
+            continue;
+          }
 
           const candidates = extractCobaltCandidates(data);
+          if (!candidates.length) {
+            errorsLog?.push(`${baseEndpoint} (${quality}p): empty stream list`);
+            continue;
+          }
+
           for (const cand of candidates) {
             const checked = await checkStreamSize(
               cand.url,
@@ -207,10 +220,14 @@
               profile.maxBytes
             );
             if (!checked) continue;
-            if (checked.tooLarge) continue;
+            if (checked.tooLarge) {
+              errorsLog?.push(`${baseEndpoint} (${quality}p): exceeded ${profile.labelMB}`);
+              continue;
+            }
             return checked;
           }
-        } catch (_) {
+        } catch (e) {
+          errorsLog?.push(`${endpoint} (${quality}p): ${e?.message || String(e)}`);
           continue;
         }
       }
@@ -249,7 +266,7 @@
         } else if (xhr.status === 413) {
           reject(new Error(`File > ${labelMB} limit (HTTP 413)`));
         } else {
-          const snippet = typeof xhr.responseText === "string" ? xhr.responseText.slice(0, 60) : "";
+          const snippet = typeof xhr.responseText === "string" ? xhr.responseText.slice(0, 120) : "";
           reject(new Error(`HTTP ${xhr.status}${snippet ? `: ${snippet}` : ""}`));
         }
       };
@@ -272,6 +289,7 @@
       let TokenStore = null;
       let UserStore = null;
       let MessageActions = null;
+      let ClipboardMod = RN?.Clipboard || null;
 
       const unsubToken = finders.getModules(
         finders.filters.withProps("getToken", "setToken"),
@@ -284,6 +302,40 @@
         (m) => (UserStore = m)
       );
       cleanup(unsubUser);
+
+      const unsubClip = finders.getModules(
+        finders.filters.withProps("setString"),
+        (m) => {
+          if (!ClipboardMod) ClipboardMod = m;
+        }
+      );
+      cleanup(unsubClip);
+
+      async function copyToClipboard(text) {
+        if (!text) return false;
+        try {
+          if (typeof ClipboardMod?.setString === "function") {
+            ClipboardMod.setString(String(text));
+            return true;
+          }
+        } catch (_) {}
+
+        try {
+          if (typeof ClipboardMod?.setClipboard === "function") {
+            ClipboardMod.setClipboard(String(text));
+            return true;
+          }
+        } catch (_) {}
+
+        try {
+          if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
+            await navigator.clipboard.writeText(String(text));
+            return true;
+          }
+        } catch (_) {}
+
+        return false;
+      }
 
       const styles = StyleSheet.create({
         row: {
@@ -367,7 +419,7 @@
             text,
             icon,
             variant,
-            duration: 1400,
+            duration: 1800,
           });
         } catch (_) {}
       }
@@ -386,13 +438,18 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
+        const errorsLog = [];
         showSendingToast();
 
         try {
-          const result = await resolveBestStream(videoUrl, profile);
+          const result = await resolveBestStream(videoUrl, profile, errorsLog);
           if (!result) {
+            const detail = errorsLog.length
+              ? errorsLog.join(" | ")
+              : `No stream found for ${videoUrl} (${profile.tierName} / ${profile.labelMB})`;
+            await copyToClipboard(`[Video Shrink] ${detail}`);
             hideSendingToast();
-            showDoneToast("Sent link", "default");
+            showDoneToast("Sent link (error copied)", "default");
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
@@ -410,8 +467,11 @@
           hideSendingToast();
           showDoneToast("Sent", "success");
         } catch (err) {
+          const msg = err?.message || String(err);
+          const extra = errorsLog.length ? ` (${errorsLog.join(" | ")})` : "";
+          await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
           hideSendingToast();
-          showDoneToast("Sent link", "critical");
+          showDoneToast("Sent link (error copied)", "critical");
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
