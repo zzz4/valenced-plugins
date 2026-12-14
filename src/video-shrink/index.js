@@ -342,69 +342,6 @@
         }
       );
       cleanup(unsubMessages);
-
-      const unsubLongPress = finders.getModules(
-        finders.filters.withName("LongPressMessageActionSheet"),
-        (mod) => {
-          const unpatch = patcher.after(mod, "default", (args, res) => {
-            try {
-              const props = args && args[0];
-              const msg = props?.message;
-              const channel = props?.channel;
-              const content = typeof msg?.content === "string" ? msg.content : "";
-              const match = content.match(VIDEO_URL_REGEX);
-              if (!match || !channel?.id) return res;
-
-              const ActionSheetRow = Design.ActionSheetRow;
-              const VideoIcon =
-                valenced.utils?.discord?.lookupGeneratedIconComponent?.("VideoIcon");
-
-              const row = jsx(
-                ActionSheetRow.Group,
-                {
-                  children: jsx(ActionSheetRow, {
-                    label: "Convert & Upload (≤20MB)",
-                    icon: VideoIcon
-                      ? jsx(ActionSheetRow.Icon, { IconComponent: VideoIcon })
-                      : undefined,
-                    onPress: () => {
-                      valenced.discord?.actions?.ActionSheetActionCreators?.hideActionSheet?.();
-                      processAndSend(channel.id, match[0], null, null);
-                    },
-                  }),
-                },
-                "video-shrink-action"
-              );
-
-              const attach = (node) => {
-                if (!node || typeof node !== "object") return false;
-                if (Array.isArray(node)) {
-                  for (let i = 0; i < node.length; i++) {
-                    if (attach(node[i])) return true;
-                  }
-                  return false;
-                }
-                if (node.type === Design.ActionSheet && node.props) {
-                  const existing = Array.isArray(node.props.children)
-                    ? node.props.children
-                    : node.props.children
-                    ? [node.props.children]
-                    : [];
-                  node.props.children = existing.concat([row]);
-                  return true;
-                }
-                return attach(node.props?.children);
-              };
-
-              attach(res);
-            } catch (_) {}
-            return res;
-          });
-          cleanup(unpatch);
-        },
-        { returnNamespace: true }
-      );
-      cleanup(unsubLongPress);
     },
   });
 
