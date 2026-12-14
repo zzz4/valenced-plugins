@@ -80,8 +80,7 @@
     };
   }
 
-  async function resolveTikTok(videoUrl, maxBytes, onStep) {
-    await onStep?.("Finding TikTok stream...", 0.35);
+  async function resolveTikTok(videoUrl, maxBytes) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
         method: "POST",
@@ -96,7 +95,6 @@
         const json = await res.json();
         const d = json?.data;
         if (d) {
-          await onStep?.("Checking TikTok stream...", 0.55);
           const candidates = [
             { url: normalizeUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
             { url: normalizeUrl(d.play), size: Number(d.size || 0), q: "SD" },
@@ -120,7 +118,6 @@
     } catch (_) {}
 
     try {
-      await onStep?.("Finding fallback stream...", 0.42);
       const res2 = await fetch("https://lovetik.com/api/ajax/search", {
         method: "POST",
         headers: {
@@ -137,7 +134,6 @@
           (l) => typeof l?.a === "string" && l.a.startsWith("http") && /mp4/i.test(l.t || "")
         );
         for (const item of mp4Links) {
-          await onStep?.("Checking stream...", 0.55);
           const checked = await checkStreamSize(
             item.a,
             item.t?.includes("HD") ? "HD" : "SD",
@@ -152,13 +148,11 @@
     return null;
   }
 
-  async function resolveBestStream(videoUrl, profile, onStep) {
+  async function resolveBestStream(videoUrl, profile) {
     if (TIKTOK_REGEX.test(videoUrl)) {
-      const tt = await resolveTikTok(videoUrl, profile.maxBytes, onStep);
+      const tt = await resolveTikTok(videoUrl, profile.maxBytes);
       if (tt) return tt;
     }
-
-    await onStep?.("Finding video stream...", 0.35);
 
     for (const quality of profile.qualities) {
       for (const endpoint of COBALT_ENDPOINTS) {
@@ -186,7 +180,6 @@
 
           if (!streamUrl) continue;
 
-          await onStep?.(`Checking stream (${quality}p)...`, 0.55);
           const checked = await checkStreamSize(
             streamUrl,
             `${quality}p`,
@@ -247,12 +240,10 @@
     });
   }
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
       const RN = valenced.react.ReactNative;
-      const { View, Text, StyleSheet } = RN;
+      const { View, Text, ActivityIndicator, StyleSheet } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -273,50 +264,31 @@
       );
       cleanup(unsubUser);
 
-      const barStyles = StyleSheet.create({
-        wrap: {
-          minWidth: 210,
+      const styles = StyleSheet.create({
+        row: {
+          flexDirection: "row",
+          alignItems: "center",
           paddingVertical: 2,
         },
         label: {
           color: "#F2F3F5",
           fontSize: 13,
           fontWeight: "600",
-          marginBottom: 6,
-        },
-        track: {
-          width: "100%",
-          height: 4,
-          borderRadius: 999,
-          backgroundColor: "rgba(255, 255, 255, 0.16)",
-          overflow: "hidden",
-        },
-        fill: {
-          height: "100%",
-          borderRadius: 999,
-          backgroundColor: "#5865F2",
+          marginLeft: 8,
         },
       });
 
-      function CleanProgressBar({ label, ratio }) {
-        const clamped = Math.max(0.08, Math.min(1, ratio));
-        const pct = `${Math.round(clamped * 100)}%`;
+      function SendingBadge() {
         return jsxs(View, {
-          style: barStyles.wrap,
+          style: styles.row,
           children: [
-            jsx(Text, {
-              style: barStyles.label,
-              numberOfLines: 1,
-              children: `${label} (${pct})`,
+            jsx(ActivityIndicator, {
+              size: "small",
+              color: "#5865F2",
             }),
-            jsx(View, {
-              style: barStyles.track,
-              children: jsx(View, {
-                style: [
-                  barStyles.fill,
-                  { width: pct },
-                ],
-              }),
+            jsx(Text, {
+              style: styles.label,
+              children: "Sending...",
             }),
           ],
         });
@@ -324,20 +296,31 @@
 
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
-      let stepCounter = 0;
 
-      async function showProgressBar(label, ratio, variant = "default", duration = 5000, minHoldMs = 350) {
+      function showSendingToast() {
         try {
-          stepCounter += 1;
-          ToastActionCreators?.open?.(`video-shrink-step-${stepCounter}`, {
-            text: jsx(CleanProgressBar, { label, ratio }),
+          ToastActionCreators?.open?.("video-shrink-sending", {
+            text: jsx(SendingBadge, {}),
+            variant: "default",
+            duration: 30000,
+          });
+        } catch (_) {}
+      }
+
+      function hideSendingToast() {
+        try {
+          ToastActionCreators?.close?.();
+        } catch (_) {}
+      }
+
+      function showDoneToast(text, variant = "success") {
+        try {
+          ToastActionCreators?.open?.("video-shrink-done", {
+            text,
             icon,
             variant,
-            duration,
+            duration: 1400,
           });
-          if (minHoldMs > 0) {
-            await sleep(minHoldMs);
-          }
         } catch (_) {}
       }
 
@@ -355,22 +338,18 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        await showProgressBar("Extracting link...", 0.15, "default", 5000, 350);
+        showSendingToast();
 
         try {
-          const result = await resolveBestStream(videoUrl, profile, async (stepLabel, stepRatio) => {
-            await showProgressBar(stepLabel, stepRatio, "default", 5000, 350);
-          });
-
+          const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            await showProgressBar("Stream unavailable, sent link", 1, "default", 2000, 0);
+            hideSendingToast();
+            showDoneToast("Sent link", "default");
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
             return;
           }
-
-          await showProgressBar(`Uploading to Discord (${result.quality})...`, 0.8, "default", 15000, 200);
 
           await uploadToDiscord(
             channelId,
@@ -380,9 +359,11 @@
             profile.labelMB
           );
 
-          await showProgressBar(`Video sent (${result.quality})`, 1, "success", 1800, 0);
+          hideSendingToast();
+          showDoneToast("Sent", "success");
         } catch (err) {
-          await showProgressBar("Upload failed, sent link", 1, "critical", 2200, 0);
+          hideSendingToast();
+          showDoneToast("Sent link", "critical");
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
