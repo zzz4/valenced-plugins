@@ -2,8 +2,7 @@
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
   const { jsx, Fragment } = jsxRuntime;
-  const MAX_BYTES = 20 * 1024 * 1024 - 128 * 1024; // 19.87 Mo
-  const QUALITIES = ["720", "480", "360"];
+  const MB = 1024 * 1024;
 
   const COBALT_ENDPOINTS = [
     "https://api.cobalt.tools/",
@@ -17,6 +16,41 @@
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
 
   const activeJobs = new Set();
+
+  function getNitroUploadProfile(UserStore) {
+    try {
+      const user = UserStore?.getCurrentUser?.();
+      const premiumType = Number(user?.premiumType || 0);
+
+      // 2 = Nitro Full (500 MB)
+      if (premiumType === 2) {
+        return {
+          tierName: "Nitro",
+          labelMB: "500MB",
+          maxBytes: 495 * MB,
+          qualities: ["1080", "720", "480", "360"],
+        };
+      }
+
+      // 1 = Nitro Classic, 3 = Nitro Basic (50 MB)
+      if (premiumType === 1 || premiumType === 3) {
+        return {
+          tierName: premiumType === 3 ? "Nitro Basic" : "Nitro Classic",
+          labelMB: "50MB",
+          maxBytes: 49.5 * MB,
+          qualities: ["1080", "720", "480", "360"],
+        };
+      }
+    } catch (_) {}
+
+    // 0 = Free tier (10 MB)
+    return {
+      tierName: "Free",
+      labelMB: "10MB",
+      maxBytes: 9.8 * MB,
+      qualities: ["720", "480", "360"],
+    };
+  }
 
   function toast(text, iconName) {
     try {
@@ -38,12 +72,12 @@
     return null;
   }
 
-  async function checkStreamSize(streamUrl, qualityLabel, fallbackName) {
+  async function checkStreamSize(streamUrl, qualityLabel, fallbackName, maxBytes) {
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
       if (head.ok) {
         const len = Number(head.headers.get("content-length") || 0);
-        if (len > MAX_BYTES) return { tooLarge: true };
+        if (len > maxBytes) return { tooLarge: true };
         return {
           streamUrl,
           sizeBytes: len,
@@ -61,7 +95,7 @@
     };
   }
 
-  async function resolveTikTok(videoUrl) {
+  async function resolveTikTok(videoUrl, maxBytes) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
         method: "POST",
@@ -82,11 +116,12 @@
           ].filter((c) => Boolean(c.url));
 
           for (const c of candidates) {
-            if (c.size > 0 && c.size > MAX_BYTES) continue;
+            if (c.size > 0 && c.size > maxBytes) continue;
             const checked = await checkStreamSize(
               c.url,
               c.q,
-              `tiktok_${d.id || Date.now()}.mp4`
+              `tiktok_${d.id || Date.now()}.mp4`,
+              maxBytes
             );
             if (checked && !checked.tooLarge) {
               if (!checked.sizeBytes && c.size > 0) checked.sizeBytes = c.size;
@@ -117,7 +152,8 @@
           const checked = await checkStreamSize(
             item.a,
             item.t?.includes("HD") ? "HD" : "SD",
-            `tiktok_${Date.now()}.mp4`
+            `tiktok_${Date.now()}.mp4`,
+            maxBytes
           );
           if (checked && !checked.tooLarge) return checked;
         }
@@ -127,13 +163,13 @@
     return null;
   }
 
-  async function resolveBestStream(videoUrl) {
+  async function resolveBestStream(videoUrl, profile) {
     if (TIKTOK_REGEX.test(videoUrl)) {
-      const tt = await resolveTikTok(videoUrl);
+      const tt = await resolveTikTok(videoUrl, profile.maxBytes);
       if (tt) return tt;
     }
 
-    for (const quality of QUALITIES) {
+    for (const quality of profile.qualities) {
       for (const endpoint of COBALT_ENDPOINTS) {
         try {
           const res = await fetch(endpoint, {
@@ -162,7 +198,8 @@
           const checked = await checkStreamSize(
             streamUrl,
             `${quality}p`,
-            data.filename || `video_${quality}p.mp4`
+            data.filename || `video_${quality}p.mp4`,
+            profile.maxBytes
           );
 
           if (!checked) continue;
@@ -176,7 +213,7 @@
     return null;
   }
 
-  async function uploadToDiscord(channelId, fileData, extraText, TokenStore) {
+  async function uploadToDiscord(channelId, fileData, extraText, TokenStore, labelMB) {
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
 
@@ -207,7 +244,7 @@
 
     if (!uploadRes.ok) {
       if (uploadRes.status === 413) {
-        throw new Error("File > 20MB limit (HTTP 413)");
+        throw new Error(`File > ${labelMB} account limit (HTTP 413)`);
       }
       const errText = await uploadRes.text().catch(() => "");
       throw new Error(`HTTP ${uploadRes.status}${errText ? `: ${errText.slice(0, 60)}` : ""}`);
@@ -221,6 +258,7 @@
       const Design = valenced.discord.design.Design;
 
       let TokenStore = null;
+      let UserStore = null;
       let MessageActions = null;
 
       const unsubToken = finders.getModules(
@@ -228,6 +266,12 @@
         (m) => (TokenStore = m)
       );
       cleanup(unsubToken);
+
+      const unsubUser = finders.getModules(
+        finders.filters.withProps("getUser", "getCurrentUser"),
+        (m) => (UserStore = m)
+      );
+      cleanup(unsubUser);
 
       function sendNormally(channelId, originalMessage) {
         if (!MessageActions?.sendMessage) return;
@@ -242,11 +286,13 @@
         if (activeJobs.has(jobKey)) return;
         activeJobs.add(jobKey);
 
-        toast("Resolving video (≤20MB)...", "DownloadIcon");
+        const profile = getNitroUploadProfile(UserStore);
+        toast(`Resolving video (≤${profile.labelMB} • ${profile.tierName})...`, "DownloadIcon");
+
         try {
-          const result = await resolveBestStream(videoUrl);
+          const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            toast("Could not extract video stream. Sending link instead.", "CircleXIcon");
+            toast(`Video unavailable or >${profile.labelMB}. Sending link instead.`, "CircleXIcon");
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
@@ -255,10 +301,16 @@
 
           const sizeLabel =
             result.sizeBytes > 0
-              ? ` (${(result.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`
+              ? ` (${(result.sizeBytes / MB).toFixed(1)} MB)`
               : "";
           toast(`Uploading ${result.quality}${sizeLabel}...`, "UploadIcon");
-          await uploadToDiscord(channelId, result, remainingText || "", TokenStore);
+          await uploadToDiscord(
+            channelId,
+            result,
+            remainingText || "",
+            TokenStore,
+            profile.labelMB
+          );
         } catch (err) {
           toast(`Video Shrink: ${err?.message || "Upload failed"}`, "CircleXIcon");
           if (originalMessage) {
@@ -275,6 +327,7 @@
         const AlertActionButton = Design.AlertActionButton;
         const Text = Design.Text;
         const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
+        const profile = getNitroUploadProfile(UserStore);
 
         if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
           processAndSend(channelId, videoUrl, remainingText, originalMessage);
@@ -287,15 +340,14 @@
             title: "Video Link Detected",
             extraContent: jsx(Text, {
               variant: "text-sm/normal",
-              children:
-                "Do you want to convert and upload this video directly (≤20MB), or send the link normally?",
+              children: `Upload this video directly as a file (up to ${profile.labelMB} for your ${profile.tierName} plan), or send the link normally?`,
             }),
             actions: jsx(Fragment, {
               children: [
                 jsx(
                   AlertActionButton,
                   {
-                    text: "Upload Video (≤20MB)",
+                    text: `Upload Video (≤${profile.labelMB})`,
                     variant: "primary",
                     onPress: () =>
                       processAndSend(channelId, videoUrl, remainingText, originalMessage),

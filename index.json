@@ -5,16 +5,16 @@
   "plugins": {
     "zeno.video-shrink": {
       "name": "Video Shrink",
-      "description": "Asks whether to convert and upload YouTube, TikTok, X & Instagram videos under 20MB or send the link normally.",
+      "description": "Automatically detects your Discord Nitro tier to scale the max upload size (10MB / 50MB / 500MB) and lets you choose between uploading YouTube, TikTok, X & Instagram videos as files or sending the link normally.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.6"
+        "latest": "1.1.0"
       },
       "versions": {
-        "1.0.6": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.0.6.zip",
-          "sha256": "eba779df95f56d0ea7437848da7064353c88cee1b48e1f27c18facc68ea2f8c2",
-          "size": 3964,
+        "1.1.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.1.0.zip",
+          "sha256": "f1f77520b3fafc65674a97e3cf4c95e733be009cb37b2c35d6f62561fe05f6e6",
+          "size": 4351,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
