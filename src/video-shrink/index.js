@@ -247,6 +247,8 @@
     });
   }
 
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
       const RN = valenced.react.ReactNative;
@@ -298,20 +300,21 @@
 
       function CleanProgressBar({ label, ratio }) {
         const clamped = Math.max(0.08, Math.min(1, ratio));
+        const pct = `${Math.round(clamped * 100)}%`;
         return jsxs(View, {
           style: barStyles.wrap,
           children: [
             jsx(Text, {
               style: barStyles.label,
               numberOfLines: 1,
-              children: label,
+              children: `${label} (${pct})`,
             }),
             jsx(View, {
               style: barStyles.track,
               children: jsx(View, {
                 style: [
                   barStyles.fill,
-                  { width: `${Math.round(clamped * 100)}%` },
+                  { width: pct },
                 ],
               }),
             }),
@@ -322,30 +325,19 @@
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
       let stepCounter = 0;
+      let lastShownAt = 0;
 
-      function showProgressBar(label, ratio) {
+      async function showProgressBar(label, ratio, variant = "default", duration = 6000) {
         try {
+          const now = Date.now();
+          const delta = now - lastShownAt;
+          if (delta < 280) {
+            await sleep(280 - delta);
+          }
           stepCounter += 1;
-          ToastActionCreators?.close?.();
+          lastShownAt = Date.now();
           ToastActionCreators?.open?.(`video-shrink-step-${stepCounter}`, {
             text: jsx(CleanProgressBar, { label, ratio }),
-            icon,
-            variant: "default",
-            duration: 60000,
-          });
-        } catch (_) {}
-      }
-
-      function closeProgressBar() {
-        try {
-          ToastActionCreators?.close?.();
-        } catch (_) {}
-      }
-
-      function showEndToast(text, variant, duration = 1400) {
-        try {
-          ToastActionCreators?.open?.("video-shrink-end", {
-            text,
             icon,
             variant,
             duration,
@@ -367,23 +359,22 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        showProgressBar("Extracting link...", 0.15);
+        await showProgressBar("Extracting link...", 0.15, "default", 6000);
 
         try {
           const result = await resolveBestStream(videoUrl, profile, (stepLabel, stepRatio) => {
-            showProgressBar(stepLabel, stepRatio);
+            showProgressBar(stepLabel, stepRatio, "default", 6000);
           });
 
           if (!result) {
-            closeProgressBar();
-            showEndToast("Stream unavailable, sent link", "default", 1800);
+            await showProgressBar("Stream unavailable, sent link", 1, "default", 2000);
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
             return;
           }
 
-          showProgressBar(`Uploading to Discord (${result.quality})...`, 0.8);
+          await showProgressBar(`Uploading to Discord (${result.quality})...`, 0.8, "default", 15000);
 
           await uploadToDiscord(
             channelId,
@@ -393,14 +384,9 @@
             profile.labelMB
           );
 
-          showProgressBar("Video sent", 1);
-          setTimeout(() => {
-            closeProgressBar();
-            showEndToast(`Video sent (${result.quality})`, "success", 1400);
-          }, 500);
+          await showProgressBar(`Video sent (${result.quality})`, 1, "success", 1800);
         } catch (err) {
-          closeProgressBar();
-          showEndToast("Upload failed, sent link", "critical", 2000);
+          await showProgressBar("Upload failed, sent link", 1, "critical", 2200);
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
