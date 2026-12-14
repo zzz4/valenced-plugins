@@ -1,7 +1,7 @@
 (function (exports, jsxRuntime) {
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-  const { jsx, jsxs, Fragment } = jsxRuntime;
+  const { jsx, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
 
   const COBALT_ENDPOINTS = [
@@ -16,19 +16,6 @@
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
 
   const activeJobs = new Set();
-
-  // --- Etat global de la barre de progression ---
-  let progressState = null; // { title, subtitle, percent, indeterminate }
-  const progressListeners = new Set();
-
-  function setProgress(next) {
-    progressState = next;
-    progressListeners.forEach((fn) => {
-      try {
-        fn(progressState);
-      } catch (_) {}
-    });
-  }
 
   function getNitroUploadProfile(UserStore) {
     try {
@@ -62,13 +49,18 @@
     };
   }
 
-  function toast(text, iconName) {
+  function buildBar(pct) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    const filled = Math.round(clamped / 10);
+    return `[${"#".repeat(filled)}${"-".repeat(10 - filled)}] ${clamped}%`;
+  }
+
+  function showProgressToast(text, iconName = "UploadIcon") {
     try {
-      const icon = iconName
-        ? valenced.utils?.discord?.lookupGeneratedIconComponent?.(iconName)
-        : undefined;
+      const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.(iconName);
+      // Utilise une clé fixe "video-shrink-progress" pour remplacer le toast au lieu de les empiler
       valenced.discord?.actions?.ToastActionCreators?.open?.(
-        `video-shrink-${Date.now()}`,
+        "video-shrink-progress",
         { text, icon }
       );
     } catch (_) {}
@@ -248,20 +240,31 @@
       xhr.open("POST", `https://discord.com/api/v9/channels/${channelId}/messages`);
       xhr.setRequestHeader("Authorization", token);
 
+      let realProgressSeen = false;
+      let simulatedPct = 10;
+
+      // Fallback fluide si OkHttp natif ne remonte pas les événements intermédiaires
+      const ticker = setInterval(() => {
+        if (!realProgressSeen && simulatedPct < 90) {
+          simulatedPct += Math.max(2, Math.round((92 - simulatedPct) * 0.18));
+          onProgress(simulatedPct);
+        }
+      }, 650);
+
       if (xhr.upload) {
         xhr.upload.onprogress = (evt) => {
           if (evt && evt.lengthComputable && evt.total > 0) {
+            realProgressSeen = true;
             const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
-            onProgress(pct, evt.loaded, evt.total);
-          } else if (evt && evt.loaded > 0) {
-            onProgress(-1, evt.loaded, fileData.sizeBytes || 0);
+            onProgress(pct);
           }
         };
       }
 
       xhr.onload = () => {
+        clearInterval(ticker);
         if (xhr.status >= 200 && xhr.status < 300) {
-          onProgress(100, fileData.sizeBytes || 1, fileData.sizeBytes || 1);
+          onProgress(100);
           resolve();
         } else if (xhr.status === 413) {
           reject(new Error(`File > ${labelMB} account limit (HTTP 413)`));
@@ -271,17 +274,22 @@
         }
       };
 
-      xhr.onerror = () => reject(new Error("Network error during upload"));
-      xhr.ontimeout = () => reject(new Error("Upload timed out"));
+      xhr.onerror = () => {
+        clearInterval(ticker);
+        reject(new Error("Network error during upload"));
+      };
+      xhr.ontimeout = () => {
+        clearInterval(ticker);
+        reject(new Error("Upload timed out"));
+      };
+
+      onProgress(10);
       xhr.send(form);
     });
   }
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
-      const React = valenced.react.React;
-      const RN = valenced.react.ReactNative;
-      const { View, Text, StyleSheet } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -302,129 +310,6 @@
       );
       cleanup(unsubUser);
 
-      // --- Composant Barre de progression flottante ---
-      const styles = StyleSheet.create({
-        wrapper: {
-          position: "absolute",
-          top: 52,
-          left: 14,
-          right: 14,
-          zIndex: 9999,
-          alignItems: "center",
-        },
-        card: {
-          width: "100%",
-          maxWidth: 420,
-          backgroundColor: "#1E1F22",
-          borderRadius: 12,
-          paddingVertical: 10,
-          paddingHorizontal: 14,
-          borderWidth: 1,
-          borderColor: "rgba(255,255,255,0.12)",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.4,
-          shadowRadius: 6,
-          elevation: 8,
-        },
-        headerRow: {
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 6,
-        },
-        title: {
-          color: "#FFFFFF",
-          fontSize: 13,
-          fontWeight: "700",
-        },
-        percentText: {
-          color: "#5865F2",
-          fontSize: 12,
-          fontWeight: "800",
-        },
-        subtitle: {
-          color: "#B5BAC1",
-          fontSize: 11,
-          marginBottom: 7,
-        },
-        track: {
-          width: "100%",
-          height: 6,
-          borderRadius: 3,
-          backgroundColor: "#2B2D31",
-          overflow: "hidden",
-        },
-        fill: {
-          height: "100%",
-          borderRadius: 3,
-          backgroundColor: "#5865F2",
-        },
-      });
-
-      function UploadProgressBanner() {
-        const [state, setState] = React.useState(progressState);
-
-        React.useEffect(() => {
-          progressListeners.add(setState);
-          return () => progressListeners.delete(setState);
-        }, []);
-
-        if (!state) return null;
-
-        const pct = Math.max(0, Math.min(100, state.percent || 0));
-
-        return jsx(View, {
-          pointerEvents: "none",
-          style: styles.wrapper,
-          children: jsxs(View, {
-            style: styles.card,
-            children: [
-              jsxs(View, {
-                style: styles.headerRow,
-                children: [
-                  jsx(Text, { style: styles.title, children: state.title }),
-                  jsx(Text, {
-                    style: styles.percentText,
-                    children: state.indeterminate ? "..." : `${pct}%`,
-                  }),
-                ],
-              }),
-              state.subtitle
-                ? jsx(Text, {
-                    style: styles.subtitle,
-                    numberOfLines: 1,
-                    children: state.subtitle,
-                  })
-                : null,
-              jsx(View, {
-                style: styles.track,
-                children: jsx(View, {
-                  style: [
-                    styles.fill,
-                    { width: state.indeterminate ? "35%" : `${pct}%` },
-                  ],
-                }),
-              }),
-            ],
-          }),
-        });
-      }
-
-      const unsubPanels = finders.getModules(
-        finders.filters.withName("PanelsView"),
-        (mod) => {
-          const unpatch = patcher.after(mod, "default", (_args, res) => {
-            return jsxs(Fragment, {
-              children: [res, jsx(UploadProgressBanner, {})],
-            });
-          });
-          cleanup(unpatch);
-        },
-        { returnNamespace: true }
-      );
-      cleanup(unsubPanels);
-
       function sendNormally(channelId, originalMessage) {
         if (!MessageActions?.sendMessage) return;
         MessageActions.sendMessage(channelId, {
@@ -439,31 +324,20 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        setProgress({
-          title: "Video Shrink - Fetching stream...",
-          subtitle: `Checking best quality <= ${profile.labelMB} (${profile.tierName})`,
-          percent: 15,
-          indeterminate: true,
-        });
+        showProgressToast(`Fetching video (<= ${profile.labelMB})...`, "DownloadIcon");
 
         try {
           const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            setProgress(null);
-            toast(`Video unavailable or >${profile.labelMB}. Sending link instead.`, "CircleXIcon");
+            showProgressToast(`Unavailable or >${profile.labelMB}. Sending link...`, "CircleXIcon");
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
             return;
           }
 
-          const totalMB = result.sizeBytes > 0 ? (result.sizeBytes / MB).toFixed(1) : null;
-          setProgress({
-            title: `Uploading ${result.quality} video...`,
-            subtitle: totalMB ? `0.0 / ${totalMB} MB` : "Transferring to Discord...",
-            percent: 5,
-            indeterminate: false,
-          });
+          const sizeSuffix =
+            result.sizeBytes > 0 ? ` (${(result.sizeBytes / MB).toFixed(1)} MB)` : "";
 
           await uploadToDiscordWithProgress(
             channelId,
@@ -471,41 +345,17 @@
             remainingText || "",
             TokenStore,
             profile.labelMB,
-            (pct, loaded, total) => {
-              const loadedMB = (loaded / MB).toFixed(1);
-              const knownTotalMB = total > 0 ? (total / MB).toFixed(1) : totalMB;
-              const sub = knownTotalMB
-                ? `${loadedMB} / ${knownTotalMB} MB`
-                : `${loadedMB} MB uploaded`;
-
-              if (pct >= 0) {
-                setProgress({
-                  title: `Uploading ${result.quality} video...`,
-                  subtitle: sub,
-                  percent: pct,
-                  indeterminate: false,
-                });
-              } else {
-                setProgress({
-                  title: `Uploading ${result.quality} video...`,
-                  subtitle: sub,
-                  percent: 50,
-                  indeterminate: true,
-                });
-              }
+            (pct) => {
+              showProgressToast(
+                `Uploading ${result.quality}${sizeSuffix} ${buildBar(pct)}`,
+                "UploadIcon"
+              );
             }
           );
 
-          setProgress({
-            title: "Upload complete!",
-            subtitle: `${result.quality} video sent`,
-            percent: 100,
-            indeterminate: false,
-          });
-          setTimeout(() => setProgress(null), 1200);
+          showProgressToast(`Sent ${result.quality}${sizeSuffix} ${buildBar(100)}`, "CheckmarkLargeIcon");
         } catch (err) {
-          setProgress(null);
-          toast(`Video Shrink: ${err?.message || "Upload failed"}`, "CircleXIcon");
+          showProgressToast(`Video Shrink: ${err?.message || "Upload failed"}`, "CircleXIcon");
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
