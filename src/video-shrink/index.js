@@ -1,7 +1,7 @@
 (function (exports, jsxRuntime) {
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-  const { jsx, Fragment } = jsxRuntime;
+  const { jsx, jsxs, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
 
   const COBALT_ENDPOINTS = [
@@ -242,6 +242,8 @@
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
+      const RN = valenced.react.ReactNative;
+      const { View, Text, StyleSheet } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -262,31 +264,83 @@
       );
       cleanup(unsubUser);
 
-      // --- Indicateur non bloquant dans le salon (Clyde ephemeral local) ---
-      let activeStatusId = null;
+      // --- Barre de progression epuree dans le toast natif ---
+      const barStyles = StyleSheet.create({
+        wrap: {
+          minWidth: 210,
+          paddingVertical: 2,
+        },
+        label: {
+          color: "#F2F3F5",
+          fontSize: 13,
+          fontWeight: "600",
+          marginBottom: 6,
+        },
+        track: {
+          width: "100%",
+          height: 4,
+          borderRadius: 999,
+          backgroundColor: "rgba(255, 255, 255, 0.16)",
+          overflow: "hidden",
+        },
+        fill: {
+          height: "100%",
+          borderRadius: 999,
+          backgroundColor: "#5865F2",
+        },
+      });
 
-      function setChatStatus(channelId, text) {
+      function CleanProgressBar({ label, ratio }) {
+        const clamped = Math.max(0.08, Math.min(1, ratio));
+        return jsxs(View, {
+          style: barStyles.wrap,
+          children: [
+            jsx(Text, {
+              style: barStyles.label,
+              numberOfLines: 1,
+              children: label,
+            }),
+            jsx(View, {
+              style: barStyles.track,
+              children: jsx(View, {
+                style: [
+                  barStyles.fill,
+                  { width: `${Math.round(clamped * 100)}%` },
+                ],
+              }),
+            }),
+          ],
+        });
+      }
+
+      const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
+      const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
+
+      function showProgressBar(label, ratio) {
         try {
-          if (activeStatusId && MessageActions?.deleteMessage) {
-            MessageActions.deleteMessage(channelId, activeStatusId);
-            activeStatusId = null;
-          }
-          if (!text) return;
+          ToastActionCreators?.open?.("video-shrink-progress", {
+            text: jsx(CleanProgressBar, { label, ratio }),
+            icon,
+            variant: "default",
+            duration: 60000,
+          });
+        } catch (_) {}
+      }
 
-          if (MessageActions?.sendBotMessage) {
-            const msg = MessageActions.sendBotMessage(channelId, text);
-            if (msg?.id) {
-              activeStatusId = msg.id;
-              return;
-            }
-          }
+      function closeProgressBar() {
+        try {
+          ToastActionCreators?.close?.();
+        } catch (_) {}
+      }
 
-          // Fallback Toast simple (1 seul par etape reelle, jamais en boucle)
-          const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
-          valenced.discord?.actions?.ToastActionCreators?.open?.(
-            `video-shrink-${Date.now()}`,
-            { text, icon }
-          );
+      function showEndToast(text, variant, duration = 1500) {
+        try {
+          ToastActionCreators?.open?.("video-shrink-end", {
+            text,
+            icon,
+            variant,
+            duration,
+          });
         } catch (_) {}
       }
 
@@ -304,28 +358,22 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        setChatStatus(
-          channelId,
-          `⏳ **Video Shrink** — Récupération de la vidéo (max ${profile.labelMB})...`
-        );
+        showProgressBar(`Extraction vidéo · max ${profile.labelMB}`, 0.25);
 
         try {
           const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            setChatStatus(null);
+            closeProgressBar();
+            showEndToast("Vidéo indisponible ou trop lourde, lien envoyé", "default", 1800);
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
             return;
           }
 
-          const sizeSuffix =
-            result.sizeBytes > 0 ? ` (${(result.sizeBytes / MB).toFixed(1)} MB)` : "";
-
-          setChatStatus(
-            channelId,
-            `⬆️ **Video Shrink** — Envoi de la vidéo **${result.quality}**${sizeSuffix} en cours...`
-          );
+          const sizeLabel =
+            result.sizeBytes > 0 ? ` · ${(result.sizeBytes / MB).toFixed(1)} MB` : "";
+          showProgressBar(`Envoi ${result.quality}${sizeLabel}…`, 0.72);
 
           await uploadToDiscord(
             channelId,
@@ -335,10 +383,11 @@
             profile.labelMB
           );
 
-          // Suppression immediate de l'indicateur des que la video est envoyee
-          setChatStatus(channelId, null);
+          closeProgressBar();
+          showEndToast(`Vidéo envoyée (${result.quality})`, "success", 1400);
         } catch (err) {
-          setChatStatus(channelId, null);
+          closeProgressBar();
+          showEndToast("Échec de l'envoi, lien envoyé", "critical", 2000);
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
@@ -376,7 +425,7 @@
                     text: `Upload Video (<=${profile.labelMB})`,
                     variant: "primary",
                     onPress: () => {
-                      AlertActionCreators.closeAlert?.("video-shrink-prompt");
+                      AlertActionCreators.dismissAlert?.("video-shrink-prompt");
                       processAndSend(channelId, videoUrl, remainingText, originalMessage);
                     },
                   },
@@ -388,7 +437,7 @@
                     text: "Send Link Normally",
                     variant: "secondary",
                     onPress: () => {
-                      AlertActionCreators.closeAlert?.("video-shrink-prompt");
+                      AlertActionCreators.dismissAlert?.("video-shrink-prompt");
                       sendNormally(channelId, originalMessage);
                     },
                   },

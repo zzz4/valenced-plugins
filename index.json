@@ -5,16 +5,16 @@
   "plugins": {
     "zeno.video-shrink": {
       "name": "Video Shrink",
-      "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), shows a real non-blocking processing status in chat, and lets you upload videos directly or send links normally.",
+      "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), shows a clean progress bar while processing videos, and lets you upload files or send links normally.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.4.0"
+        "latest": "1.5.0"
       },
       "versions": {
-        "1.4.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.4.0.zip",
-          "sha256": "7c1672e8879efcf4fed65eae589b830ee2b6b3a626b454147dabe184034f822d",
-          "size": 4660,
+        "1.5.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.5.0.zip",
+          "sha256": "cf37c8c5f5d441414a7c7c2dd8c83058d5f1553a1bd4fbe5f449de9fcf610c76",
+          "size": 4990,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
