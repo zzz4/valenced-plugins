@@ -39,8 +39,6 @@
   }
 
   async function checkStreamSize(streamUrl, qualityLabel, fallbackName) {
-    // Vérifie uniquement si HEAD répond 200 avec un Content-Length > 20 Mo.
-    // Si le CDN bloque HEAD (403/405), on garde quand même l'URL pour le POST multipart.
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
       if (head.ok) {
@@ -64,7 +62,6 @@
   }
 
   async function resolveTikTok(videoUrl) {
-    // Méthode 1 : tikwm.com en POST form-urlencoded (beaucoup plus fiable que GET)
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
         method: "POST",
@@ -100,7 +97,6 @@
       }
     } catch (_) {}
 
-    // Méthode 2 : Fallback lovetik.com API
     try {
       const res2 = await fetch("https://lovetik.com/api/ajax/search", {
         method: "POST",
@@ -326,7 +322,8 @@
         (mod) => {
           MessageActions = mod;
           const unpatch = patcher.instead(mod, "sendMessage", function (args, orig) {
-            const [channelId, message] = args;
+            const channelId = args && args[0];
+            const message = args && args[1];
             const content = message?.content;
 
             if (typeof content === "string" && !message?.__videoShrinkBypass) {
@@ -349,11 +346,13 @@
       const unsubLongPress = finders.getModules(
         finders.filters.withName("LongPressMessageActionSheet"),
         (mod) => {
-          const unpatch = patcher.after(mod, "default", ([props], res) => {
+          const unpatch = patcher.after(mod, "default", (args, res) => {
             try {
+              const props = args && args[0];
               const msg = props?.message;
               const channel = props?.channel;
-              const match = msg?.content?.match?.(VIDEO_URL_REGEX);
+              const content = typeof msg?.content === "string" ? msg.content : "";
+              const match = content.match(VIDEO_URL_REGEX);
               if (!match || !channel?.id) return res;
 
               const ActionSheetRow = Design.ActionSheetRow;
