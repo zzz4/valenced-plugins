@@ -22,17 +22,17 @@
       const user = UserStore?.getCurrentUser?.();
       const premiumType = Number(user?.premiumType || 0);
 
-      // 2 = Nitro Full (500 MB)
+      // 2 = Nitro (1 Go)
       if (premiumType === 2) {
         return {
           tierName: "Nitro",
-          labelMB: "500MB",
-          maxBytes: 495 * MB,
+          labelMB: "1GB",
+          maxBytes: 1000 * MB,
           qualities: ["1080", "720", "480", "360"],
         };
       }
 
-      // 1 = Nitro Classic, 3 = Nitro Basic (50 MB)
+      // 3 = Nitro Basic, 1 = Nitro Classic (50 Mo)
       if (premiumType === 1 || premiumType === 3) {
         return {
           tierName: premiumType === 3 ? "Nitro Basic" : "Nitro Classic",
@@ -43,11 +43,11 @@
       }
     } catch (_) {}
 
-    // 0 = Free tier (10 MB)
+    // 0 = Normal / Gratuit (20 Mo)
     return {
       tierName: "Free",
-      labelMB: "10MB",
-      maxBytes: 9.8 * MB,
+      labelMB: "20MB",
+      maxBytes: 19.8 * MB,
       qualities: ["720", "480", "360"],
     };
   }
@@ -287,7 +287,7 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        toast(`Resolving video (≤${profile.labelMB} • ${profile.tierName})...`, "DownloadIcon");
+        toast(`Resolving video (â‰¤${profile.labelMB} â€¢ ${profile.tierName})...`, "DownloadIcon");
 
         try {
           const result = await resolveBestStream(videoUrl, profile);
@@ -347,7 +347,7 @@
                 jsx(
                   AlertActionButton,
                   {
-                    text: `Upload Video (≤${profile.labelMB})`,
+                    text: `Upload Video (â‰¤${profile.labelMB})`,
                     variant: "primary",
                     onPress: () =>
                       processAndSend(channelId, videoUrl, remainingText, originalMessage),
