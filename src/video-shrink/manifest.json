@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "zeno.video-shrink",
+  "name": "Video Shrink",
+  "description": "Automatically downloads YouTube, TikTok, X & Instagram videos at the highest quality that fits under Discord's 20MB limit and uploads them directly.",
+  "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+  "icon": "VideoIcon",
+  "version": "1.0.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}

@@ -2,5 +2,29 @@
   "format": 1,
   "name": "zeno's Plugins",
   "description": "Custom plugins for Valenced.",
-  "plugins": {}
+  "plugins": {
+    "zeno.video-shrink": {
+      "name": "Video Shrink",
+      "description": "Automatically downloads YouTube, TikTok, X & Instagram videos at the highest quality that fits under Discord's 20MB limit and uploads them directly.",
+      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.0.0.zip",
+          "sha256": "47eef847fc6f097427995c2a1722e5bc49a81e505d17d17988c14fb85dd8b44d",
+          "size": 3537,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
 }
