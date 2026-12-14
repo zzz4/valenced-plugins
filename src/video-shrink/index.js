@@ -16,6 +16,12 @@
     "https://pipedapi.adminforge.de"
   ];
 
+  const INVIDIOUS_INSTANCES = [
+    "https://inv.nadeko.net",
+    "https://yewtu.be",
+    "https://vid.puffyan.us"
+  ];
+
   const VIDEO_URL_REGEX =
     /https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/|tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|(?:twitter|x)\.com\/[^/]+\/status\/|instagram\.com\/(?:reel|p|tv)\/|reddit\.com\/r\/[^/]+\/comments\/|v\.redd\.it\/|clips\.twitch\.tv\/|vimeo\.com\/)[^\s<>]+/i;
 
@@ -189,6 +195,42 @@
           const q = s.quality || (s.height ? `${s.height}p` : "MP4");
           const checked = await checkStreamSize(
             s.url,
+            q,
+            `yt_${videoId}_${q}.mp4`,
+            profile.maxBytes
+          );
+          if (checked && !checked.tooLarge) return checked;
+        }
+      } catch (e) {
+        errorsLog?.push(`${base}: ${e?.message || String(e)}`);
+      }
+    }
+
+    for (const base of INVIDIOUS_INSTANCES) {
+      try {
+        const res = await fetch(`${base}/api/v1/videos/${videoId}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) {
+          errorsLog?.push(`${base}: HTTP ${res.status}`);
+          continue;
+        }
+        const data = await res.json();
+        const formats = Array.isArray(data?.formatStreams) ? data.formatStreams : [];
+        const mp4Formats = formats
+          .filter(
+            (f) =>
+              typeof f?.url === "string" &&
+              f.url.startsWith("http") &&
+              /mp4/i.test(f?.type || "")
+          )
+          .sort((a, b) => (parseInt(b?.qualityLabel, 10) || 0) - (parseInt(a?.qualityLabel, 10) || 0));
+
+        for (const f of mp4Formats) {
+          const rawUrl = f.url.startsWith("http") ? f.url : `${base}${f.url}`;
+          const q = f.qualityLabel || "MP4";
+          const checked = await checkStreamSize(
+            rawUrl,
             q,
             `yt_${videoId}_${q}.mp4`,
             profile.maxBytes
