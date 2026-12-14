@@ -1,11 +1,10 @@
 (function (exports, jsxRuntime) {
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-  const { jsx } = jsxRuntime;
-  const MAX_BYTES = 20 * 1024 * 1024 - 128 * 1024; // 19.87 Mo pour garder une marge de sécurité
+  const { jsx, Fragment } = jsxRuntime;
+  const MAX_BYTES = 20 * 1024 * 1024 - 128 * 1024; // 19.87 Mo
   const QUALITIES = ["720", "480", "360"];
 
-  // Instances Cobalt publiques (fallback automatique)
   const COBALT_ENDPOINTS = [
     "https://api.cobalt.tools/",
     "https://cobalt-api.kwiatekmiki.com/",
@@ -14,6 +13,11 @@
 
   const VIDEO_URL_REGEX =
     /https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/|tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|(?:twitter|x)\.com\/[^/]+\/status\/|instagram\.com\/(?:reel|p|tv)\/|reddit\.com\/r\/[^/]+\/comments\/|v\.redd\.it\/|clips\.twitch\.tv\/|vimeo\.com\/)[^\s<>]+/i;
+
+  const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
+
+  // Verrou anti-boucle
+  const activeJobs = new Set();
 
   function toast(text, iconName) {
     try {
@@ -27,7 +31,59 @@
     } catch (_) {}
   }
 
+  async function tryDownloadBuffer(streamUrl, qualityLabel, fallbackName) {
+    try {
+      const head = await fetch(streamUrl, { method: "HEAD" });
+      const len = Number(head.headers.get("content-length") || 0);
+      if (len > MAX_BYTES) return { tooLarge: true };
+    } catch (_) {}
+
+    const fileRes = await fetch(streamUrl);
+    if (!fileRes.ok) return null;
+
+    const buffer = await fileRes.arrayBuffer();
+    if (!buffer || buffer.byteLength === 0) return null;
+    if (buffer.byteLength > MAX_BYTES) return { tooLarge: true };
+
+    return {
+      buffer,
+      quality: qualityLabel,
+      filename: fallbackName || `video_${qualityLabel}.mp4`,
+    };
+  }
+
+  async function resolveTikTok(videoUrl) {
+    try {
+      const res = await fetch(
+        `https://www.tikwm.com/api/?url=${encodeURIComponent(videoUrl)}&hd=1`
+      );
+      if (!res.ok) return null;
+      const json = await res.json();
+      const d = json?.data;
+      if (!d) return null;
+
+      // Teste HD puis SD
+      const candidates = [
+        { url: d.hdplay, q: "HD" },
+        { url: d.play, q: "SD" },
+      ].filter((c) => typeof c.url === "string" && c.url.startsWith("http"));
+
+      for (const c of candidates) {
+        const dl = await tryDownloadBuffer(c.url, c.q, `tiktok_${d.id || Date.now()}.mp4`);
+        if (dl && !dl.tooLarge) return dl;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   async function resolveBestStream(videoUrl) {
+    // 1. Extraction rapide dédiée TikTok si lien TikTok
+    if (TIKTOK_REGEX.test(videoUrl)) {
+      const tt = await resolveTikTok(videoUrl);
+      if (tt) return tt;
+    }
+
+    // 2. Fallback Cobalt par paliers de qualité
     for (const quality of QUALITIES) {
       for (const endpoint of COBALT_ENDPOINTS) {
         try {
@@ -54,32 +110,15 @@
 
           if (!streamUrl) continue;
 
-          // Vérification préalable de la taille si le serveur expose Content-Length
-          try {
-            const head = await fetch(streamUrl, { method: "HEAD" });
-            const len = Number(head.headers.get("content-length") || 0);
-            if (len > MAX_BYTES) {
-              // Trop lourd en cette qualité -> on passe directement à la résolution inférieure
-              break;
-            }
-          } catch (_) {}
+          const dl = await tryDownloadBuffer(
+            streamUrl,
+            `${quality}p`,
+            data.filename || `video_${quality}p.mp4`
+          );
 
-          const fileRes = await fetch(streamUrl);
-          if (!fileRes.ok) continue;
-
-          const buffer = await fileRes.arrayBuffer();
-          if (buffer.byteLength === 0) continue;
-
-          if (buffer.byteLength <= MAX_BYTES) {
-            return {
-              buffer,
-              quality,
-              filename: data.filename || `video_${quality}p.mp4`,
-            };
-          }
-
-          // Dépasse 20 Mo -> on descend au palier de qualité suivant
-          break;
+          if (!dl) continue;
+          if (dl.tooLarge) break; // Trop lourd -> descend au palier inférieur
+          return dl;
         } catch (_) {
           continue;
         }
@@ -98,12 +137,7 @@
 
     const payload = {
       content: extraText || "",
-      attachments: [
-        {
-          id: "0",
-          filename: fileData.filename,
-        },
-      ],
+      attachments: [{ id: "0", filename: fileData.filename }],
     };
     form.append("payload_json", JSON.stringify(payload));
 
@@ -111,9 +145,7 @@
       `https://discord.com/api/v9/channels/${channelId}/messages`,
       {
         method: "POST",
-        headers: {
-          Authorization: token,
-        },
+        headers: { Authorization: token },
         body: form,
       }
     );
@@ -138,31 +170,93 @@
       );
       cleanup(unsubToken);
 
-      async function processAndSend(channelId, videoUrl, remainingText) {
+      function sendNormally(channelId, originalMessage) {
+        if (!MessageActions?.sendMessage) return;
+        MessageActions.sendMessage(channelId, {
+          ...originalMessage,
+          __videoShrinkBypass: true,
+        });
+      }
+
+      async function processAndSend(channelId, videoUrl, remainingText, originalMessage) {
+        const jobKey = `${channelId}:${videoUrl}`;
+        if (activeJobs.has(jobKey)) return;
+        activeJobs.add(jobKey);
+
         toast("Fetching & optimizing video (≤20MB)...", "DownloadIcon");
         try {
           const result = await resolveBestStream(videoUrl);
           if (!result) {
-            toast("Video too large (>20MB even at 360p) or unsupported.", "CircleXIcon");
-            // Si c'était un envoi intercepté, on renvoie au moins le lien texte
-            if (remainingText !== null && MessageActions?.sendMessage) {
-              MessageActions.sendMessage(channelId, {
-                content: [remainingText, videoUrl].filter(Boolean).join("\n"),
-              });
+            toast("Video unavailable or >20MB. Sending link instead.", "CircleXIcon");
+            if (originalMessage) {
+              sendNormally(channelId, originalMessage);
             }
             return;
           }
 
           const sizeMB = (result.buffer.byteLength / (1024 * 1024)).toFixed(1);
-          toast(`Uploading ${result.quality}p (${sizeMB} MB)...`, "UploadIcon");
+          toast(`Uploading ${result.quality} (${sizeMB} MB)...`, "UploadIcon");
           await uploadToDiscord(channelId, result, remainingText || "", TokenStore);
         } catch (err) {
           toast(`Video Shrink error: ${err?.message || "Failed"}`, "CircleXIcon");
+          if (originalMessage) {
+            sendNormally(channelId, originalMessage);
+          }
           self.reportError?.(err);
+        } finally {
+          activeJobs.delete(jobKey);
         }
       }
 
-      // 1. Interception automatique lors de l'envoi d'un message avec lien vidéo
+      function promptUploadChoice(channelId, originalMessage, videoUrl, remainingText) {
+        const AlertModal = Design.AlertModal;
+        const AlertActionButton = Design.AlertActionButton;
+        const Text = Design.Text;
+        const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
+
+        if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
+          // Fallback direct si AlertModal indisponible
+          processAndSend(channelId, videoUrl, remainingText, originalMessage);
+          return;
+        }
+
+        AlertActionCreators.openAlert(
+          "video-shrink-prompt",
+          jsx(AlertModal, {
+            title: "Video Link Detected",
+            extraContent: jsx(Text, {
+              variant: "text-sm/normal",
+              children:
+                "Do you want to convert and upload this video directly (≤20MB), or send the link normally?",
+            }),
+            actions: jsx(Fragment, {
+              children: [
+                jsx(
+                  AlertActionButton,
+                  {
+                    text: "Upload Video (≤20MB)",
+                    variant: "primary",
+                    onPress: () =>
+                      processAndSend(channelId, videoUrl, remainingText, originalMessage),
+                  },
+                  "upload-video"
+                ),
+                jsx(
+                  AlertActionButton,
+                  {
+                    text: "Send Link Normally",
+                    variant: "secondary",
+                    onPress: () => sendNormally(channelId, originalMessage),
+                  },
+                  "send-normal"
+                ),
+              ],
+            }),
+          })
+        );
+      }
+
+      // 1. Interception lors de l'envoi d'un message avec lien vidéo
       const unsubMessages = finders.getModules(
         finders.filters.withProps("sendMessage", "editMessage"),
         (mod) => {
@@ -176,7 +270,7 @@
               if (match) {
                 const videoUrl = match[0];
                 const remainingText = content.replace(videoUrl, "").trim();
-                processAndSend(channelId, videoUrl, remainingText);
+                promptUploadChoice(channelId, message, videoUrl, remainingText);
                 return Promise.resolve();
               }
             }
@@ -188,7 +282,7 @@
       );
       cleanup(unsubMessages);
 
-      // 2. Option manuelle dans le menu d'appui long sur un message contenant un lien vidéo
+      // 2. Option manuelle dans le menu d'appui long sur un message
       const unsubLongPress = finders.getModules(
         finders.filters.withName("LongPressMessageActionSheet"),
         (mod) => {
@@ -212,7 +306,7 @@
                     : undefined,
                   onPress: () => {
                     valenced.discord?.actions?.ActionSheetActionCreators?.hideActionSheet?.();
-                    processAndSend(channel.id, match[0], null);
+                    processAndSend(channel.id, match[0], null, null);
                   },
                 }),
               },

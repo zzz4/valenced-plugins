@@ -5,16 +5,16 @@
   "plugins": {
     "zeno.video-shrink": {
       "name": "Video Shrink",
-      "description": "Automatically downloads YouTube, TikTok, X & Instagram videos at the highest quality that fits under Discord's 20MB limit and uploads them directly.",
+      "description": "Asks whether to convert and upload YouTube, TikTok, X & Instagram videos under 20MB or send the link normally.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.0.0.zip",
-          "sha256": "47eef847fc6f097427995c2a1722e5bc49a81e505d17d17988c14fb85dd8b44d",
-          "size": 3537,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.0.1.zip",
+          "sha256": "5157634968df39f229b2b5a9a7a85fb101962c8c8756ce2df69bba65986ad74e",
+          "size": 4176,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
