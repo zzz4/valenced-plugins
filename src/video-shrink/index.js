@@ -321,10 +321,13 @@
 
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
+      let stepCounter = 0;
 
       function showProgressBar(label, ratio) {
         try {
-          ToastActionCreators?.open?.("video-shrink-progress", {
+          stepCounter += 1;
+          ToastActionCreators?.close?.();
+          ToastActionCreators?.open?.(`video-shrink-step-${stepCounter}`, {
             text: jsx(CleanProgressBar, { label, ratio }),
             icon,
             variant: "default",
@@ -394,7 +397,7 @@
           setTimeout(() => {
             closeProgressBar();
             showEndToast(`Video sent (${result.quality})`, "success", 1400);
-          }, 250);
+          }, 500);
         } catch (err) {
           closeProgressBar();
           showEndToast("Upload failed, sent link", "critical", 2000);
