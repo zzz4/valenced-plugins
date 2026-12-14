@@ -1,7 +1,7 @@
 (function (exports, jsxRuntime) {
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-  const { jsx, Fragment } = jsxRuntime;
+  const { jsx, jsxs, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
 
   const COBALT_ENDPOINTS = [
@@ -16,6 +16,29 @@
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
 
   const activeJobs = new Set();
+
+  // --- Etat global de la pilule moderne ---
+  let progressState = null; // { phase, title, badge, subtitle, percent, done, error }
+  const progressListeners = new Set();
+  let hideTimer = null;
+
+  function setProgress(next, autoHideMs = 0) {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    progressState = next;
+    progressListeners.forEach((fn) => {
+      try {
+        fn(progressState);
+      } catch (_) {}
+    });
+    if (autoHideMs > 0) {
+      hideTimer = setTimeout(() => {
+        setProgress(null);
+      }, autoHideMs);
+    }
+  }
 
   function getNitroUploadProfile(UserStore) {
     try {
@@ -47,23 +70,6 @@
       maxBytes: 19.8 * MB,
       qualities: ["720", "480", "360"],
     };
-  }
-
-  function buildBar(pct) {
-    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-    const filled = Math.round(clamped / 10);
-    return `[${"#".repeat(filled)}${"-".repeat(10 - filled)}] ${clamped}%`;
-  }
-
-  function showProgressToast(text, iconName = "UploadIcon") {
-    try {
-      const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.(iconName);
-      // Utilise une clé fixe "video-shrink-progress" pour remplacer le toast au lieu de les empiler
-      valenced.discord?.actions?.ToastActionCreators?.open?.(
-        "video-shrink-progress",
-        { text, icon }
-      );
-    } catch (_) {}
   }
 
   function normalizeUrl(rawUrl, baseHost = "https://www.tikwm.com") {
@@ -241,21 +247,20 @@
       xhr.setRequestHeader("Authorization", token);
 
       let realProgressSeen = false;
-      let simulatedPct = 10;
+      let simulatedPct = 28;
 
-      // Fallback fluide si OkHttp natif ne remonte pas les événements intermédiaires
       const ticker = setInterval(() => {
-        if (!realProgressSeen && simulatedPct < 90) {
-          simulatedPct += Math.max(2, Math.round((92 - simulatedPct) * 0.18));
+        if (!realProgressSeen && simulatedPct < 92) {
+          simulatedPct += Math.max(3, Math.round((94 - simulatedPct) * 0.25));
           onProgress(simulatedPct);
         }
-      }, 650);
+      }, 300);
 
       if (xhr.upload) {
         xhr.upload.onprogress = (evt) => {
           if (evt && evt.lengthComputable && evt.total > 0) {
             realProgressSeen = true;
-            const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+            const pct = Math.min(99, Math.max(25, Math.round((evt.loaded / evt.total) * 100)));
             onProgress(pct);
           }
         };
@@ -267,7 +272,7 @@
           onProgress(100);
           resolve();
         } else if (xhr.status === 413) {
-          reject(new Error(`File > ${labelMB} account limit (HTTP 413)`));
+          reject(new Error(`File > ${labelMB} limit (HTTP 413)`));
         } else {
           const snippet = typeof xhr.responseText === "string" ? xhr.responseText.slice(0, 60) : "";
           reject(new Error(`HTTP ${xhr.status}${snippet ? `: ${snippet}` : ""}`));
@@ -283,13 +288,16 @@
         reject(new Error("Upload timed out"));
       };
 
-      onProgress(10);
+      onProgress(28);
       xhr.send(form);
     });
   }
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
+      const React = valenced.react.React;
+      const RN = valenced.react.ReactNative;
+      const { View, Text, StyleSheet, Animated, Easing, Modal } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -310,6 +318,206 @@
       );
       cleanup(unsubUser);
 
+      // --- Pilule flottante moderne animée ---
+      const styles = StyleSheet.create({
+        overlay: {
+          flex: 1,
+          alignItems: "center",
+          paddingTop: 46,
+          paddingHorizontal: 16,
+        },
+        pill: {
+          width: "100%",
+          maxWidth: 380,
+          backgroundColor: "#111214",
+          borderRadius: 16,
+          paddingVertical: 11,
+          paddingHorizontal: 14,
+          borderWidth: 1,
+          borderColor: "rgba(255,255,255,0.10)",
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.45,
+          shadowRadius: 14,
+          elevation: 12,
+        },
+        topRow: {
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 4,
+        },
+        leftGroup: {
+          flexDirection: "row",
+          alignItems: "center",
+          flex: 1,
+          marginRight: 8,
+        },
+        dot: {
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          marginRight: 8,
+        },
+        title: {
+          color: "#F2F3F5",
+          fontSize: 13,
+          fontWeight: "700",
+          letterSpacing: 0.1,
+        },
+        badge: {
+          paddingHorizontal: 7,
+          paddingVertical: 2,
+          borderRadius: 6,
+          backgroundColor: "rgba(88, 101, 242, 0.22)",
+          marginLeft: 7,
+        },
+        badgeText: {
+          color: "#949CF7",
+          fontSize: 10,
+          fontWeight: "800",
+        },
+        percent: {
+          color: "#F2F3F5",
+          fontSize: 12,
+          fontWeight: "800",
+        },
+        subtitle: {
+          color: "#949BA4",
+          fontSize: 11,
+          marginBottom: 8,
+          marginLeft: 16,
+        },
+        track: {
+          width: "100%",
+          height: 5,
+          borderRadius: 999,
+          backgroundColor: "#26282C",
+          overflow: "hidden",
+        },
+        fill: {
+          height: "100%",
+          borderRadius: 999,
+        },
+      });
+
+      function ModernProgressPill() {
+        const [state, setState] = React.useState(progressState);
+        const animWidth = React.useRef(new Animated.Value(0)).current;
+
+        React.useEffect(() => {
+          progressListeners.add(setState);
+          return () => progressListeners.delete(setState);
+        }, []);
+
+        React.useEffect(() => {
+          if (!state) {
+            animWidth.setValue(0);
+            return;
+          }
+          Animated.timing(animWidth, {
+            toValue: Math.max(0, Math.min(100, state.percent || 0)),
+            duration: 220,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: false,
+          }).start();
+        }, [state?.percent, Boolean(state)]);
+
+        if (!state) return null;
+
+        const accentColor = state.error
+          ? "#F23F43"
+          : state.done
+          ? "#23A55A"
+          : "#5865F2";
+
+        const widthInterpolated = animWidth.interpolate({
+          inputRange: [0, 100],
+          outputRange: ["0%", "100%"],
+        });
+
+        return jsx(Modal, {
+          visible: true,
+          transparent: true,
+          animationType: "fade",
+          statusBarTranslucent: true,
+          children: jsx(View, {
+            pointerEvents: "none",
+            style: styles.overlay,
+            children: jsxs(View, {
+              style: styles.pill,
+              children: [
+                jsxs(View, {
+                  style: styles.topRow,
+                  children: [
+                    jsxs(View, {
+                      style: styles.leftGroup,
+                      children: [
+                        jsx(View, {
+                          style: [styles.dot, { backgroundColor: accentColor }],
+                        }),
+                        jsx(Text, {
+                          style: styles.title,
+                          numberOfLines: 1,
+                          children: state.title,
+                        }),
+                        state.badge
+                          ? jsx(View, {
+                              style: styles.badge,
+                              children: jsx(Text, {
+                                style: styles.badgeText,
+                                children: state.badge,
+                              }),
+                            })
+                          : null,
+                      ],
+                    }),
+                    jsx(Text, {
+                      style: [styles.percent, { color: accentColor }],
+                      children: `${Math.round(state.percent || 0)}%`,
+                    }),
+                  ],
+                }),
+                state.subtitle
+                  ? jsx(Text, {
+                      style: styles.subtitle,
+                      numberOfLines: 1,
+                      children: state.subtitle,
+                    })
+                  : null,
+                jsx(View, {
+                  style: styles.track,
+                  children: jsx(Animated.View, {
+                    style: [
+                      styles.fill,
+                      {
+                        width: widthInterpolated,
+                        backgroundColor: accentColor,
+                      },
+                    ],
+                  }),
+                }),
+              ],
+            }),
+          }),
+        });
+      }
+
+      // Monte la pilule au niveau racine de l'app (AppContainer / App)
+      const unsubRoot = finders.getModules(
+        finders.filters.withName("AppContainer"),
+        (mod) => {
+          const unpatch = patcher.after(mod, "default", (_args, res) => {
+            return jsxs(Fragment, {
+              children: [res, jsx(ModernProgressPill, {})],
+            });
+          });
+          cleanup(unpatch);
+        },
+        { returnNamespace: true }
+      );
+      cleanup(unsubRoot);
+
       function sendNormally(channelId, originalMessage) {
         if (!MessageActions?.sendMessage) return;
         MessageActions.sendMessage(channelId, {
@@ -324,12 +532,29 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        showProgressToast(`Fetching video (<= ${profile.labelMB})...`, "DownloadIcon");
+        setProgress({
+          title: "Fetching video...",
+          badge: `${profile.tierName} <= ${profile.labelMB}`,
+          subtitle: "Extracting best available quality",
+          percent: 14,
+          done: false,
+          error: false,
+        });
 
         try {
           const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            showProgressToast(`Unavailable or >${profile.labelMB}. Sending link...`, "CircleXIcon");
+            setProgress(
+              {
+                title: "Unavailable or too large",
+                badge: `>${profile.labelMB}`,
+                subtitle: "Sending link normally instead",
+                percent: 100,
+                done: false,
+                error: true,
+              },
+              1800
+            );
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
@@ -337,7 +562,7 @@
           }
 
           const sizeSuffix =
-            result.sizeBytes > 0 ? ` (${(result.sizeBytes / MB).toFixed(1)} MB)` : "";
+            result.sizeBytes > 0 ? `${(result.sizeBytes / MB).toFixed(1)} MB` : "Direct stream";
 
           await uploadToDiscordWithProgress(
             channelId,
@@ -346,16 +571,40 @@
             TokenStore,
             profile.labelMB,
             (pct) => {
-              showProgressToast(
-                `Uploading ${result.quality}${sizeSuffix} ${buildBar(pct)}`,
-                "UploadIcon"
-              );
+              setProgress({
+                title: "Uploading video...",
+                badge: result.quality,
+                subtitle: `${sizeSuffix} - Sending to channel`,
+                percent: pct,
+                done: false,
+                error: false,
+              });
             }
           );
 
-          showProgressToast(`Sent ${result.quality}${sizeSuffix} ${buildBar(100)}`, "CheckmarkLargeIcon");
+          setProgress(
+            {
+              title: "Uploaded",
+              badge: result.quality,
+              subtitle: `${sizeSuffix} sent`,
+              percent: 100,
+              done: true,
+              error: false,
+            },
+            1100
+          );
         } catch (err) {
-          showProgressToast(`Video Shrink: ${err?.message || "Upload failed"}`, "CircleXIcon");
+          setProgress(
+            {
+              title: "Upload failed",
+              badge: "Error",
+              subtitle: err?.message || "Sending link instead",
+              percent: 100,
+              done: false,
+              error: true,
+            },
+            2200
+          );
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
