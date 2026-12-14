@@ -242,8 +242,9 @@
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
+      const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
-      const { View, Text, ActivityIndicator, StyleSheet } = RN;
+      const { View, Text, Animated, Easing, StyleSheet } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -270,6 +271,14 @@
           alignItems: "center",
           paddingVertical: 2,
         },
+        spinner: {
+          width: 14,
+          height: 14,
+          borderRadius: 999,
+          borderWidth: 2,
+          borderColor: "rgba(255, 255, 255, 0.25)",
+          borderTopColor: "#5865F2",
+        },
         label: {
           color: "#F2F3F5",
           fontSize: 13,
@@ -279,12 +288,31 @@
       });
 
       function SendingBadge() {
+        const spin = React.useRef(new Animated.Value(0)).current;
+
+        React.useEffect(() => {
+          const anim = Animated.loop(
+            Animated.timing(spin, {
+              toValue: 1,
+              duration: 750,
+              easing: Easing.linear,
+              useNativeDriver: true,
+            })
+          );
+          anim.start();
+          return () => anim.stop();
+        }, [spin]);
+
+        const rotate = spin.interpolate({
+          inputRange: [0, 1],
+          outputRange: ["0deg", "360deg"],
+        });
+
         return jsxs(View, {
           style: styles.row,
           children: [
-            jsx(ActivityIndicator, {
-              size: "small",
-              color: "#5865F2",
+            jsx(Animated.View, {
+              style: [styles.spinner, { transform: [{ rotate }] }],
             }),
             jsx(Text, {
               style: styles.label,
