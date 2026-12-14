@@ -30,6 +30,15 @@
 
   const activeJobs = new Set();
 
+  function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+    if (typeof AbortController === "undefined") {
+      return fetch(url, options);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+  }
+
   function getNitroUploadProfile(UserStore) {
     try {
       const user = UserStore?.getCurrentUser?.();
@@ -81,7 +90,7 @@
     }
 
     try {
-      const head = await fetch(streamUrl, { method: "HEAD" });
+      const head = await fetchWithTimeout(streamUrl, { method: "HEAD" }, 5000);
       if (head.ok) {
         const len = Number(head.headers.get("content-length") || 0);
         if (len > 0 && len > maxBytes) return { tooLarge: true };
@@ -95,10 +104,14 @@
     } catch (_) {}
 
     try {
-      const probe = await fetch(streamUrl, {
-        method: "GET",
-        headers: { Range: "bytes=0-1" },
-      });
+      const probe = await fetchWithTimeout(
+        streamUrl,
+        {
+          method: "GET",
+          headers: { Range: "bytes=0-1" },
+        },
+        5000
+      );
       if (probe.ok || probe.status === 206) {
         const cr = probe.headers.get("content-range") || "";
         const totalMatch = cr.match(/\/(\d+)$/);
@@ -192,9 +205,11 @@
 
     for (const base of PIPED_INSTANCES) {
       try {
-        const res = await fetch(`${base}/streams/${videoId}`, {
-          headers: { Accept: "application/json" },
-        });
+        const res = await fetchWithTimeout(
+          `${base}/streams/${videoId}`,
+          { headers: { Accept: "application/json" } },
+          6000
+        );
         if (!res.ok) {
           errorsLog?.push(`${base}: HTTP ${res.status}`);
           continue;
@@ -228,9 +243,11 @@
 
     for (const base of INVIDIOUS_INSTANCES) {
       try {
-        const res = await fetch(`${base}/api/v1/videos/${videoId}`, {
-          headers: { Accept: "application/json" },
-        });
+        const res = await fetchWithTimeout(
+          `${base}/api/v1/videos/${videoId}`,
+          { headers: { Accept: "application/json" } },
+          6000
+        );
         if (!res.ok) {
           errorsLog?.push(`${base}: HTTP ${res.status}`);
           continue;
@@ -301,19 +318,23 @@
         if (deadEndpoints.has(endpoint)) continue;
         try {
           const baseEndpoint = endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
-          const res = await fetch(baseEndpoint, {
-            method: "POST",
-            headers: {
-              Accept: "application/json",
-              "Content-Type": "application/json",
+          const res = await fetchWithTimeout(
+            baseEndpoint,
+            {
+              method: "POST",
+              headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                url: videoUrl,
+                videoQuality: quality,
+                filenameStyle: "basic",
+                downloadMode: "auto",
+              }),
             },
-            body: JSON.stringify({
-              url: videoUrl,
-              videoQuality: quality,
-              filenameStyle: "basic",
-              downloadMode: "auto",
-            }),
-          });
+            6000
+          );
 
           if (!res.ok) {
             errorsLog?.push(`${baseEndpoint} (${quality}p): HTTP ${res.status}`);
