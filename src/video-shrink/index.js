@@ -10,10 +10,17 @@
     "https://cobalt.api.timelessnesses.me/"
   ];
 
+  const PIPED_INSTANCES = [
+    "https://pipedapi.kavin.rocks",
+    "https://api.piped.private.coffee",
+    "https://pipedapi.adminforge.de"
+  ];
+
   const VIDEO_URL_REGEX =
     /https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/|tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|(?:twitter|x)\.com\/[^/]+\/status\/|instagram\.com\/(?:reel|p|tv)\/|reddit\.com\/r\/[^/]+\/comments\/|v\.redd\.it\/|clips\.twitch\.tv\/|vimeo\.com\/)[^\s<>]+/i;
 
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
+  const YOUTUBE_REGEX = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i;
 
   const activeJobs = new Set();
 
@@ -55,6 +62,11 @@
     if (rawUrl.startsWith("//")) return `https:${rawUrl}`;
     if (rawUrl.startsWith("/")) return `${baseHost}${rawUrl}`;
     return null;
+  }
+
+  function extractYouTubeId(url) {
+    const m = String(url || "").match(YOUTUBE_REGEX);
+    return m ? m[1] : null;
   }
 
   async function checkStreamSize(streamUrl, qualityLabel, fallbackName, maxBytes) {
@@ -148,6 +160,49 @@
     return null;
   }
 
+  async function resolveYouTubeFallback(videoUrl, profile, errorsLog) {
+    const videoId = extractYouTubeId(videoUrl);
+    if (!videoId) return null;
+
+    for (const base of PIPED_INSTANCES) {
+      try {
+        const res = await fetch(`${base}/streams/${videoId}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) {
+          errorsLog?.push(`${base}: HTTP ${res.status}`);
+          continue;
+        }
+        const data = await res.json();
+        const streams = Array.isArray(data?.videoStreams) ? data.videoStreams : [];
+        const mp4Streams = streams
+          .filter(
+            (s) =>
+              typeof s?.url === "string" &&
+              s.url.startsWith("http") &&
+              /mp4/i.test(s?.mimeType || "") &&
+              Boolean(s?.videoOnly) === false
+          )
+          .sort((a, b) => (Number(b?.height) || 0) - (Number(a?.height) || 0));
+
+        for (const s of mp4Streams) {
+          const q = s.quality || (s.height ? `${s.height}p` : "MP4");
+          const checked = await checkStreamSize(
+            s.url,
+            q,
+            `yt_${videoId}_${q}.mp4`,
+            profile.maxBytes
+          );
+          if (checked && !checked.tooLarge) return checked;
+        }
+      } catch (e) {
+        errorsLog?.push(`${base}: ${e?.message || String(e)}`);
+      }
+    }
+
+    return null;
+  }
+
   function extractCobaltCandidates(data) {
     if (!data || typeof data !== "object") return [];
     const list = [];
@@ -177,8 +232,11 @@
       errorsLog?.push("TikTok: no playable stream under size limit");
     }
 
+    const deadEndpoints = new Set();
+
     for (const quality of profile.qualities) {
       for (const endpoint of COBALT_ENDPOINTS) {
+        if (deadEndpoints.has(endpoint)) continue;
         try {
           const baseEndpoint = endpoint.endsWith("/") ? endpoint : `${endpoint}/`;
           const res = await fetch(baseEndpoint, {
@@ -197,6 +255,9 @@
 
           if (!res.ok) {
             errorsLog?.push(`${baseEndpoint} (${quality}p): HTTP ${res.status}`);
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              deadEndpoints.add(endpoint);
+            }
             continue;
           }
           const data = await res.json();
@@ -227,11 +288,18 @@
             return checked;
           }
         } catch (e) {
-          errorsLog?.push(`${endpoint} (${quality}p): ${e?.message || String(e)}`);
+          errorsLog?.push(`${endpoint}: ${e?.message || String(e)}`);
+          deadEndpoints.add(endpoint);
           continue;
         }
       }
     }
+
+    if (YOUTUBE_REGEX.test(videoUrl)) {
+      const yt = await resolveYouTubeFallback(videoUrl, profile, errorsLog);
+      if (yt) return yt;
+    }
+
     return null;
   }
 
