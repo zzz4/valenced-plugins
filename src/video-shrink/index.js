@@ -287,7 +287,7 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        toast(`Resolving video (â‰¤${profile.labelMB} â€¢ ${profile.tierName})...`, "DownloadIcon");
+        toast(`Resolving video (<=${profile.labelMB} - ${profile.tierName})...`, "DownloadIcon");
 
         try {
           const result = await resolveBestStream(videoUrl, profile);
@@ -347,7 +347,7 @@
                 jsx(
                   AlertActionButton,
                   {
-                    text: `Upload Video (â‰¤${profile.labelMB})`,
+                    text: `Upload Video (<=${profile.labelMB})`,
                     variant: "primary",
                     onPress: () =>
                       processAndSend(channelId, videoUrl, remainingText, originalMessage),
