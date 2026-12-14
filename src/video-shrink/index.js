@@ -1,7 +1,7 @@
 (function (exports, jsxRuntime) {
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-  const { jsx, jsxs, Fragment } = jsxRuntime;
+  const { jsx, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
 
   const COBALT_ENDPOINTS = [
@@ -198,7 +198,7 @@
     return null;
   }
 
-  function uploadToDiscordWithProgress(channelId, fileData, extraText, TokenStore, labelMB, onProgress) {
+  function uploadToDiscord(channelId, fileData, extraText, TokenStore, labelMB) {
     return new Promise((resolve, reject) => {
       const token = TokenStore?.getToken?.();
       if (!token) {
@@ -223,30 +223,8 @@
       xhr.open("POST", `https://discord.com/api/v9/channels/${channelId}/messages`);
       xhr.setRequestHeader("Authorization", token);
 
-      let realProgressSeen = false;
-      let simulatedPct = 30;
-
-      const ticker = setInterval(() => {
-        if (!realProgressSeen && simulatedPct < 92) {
-          simulatedPct += Math.max(4, Math.round((95 - simulatedPct) * 0.28));
-          onProgress(simulatedPct);
-        }
-      }, 280);
-
-      if (xhr.upload) {
-        xhr.upload.onprogress = (evt) => {
-          if (evt && evt.lengthComputable && evt.total > 0) {
-            realProgressSeen = true;
-            const pct = Math.min(99, Math.max(25, Math.round((evt.loaded / evt.total) * 100)));
-            onProgress(pct);
-          }
-        };
-      }
-
       xhr.onload = () => {
-        clearInterval(ticker);
         if (xhr.status >= 200 && xhr.status < 300) {
-          onProgress(100);
           resolve();
         } else if (xhr.status === 413) {
           reject(new Error(`File > ${labelMB} limit (HTTP 413)`));
@@ -256,25 +234,14 @@
         }
       };
 
-      xhr.onerror = () => {
-        clearInterval(ticker);
-        reject(new Error("Network error during upload"));
-      };
-      xhr.ontimeout = () => {
-        clearInterval(ticker);
-        reject(new Error("Upload timed out"));
-      };
-
-      onProgress(30);
+      xhr.onerror = () => reject(new Error("Network error during upload"));
+      xhr.ontimeout = () => reject(new Error("Upload timed out"));
       xhr.send(form);
     });
   }
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
-      const React = valenced.react.React;
-      const RN = valenced.react.ReactNative;
-      const { View, Text, StyleSheet, Animated, Easing } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -295,173 +262,32 @@
       );
       cleanup(unsubUser);
 
-      // --- Pilule moderne rendue dans l'AlertModal (zéro patch au démarrage de l'app) ---
-      const pillStyles = StyleSheet.create({
-        card: {
-          backgroundColor: "#111214",
-          borderRadius: 14,
-          paddingVertical: 12,
-          paddingHorizontal: 14,
-          borderWidth: 1,
-          borderColor: "rgba(255,255,255,0.10)",
-          marginTop: 4,
-        },
-        topRow: {
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 4,
-        },
-        leftGroup: {
-          flexDirection: "row",
-          alignItems: "center",
-          flex: 1,
-          marginRight: 8,
-        },
-        dot: {
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          marginRight: 8,
-        },
-        title: {
-          color: "#F2F3F5",
-          fontSize: 13,
-          fontWeight: "700",
-        },
-        badge: {
-          paddingHorizontal: 7,
-          paddingVertical: 2,
-          borderRadius: 6,
-          backgroundColor: "rgba(88, 101, 242, 0.22)",
-          marginLeft: 7,
-        },
-        badgeText: {
-          color: "#949CF7",
-          fontSize: 10,
-          fontWeight: "800",
-        },
-        percent: {
-          fontSize: 12,
-          fontWeight: "800",
-        },
-        subtitle: {
-          color: "#949BA4",
-          fontSize: 11,
-          marginBottom: 9,
-          marginLeft: 16,
-        },
-        track: {
-          width: "100%",
-          height: 6,
-          borderRadius: 999,
-          backgroundColor: "#26282C",
-          overflow: "hidden",
-        },
-        fill: {
-          height: "100%",
-          borderRadius: 999,
-        },
-      });
+      // --- Indicateur non bloquant dans le salon (Clyde ephemeral local) ---
+      let activeStatusId = null;
 
-      function ProgressCard({ state }) {
-        const animWidth = React.useRef(new Animated.Value(state.percent || 0)).current;
+      function setChatStatus(channelId, text) {
+        try {
+          if (activeStatusId && MessageActions?.deleteMessage) {
+            MessageActions.deleteMessage(channelId, activeStatusId);
+            activeStatusId = null;
+          }
+          if (!text) return;
 
-        React.useEffect(() => {
-          Animated.timing(animWidth, {
-            toValue: Math.max(0, Math.min(100, state.percent || 0)),
-            duration: 200,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-          }).start();
-        }, [state.percent]);
+          if (MessageActions?.sendBotMessage) {
+            const msg = MessageActions.sendBotMessage(channelId, text);
+            if (msg?.id) {
+              activeStatusId = msg.id;
+              return;
+            }
+          }
 
-        const accentColor = state.error
-          ? "#F23F43"
-          : state.done
-          ? "#23A55A"
-          : "#5865F2";
-
-        const widthInterpolated = animWidth.interpolate({
-          inputRange: [0, 100],
-          outputRange: ["0%", "100%"],
-        });
-
-        return jsxs(View, {
-          style: pillStyles.card,
-          children: [
-            jsxs(View, {
-              style: pillStyles.topRow,
-              children: [
-                jsxs(View, {
-                  style: pillStyles.leftGroup,
-                  children: [
-                    jsx(View, {
-                      style: [pillStyles.dot, { backgroundColor: accentColor }],
-                    }),
-                    jsx(Text, {
-                      style: pillStyles.title,
-                      numberOfLines: 1,
-                      children: state.title,
-                    }),
-                    state.badge
-                      ? jsx(View, {
-                          style: pillStyles.badge,
-                          children: jsx(Text, {
-                            style: pillStyles.badgeText,
-                            children: state.badge,
-                          }),
-                        })
-                      : null,
-                  ],
-                }),
-                jsx(Text, {
-                  style: [pillStyles.percent, { color: accentColor }],
-                  children: `${Math.round(state.percent || 0)}%`,
-                }),
-              ],
-            }),
-            state.subtitle
-              ? jsx(Text, {
-                  style: pillStyles.subtitle,
-                  numberOfLines: 1,
-                  children: state.subtitle,
-                })
-              : null,
-            jsx(View, {
-              style: pillStyles.track,
-              children: jsx(Animated.View, {
-                style: [
-                  pillStyles.fill,
-                  {
-                    width: widthInterpolated,
-                    backgroundColor: accentColor,
-                  },
-                ],
-              }),
-            }),
-          ],
-        });
-      }
-
-      function updateProgressAlert(state) {
-        const AlertModal = Design.AlertModal;
-        const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
-        if (!AlertModal || !AlertActionCreators?.openAlert) return;
-
-        if (!state) {
-          AlertActionCreators.closeAlert?.("video-shrink-progress");
-          return;
-        }
-
-        AlertActionCreators.openAlert(
-          "video-shrink-progress",
-          jsx(AlertModal, {
-            title: "Video Shrink",
-            extraContent: jsx(ProgressCard, { state }),
-            actions: jsx(Fragment, {}),
-          })
-        );
+          // Fallback Toast simple (1 seul par etape reelle, jamais en boucle)
+          const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
+          valenced.discord?.actions?.ToastActionCreators?.open?.(
+            `video-shrink-${Date.now()}`,
+            { text, icon }
+          );
+        } catch (_) {}
       }
 
       function sendNormally(channelId, originalMessage) {
@@ -478,27 +304,15 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        updateProgressAlert({
-          title: "Fetching video...",
-          badge: `${profile.tierName} <= ${profile.labelMB}`,
-          subtitle: "Extracting best quality",
-          percent: 15,
-          done: false,
-          error: false,
-        });
+        setChatStatus(
+          channelId,
+          `⏳ **Video Shrink** — Récupération de la vidéo (max ${profile.labelMB})...`
+        );
 
         try {
           const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            updateProgressAlert({
-              title: "Unavailable or too large",
-              badge: `>${profile.labelMB}`,
-              subtitle: "Sending link normally instead",
-              percent: 100,
-              done: false,
-              error: true,
-            });
-            setTimeout(() => updateProgressAlert(null), 1400);
+            setChatStatus(null);
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
@@ -506,45 +320,25 @@
           }
 
           const sizeSuffix =
-            result.sizeBytes > 0 ? `${(result.sizeBytes / MB).toFixed(1)} MB` : "Direct stream";
+            result.sizeBytes > 0 ? ` (${(result.sizeBytes / MB).toFixed(1)} MB)` : "";
 
-          await uploadToDiscordWithProgress(
+          setChatStatus(
+            channelId,
+            `⬆️ **Video Shrink** — Envoi de la vidéo **${result.quality}**${sizeSuffix} en cours...`
+          );
+
+          await uploadToDiscord(
             channelId,
             result,
             remainingText || "",
             TokenStore,
-            profile.labelMB,
-            (pct) => {
-              updateProgressAlert({
-                title: "Uploading video...",
-                badge: result.quality,
-                subtitle: `${sizeSuffix} - Sending to channel`,
-                percent: pct,
-                done: false,
-                error: false,
-              });
-            }
+            profile.labelMB
           );
 
-          updateProgressAlert({
-            title: "Uploaded",
-            badge: result.quality,
-            subtitle: `${sizeSuffix} sent`,
-            percent: 100,
-            done: true,
-            error: false,
-          });
-          setTimeout(() => updateProgressAlert(null), 900);
+          // Suppression immediate de l'indicateur des que la video est envoyee
+          setChatStatus(channelId, null);
         } catch (err) {
-          updateProgressAlert({
-            title: "Upload failed",
-            badge: "Error",
-            subtitle: err?.message || "Sending link instead",
-            percent: 100,
-            done: false,
-            error: true,
-          });
-          setTimeout(() => updateProgressAlert(null), 1800);
+          setChatStatus(channelId, null);
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
@@ -581,8 +375,10 @@
                   {
                     text: `Upload Video (<=${profile.labelMB})`,
                     variant: "primary",
-                    onPress: () =>
-                      processAndSend(channelId, videoUrl, remainingText, originalMessage),
+                    onPress: () => {
+                      AlertActionCreators.closeAlert?.("video-shrink-prompt");
+                      processAndSend(channelId, videoUrl, remainingText, originalMessage);
+                    },
                   },
                   "upload-video"
                 ),
@@ -591,7 +387,10 @@
                   {
                     text: "Send Link Normally",
                     variant: "secondary",
-                    onPress: () => sendNormally(channelId, originalMessage),
+                    onPress: () => {
+                      AlertActionCreators.closeAlert?.("video-shrink-prompt");
+                      sendNormally(channelId, originalMessage);
+                    },
                   },
                   "send-normal"
                 ),
