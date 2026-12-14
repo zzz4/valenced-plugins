@@ -8,13 +8,13 @@
       "description": "Asks whether to convert and upload YouTube, TikTok, X & Instagram videos under 20MB or send the link normally.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
-        "1.0.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.0.2.zip",
-          "sha256": "189509be202520c47a80e4307387acc980567f6a7f809ea6b2933583adf7a9af",
-          "size": 4190,
+        "1.0.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.0.3.zip",
+          "sha256": "730d397d1ad1fe926c98fd69deee9d0f1025f3a31007e90356da0efe250d58a4",
+          "size": 4246,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

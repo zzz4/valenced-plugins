@@ -30,6 +30,14 @@
     } catch (_) {}
   }
 
+  function normalizeTikwmUrl(rawUrl) {
+    if (typeof rawUrl !== "string" || !rawUrl) return null;
+    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl;
+    if (rawUrl.startsWith("//")) return `https:${rawUrl}`;
+    if (rawUrl.startsWith("/")) return `https://www.tikwm.com${rawUrl}`;
+    return null;
+  }
+
   async function checkStreamSize(streamUrl, qualityLabel, fallbackName) {
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
@@ -43,7 +51,6 @@
         filename: fallbackName || `video_${qualityLabel}.mp4`,
       };
     } catch (_) {
-      // Si HEAD est bloqué par le CDN, on laisse passer l'URL
       return {
         streamUrl,
         sizeBytes: 0,
@@ -63,11 +70,11 @@
       const d = json?.data;
       if (!d) return null;
 
-      // tikwm renvoie parfois hdsize / size directement en octets
+      // Normalise les URLs relatives (/video/media/hdplay/...) en URLs complètes
       const candidates = [
-        { url: d.hdplay, size: Number(d.hdsize || 0), q: "HD" },
-        { url: d.play, size: Number(d.size || 0), q: "SD" },
-      ].filter((c) => typeof c.url === "string" && c.url.startsWith("http"));
+        { url: normalizeTikwmUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
+        { url: normalizeTikwmUrl(d.play), size: Number(d.size || 0), q: "SD" },
+      ].filter((c) => Boolean(c.url));
 
       for (const c of candidates) {
         if (c.size > 0 && c.size > MAX_BYTES) continue;
@@ -138,7 +145,6 @@
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
 
-    // En React Native, FormData accepte directement { uri, type, name } sans Blob ni arrayBuffer
     const form = new FormData();
     form.append("files[0]", {
       uri: fileData.streamUrl,
@@ -302,46 +308,55 @@
         finders.filters.withName("LongPressMessageActionSheet"),
         (mod) => {
           const unpatch = patcher.after(mod, "default", ([props], res) => {
-            const msg = props?.message;
-            const channel = props?.channel;
-            const match = msg?.content?.match?.(VIDEO_URL_REGEX);
-            if (!match || !channel?.id) return res;
+            try {
+              const msg = props?.message;
+              const channel = props?.channel;
+              const match = msg?.content?.match?.(VIDEO_URL_REGEX);
+              if (!match || !channel?.id) return res;
 
-            const ActionSheetRow = Design.ActionSheetRow;
-            const VideoIcon =
-              valenced.utils?.discord?.lookupGeneratedIconComponent?.("VideoIcon");
+              const ActionSheetRow = Design.ActionSheetRow;
+              const VideoIcon =
+                valenced.utils?.discord?.lookupGeneratedIconComponent?.("VideoIcon");
 
-            const row = jsx(
-              ActionSheetRow.Group,
-              {
-                children: jsx(ActionSheetRow, {
-                  label: "Convert & Upload (≤20MB)",
-                  icon: VideoIcon
-                    ? jsx(ActionSheetRow.Icon, { IconComponent: VideoIcon })
-                    : undefined,
-                  onPress: () => {
-                    valenced.discord?.actions?.ActionSheetActionCreators?.hideActionSheet?.();
-                    processAndSend(channel.id, match[0], null, null);
-                  },
-                }),
-              },
-              "video-shrink-action"
-            );
+              const row = jsx(
+                ActionSheetRow.Group,
+                {
+                  children: jsx(ActionSheetRow, {
+                    label: "Convert & Upload (≤20MB)",
+                    icon: VideoIcon
+                      ? jsx(ActionSheetRow.Icon, { IconComponent: VideoIcon })
+                      : undefined,
+                    onPress: () => {
+                      valenced.discord?.actions?.ActionSheetActionCreators?.hideActionSheet?.();
+                      processAndSend(channel.id, match[0], null, null);
+                    },
+                  }),
+                },
+                "video-shrink-action"
+              );
 
-            const attach = (node) => {
-              if (!node || typeof node !== "object") return false;
-              if (Array.isArray(node)) return node.some(attach);
-              if (node.type === Design.ActionSheet && node.props) {
-                node.props.children = [
-                  ...[node.props.children].flat().filter(Boolean),
-                  row,
-                ];
-                return true;
-              }
-              return attach(node.props?.children);
-            };
+              const attach = (node) => {
+                if (!node || typeof node !== "object") return false;
+                if (Array.isArray(node)) {
+                  for (let i = 0; i < node.length; i++) {
+                    if (attach(node[i])) return true;
+                  }
+                  return false;
+                }
+                if (node.type === Design.ActionSheet && node.props) {
+                  const existing = Array.isArray(node.props.children)
+                    ? node.props.children
+                    : node.props.children
+                    ? [node.props.children]
+                    : [];
+                  node.props.children = existing.concat([row]);
+                  return true;
+                }
+                return attach(node.props?.children);
+              };
 
-            attach(res);
+              attach(res);
+            } catch (_) {}
             return res;
           });
           cleanup(unpatch);
