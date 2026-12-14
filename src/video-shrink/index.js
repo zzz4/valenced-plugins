@@ -30,65 +30,104 @@
     } catch (_) {}
   }
 
-  function normalizeTikwmUrl(rawUrl) {
+  function normalizeUrl(rawUrl, baseHost = "https://www.tikwm.com") {
     if (typeof rawUrl !== "string" || !rawUrl) return null;
     if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl;
     if (rawUrl.startsWith("//")) return `https:${rawUrl}`;
-    if (rawUrl.startsWith("/")) return `https://www.tikwm.com${rawUrl}`;
+    if (rawUrl.startsWith("/")) return `${baseHost}${rawUrl}`;
     return null;
   }
 
   async function checkStreamSize(streamUrl, qualityLabel, fallbackName) {
+    // Vérifie uniquement si HEAD répond 200 avec un Content-Length > 20 Mo.
+    // Si le CDN bloque HEAD (403/405), on garde quand même l'URL pour le POST multipart.
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
-      if (!head.ok && head.status !== 405) return null;
-      const len = Number(head.headers.get("content-length") || 0);
-      if (len > MAX_BYTES) return { tooLarge: true };
-      return {
-        streamUrl,
-        sizeBytes: len,
-        quality: qualityLabel,
-        filename: fallbackName || `video_${qualityLabel}.mp4`,
-      };
-    } catch (_) {
-      return {
-        streamUrl,
-        sizeBytes: 0,
-        quality: qualityLabel,
-        filename: fallbackName || `video_${qualityLabel}.mp4`,
-      };
-    }
+      if (head.ok) {
+        const len = Number(head.headers.get("content-length") || 0);
+        if (len > MAX_BYTES) return { tooLarge: true };
+        return {
+          streamUrl,
+          sizeBytes: len,
+          quality: qualityLabel,
+          filename: fallbackName || `video_${qualityLabel}.mp4`,
+        };
+      }
+    } catch (_) {}
+
+    return {
+      streamUrl,
+      sizeBytes: 0,
+      quality: qualityLabel,
+      filename: fallbackName || `video_${qualityLabel}.mp4`,
+    };
   }
 
   async function resolveTikTok(videoUrl) {
+    // Méthode 1 : tikwm.com en POST form-urlencoded (beaucoup plus fiable que GET)
     try {
-      const res = await fetch(
-        `https://www.tikwm.com/api/?url=${encodeURIComponent(videoUrl)}&hd=1`
-      );
-      if (!res.ok) return null;
-      const json = await res.json();
-      const d = json?.data;
-      if (!d) return null;
+      const res = await fetch("https://www.tikwm.com/api/", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: `url=${encodeURIComponent(videoUrl)}&hd=1`,
+      });
 
-      // Normalise les URLs relatives (/video/media/hdplay/...) en URLs complètes
-      const candidates = [
-        { url: normalizeTikwmUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
-        { url: normalizeTikwmUrl(d.play), size: Number(d.size || 0), q: "SD" },
-      ].filter((c) => Boolean(c.url));
+      if (res.ok) {
+        const json = await res.json();
+        const d = json?.data;
+        if (d) {
+          const candidates = [
+            { url: normalizeUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
+            { url: normalizeUrl(d.play), size: Number(d.size || 0), q: "SD" },
+          ].filter((c) => Boolean(c.url));
 
-      for (const c of candidates) {
-        if (c.size > 0 && c.size > MAX_BYTES) continue;
-        const checked = await checkStreamSize(
-          c.url,
-          c.q,
-          `tiktok_${d.id || Date.now()}.mp4`
-        );
-        if (checked && !checked.tooLarge) {
-          if (!checked.sizeBytes && c.size > 0) checked.sizeBytes = c.size;
-          return checked;
+          for (const c of candidates) {
+            if (c.size > 0 && c.size > MAX_BYTES) continue;
+            const checked = await checkStreamSize(
+              c.url,
+              c.q,
+              `tiktok_${d.id || Date.now()}.mp4`
+            );
+            if (checked && !checked.tooLarge) {
+              if (!checked.sizeBytes && c.size > 0) checked.sizeBytes = c.size;
+              return checked;
+            }
+          }
         }
       }
     } catch (_) {}
+
+    // Méthode 2 : Fallback lovetik.com API
+    try {
+      const res2 = await fetch("https://lovetik.com/api/ajax/search", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: `query=${encodeURIComponent(videoUrl)}`,
+      });
+
+      if (res2.ok) {
+        const data2 = await res2.json();
+        const links = Array.isArray(data2?.links) ? data2.links : [];
+        const mp4Links = links.filter(
+          (l) => typeof l?.a === "string" && l.a.startsWith("http") && /mp4/i.test(l.t || "")
+        );
+        for (const item of mp4Links) {
+          const checked = await checkStreamSize(
+            item.a,
+            item.t?.includes("HD") ? "HD" : "SD",
+            `tiktok_${Date.now()}.mp4`
+          );
+          if (checked && !checked.tooLarge) return checked;
+        }
+      }
+    } catch (_) {}
+
     return null;
   }
 
@@ -171,6 +210,9 @@
     );
 
     if (!uploadRes.ok) {
+      if (uploadRes.status === 413) {
+        throw new Error("File > 20MB limit (HTTP 413)");
+      }
       const errText = await uploadRes.text().catch(() => "");
       throw new Error(`HTTP ${uploadRes.status}${errText ? `: ${errText.slice(0, 60)}` : ""}`);
     }
@@ -208,7 +250,7 @@
         try {
           const result = await resolveBestStream(videoUrl);
           if (!result) {
-            toast("Video unavailable or >20MB. Sending link instead.", "CircleXIcon");
+            toast("Could not extract video stream. Sending link instead.", "CircleXIcon");
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
