@@ -76,6 +76,10 @@
   }
 
   async function checkStreamSize(streamUrl, qualityLabel, fallbackName, maxBytes) {
+    if (typeof streamUrl !== "string" || !/^https?:\/\//i.test(streamUrl)) {
+      return null;
+    }
+
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
       if (head.ok) {
@@ -90,12 +94,28 @@
       }
     } catch (_) {}
 
-    return {
-      streamUrl,
-      sizeBytes: 0,
-      quality: qualityLabel,
-      filename: fallbackName || `video_${qualityLabel}.mp4`,
-    };
+    try {
+      const probe = await fetch(streamUrl, {
+        method: "GET",
+        headers: { Range: "bytes=0-1" },
+      });
+      if (probe.ok || probe.status === 206) {
+        const cr = probe.headers.get("content-range") || "";
+        const totalMatch = cr.match(/\/(\d+)$/);
+        const len = totalMatch
+          ? Number(totalMatch[1])
+          : Number(probe.headers.get("content-length") || 0);
+        if (len > 0 && len > maxBytes) return { tooLarge: true };
+        return {
+          streamUrl,
+          sizeBytes: len,
+          quality: qualityLabel,
+          filename: fallbackName || `video_${qualityLabel}.mp4`,
+        };
+      }
+    } catch (_) {}
+
+    return null;
   }
 
   async function resolveTikTok(videoUrl, maxBytes) {
@@ -529,7 +549,7 @@
             text,
             icon,
             variant,
-            duration: 1800,
+            duration: 2000,
           });
         } catch (_) {}
       }
@@ -556,13 +576,13 @@
           if (!result) {
             const detail = errorsLog.length
               ? errorsLog.join(" | ")
-              : `No stream found for ${videoUrl} (${profile.tierName} / ${profile.labelMB})`;
+              : `No playable stream for ${videoUrl}`;
             await copyToClipboard(`[Video Shrink] ${detail}`);
             hideSendingToast();
-            showDoneToast("Sent link (error copied)", "default");
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
+            showDoneToast("Sent link", "default");
             return;
           }
 
@@ -581,10 +601,10 @@
           const extra = errorsLog.length ? ` (${errorsLog.join(" | ")})` : "";
           await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
           hideSendingToast();
-          showDoneToast("Sent link (error copied)", "critical");
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
+          showDoneToast("Sent link", "critical");
           self.reportError?.(err);
         } finally {
           activeJobs.delete(jobKey);
