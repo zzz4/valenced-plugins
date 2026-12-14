@@ -8,13 +8,13 @@
       "description": "Pin DMs, channels, and servers as floating circular shortcuts at the bottom-right when not inside an active chat.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-shortcuts@1.0.0.zip",
-          "sha256": "d1c16fb2499fe614be0b45ff12bdafcd1bc19106b2f9afb9742025771b68c87c",
-          "size": 4036,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-shortcuts@1.0.1.zip",
+          "sha256": "9d3621ed8c97791fcf7963730ce4ae7968183bc737943aa1f9f854f8716b9840",
+          "size": 4397,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
