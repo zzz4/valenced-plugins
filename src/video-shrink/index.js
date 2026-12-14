@@ -80,7 +80,8 @@
     };
   }
 
-  async function resolveTikTok(videoUrl, maxBytes) {
+  async function resolveTikTok(videoUrl, maxBytes, onStep) {
+    onStep?.("Finding TikTok stream...", 0.35);
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
         method: "POST",
@@ -95,6 +96,7 @@
         const json = await res.json();
         const d = json?.data;
         if (d) {
+          onStep?.("Checking TikTok stream...", 0.55);
           const candidates = [
             { url: normalizeUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
             { url: normalizeUrl(d.play), size: Number(d.size || 0), q: "SD" },
@@ -118,6 +120,7 @@
     } catch (_) {}
 
     try {
+      onStep?.("Finding fallback stream...", 0.42);
       const res2 = await fetch("https://lovetik.com/api/ajax/search", {
         method: "POST",
         headers: {
@@ -134,6 +137,7 @@
           (l) => typeof l?.a === "string" && l.a.startsWith("http") && /mp4/i.test(l.t || "")
         );
         for (const item of mp4Links) {
+          onStep?.("Checking stream...", 0.55);
           const checked = await checkStreamSize(
             item.a,
             item.t?.includes("HD") ? "HD" : "SD",
@@ -148,11 +152,13 @@
     return null;
   }
 
-  async function resolveBestStream(videoUrl, profile) {
+  async function resolveBestStream(videoUrl, profile, onStep) {
     if (TIKTOK_REGEX.test(videoUrl)) {
-      const tt = await resolveTikTok(videoUrl, profile.maxBytes);
+      const tt = await resolveTikTok(videoUrl, profile.maxBytes, onStep);
       if (tt) return tt;
     }
+
+    onStep?.("Finding video stream...", 0.35);
 
     for (const quality of profile.qualities) {
       for (const endpoint of COBALT_ENDPOINTS) {
@@ -180,6 +186,7 @@
 
           if (!streamUrl) continue;
 
+          onStep?.(`Checking stream (${quality}p)...`, 0.55);
           const checked = await checkStreamSize(
             streamUrl,
             `${quality}p`,
@@ -264,7 +271,6 @@
       );
       cleanup(unsubUser);
 
-      // --- Barre de progression epuree dans le toast natif ---
       const barStyles = StyleSheet.create({
         wrap: {
           minWidth: 210,
@@ -333,7 +339,7 @@
         } catch (_) {}
       }
 
-      function showEndToast(text, variant, duration = 1500) {
+      function showEndToast(text, variant, duration = 1400) {
         try {
           ToastActionCreators?.open?.("video-shrink-end", {
             text,
@@ -358,22 +364,23 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        showProgressBar(`Extraction vidéo · max ${profile.labelMB}`, 0.25);
+        showProgressBar("Extracting link...", 0.15);
 
         try {
-          const result = await resolveBestStream(videoUrl, profile);
+          const result = await resolveBestStream(videoUrl, profile, (stepLabel, stepRatio) => {
+            showProgressBar(stepLabel, stepRatio);
+          });
+
           if (!result) {
             closeProgressBar();
-            showEndToast("Vidéo indisponible ou trop lourde, lien envoyé", "default", 1800);
+            showEndToast("Stream unavailable, sent link", "default", 1800);
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
             return;
           }
 
-          const sizeLabel =
-            result.sizeBytes > 0 ? ` · ${(result.sizeBytes / MB).toFixed(1)} MB` : "";
-          showProgressBar(`Envoi ${result.quality}${sizeLabel}…`, 0.72);
+          showProgressBar(`Uploading to Discord (${result.quality})...`, 0.8);
 
           await uploadToDiscord(
             channelId,
@@ -383,11 +390,14 @@
             profile.labelMB
           );
 
-          closeProgressBar();
-          showEndToast(`Vidéo envoyée (${result.quality})`, "success", 1400);
+          showProgressBar("Video sent", 1);
+          setTimeout(() => {
+            closeProgressBar();
+            showEndToast(`Video sent (${result.quality})`, "success", 1400);
+          }, 250);
         } catch (err) {
           closeProgressBar();
-          showEndToast("Échec de l'envoi, lien envoyé", "critical", 2000);
+          showEndToast("Upload failed, sent link", "critical", 2000);
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
@@ -402,7 +412,6 @@
         const AlertActionButton = Design.AlertActionButton;
         const Text = Design.Text;
         const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
-        const profile = getNitroUploadProfile(UserStore);
 
         if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
           processAndSend(channelId, videoUrl, remainingText, originalMessage);
@@ -415,14 +424,14 @@
             title: "Video Link Detected",
             extraContent: jsx(Text, {
               variant: "text-sm/normal",
-              children: `Upload this video directly as a file (up to ${profile.labelMB} for your ${profile.tierName} plan), or send the link normally?`,
+              children: "Upload this video directly as a file, or send the link normally?",
             }),
             actions: jsx(Fragment, {
               children: [
                 jsx(
                   AlertActionButton,
                   {
-                    text: `Upload Video (<=${profile.labelMB})`,
+                    text: "Upload Video",
                     variant: "primary",
                     onPress: () => {
                       AlertActionCreators.dismissAlert?.("video-shrink-prompt");
