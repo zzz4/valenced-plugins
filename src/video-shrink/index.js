@@ -16,7 +16,6 @@
 
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
 
-  // Verrou anti-boucle
   const activeJobs = new Set();
 
   function toast(text, iconName) {
@@ -31,25 +30,27 @@
     } catch (_) {}
   }
 
-  async function tryDownloadBuffer(streamUrl, qualityLabel, fallbackName) {
+  async function checkStreamSize(streamUrl, qualityLabel, fallbackName) {
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
+      if (!head.ok && head.status !== 405) return null;
       const len = Number(head.headers.get("content-length") || 0);
       if (len > MAX_BYTES) return { tooLarge: true };
-    } catch (_) {}
-
-    const fileRes = await fetch(streamUrl);
-    if (!fileRes.ok) return null;
-
-    const buffer = await fileRes.arrayBuffer();
-    if (!buffer || buffer.byteLength === 0) return null;
-    if (buffer.byteLength > MAX_BYTES) return { tooLarge: true };
-
-    return {
-      buffer,
-      quality: qualityLabel,
-      filename: fallbackName || `video_${qualityLabel}.mp4`,
-    };
+      return {
+        streamUrl,
+        sizeBytes: len,
+        quality: qualityLabel,
+        filename: fallbackName || `video_${qualityLabel}.mp4`,
+      };
+    } catch (_) {
+      // Si HEAD est bloqué par le CDN, on laisse passer l'URL
+      return {
+        streamUrl,
+        sizeBytes: 0,
+        quality: qualityLabel,
+        filename: fallbackName || `video_${qualityLabel}.mp4`,
+      };
+    }
   }
 
   async function resolveTikTok(videoUrl) {
@@ -62,28 +63,34 @@
       const d = json?.data;
       if (!d) return null;
 
-      // Teste HD puis SD
+      // tikwm renvoie parfois hdsize / size directement en octets
       const candidates = [
-        { url: d.hdplay, q: "HD" },
-        { url: d.play, q: "SD" },
+        { url: d.hdplay, size: Number(d.hdsize || 0), q: "HD" },
+        { url: d.play, size: Number(d.size || 0), q: "SD" },
       ].filter((c) => typeof c.url === "string" && c.url.startsWith("http"));
 
       for (const c of candidates) {
-        const dl = await tryDownloadBuffer(c.url, c.q, `tiktok_${d.id || Date.now()}.mp4`);
-        if (dl && !dl.tooLarge) return dl;
+        if (c.size > 0 && c.size > MAX_BYTES) continue;
+        const checked = await checkStreamSize(
+          c.url,
+          c.q,
+          `tiktok_${d.id || Date.now()}.mp4`
+        );
+        if (checked && !checked.tooLarge) {
+          if (!checked.sizeBytes && c.size > 0) checked.sizeBytes = c.size;
+          return checked;
+        }
       }
     } catch (_) {}
     return null;
   }
 
   async function resolveBestStream(videoUrl) {
-    // 1. Extraction rapide dédiée TikTok si lien TikTok
     if (TIKTOK_REGEX.test(videoUrl)) {
       const tt = await resolveTikTok(videoUrl);
       if (tt) return tt;
     }
 
-    // 2. Fallback Cobalt par paliers de qualité
     for (const quality of QUALITIES) {
       for (const endpoint of COBALT_ENDPOINTS) {
         try {
@@ -110,15 +117,15 @@
 
           if (!streamUrl) continue;
 
-          const dl = await tryDownloadBuffer(
+          const checked = await checkStreamSize(
             streamUrl,
             `${quality}p`,
             data.filename || `video_${quality}p.mp4`
           );
 
-          if (!dl) continue;
-          if (dl.tooLarge) break; // Trop lourd -> descend au palier inférieur
-          return dl;
+          if (!checked) continue;
+          if (checked.tooLarge) break;
+          return checked;
         } catch (_) {
           continue;
         }
@@ -131,9 +138,13 @@
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
 
+    // En React Native, FormData accepte directement { uri, type, name } sans Blob ni arrayBuffer
     const form = new FormData();
-    const blob = new Blob([fileData.buffer], { type: "video/mp4" });
-    form.append("files[0]", blob, fileData.filename);
+    form.append("files[0]", {
+      uri: fileData.streamUrl,
+      type: "video/mp4",
+      name: fileData.filename,
+    });
 
     const payload = {
       content: extraText || "",
@@ -145,13 +156,17 @@
       `https://discord.com/api/v9/channels/${channelId}/messages`,
       {
         method: "POST",
-        headers: { Authorization: token },
+        headers: {
+          Authorization: token,
+          "Content-Type": "multipart/form-data",
+        },
         body: form,
       }
     );
 
     if (!uploadRes.ok) {
-      throw new Error(`Upload failed (${uploadRes.status})`);
+      const errText = await uploadRes.text().catch(() => "");
+      throw new Error(`HTTP ${uploadRes.status}${errText ? `: ${errText.slice(0, 60)}` : ""}`);
     }
   }
 
@@ -183,7 +198,7 @@
         if (activeJobs.has(jobKey)) return;
         activeJobs.add(jobKey);
 
-        toast("Fetching & optimizing video (≤20MB)...", "DownloadIcon");
+        toast("Resolving video (≤20MB)...", "DownloadIcon");
         try {
           const result = await resolveBestStream(videoUrl);
           if (!result) {
@@ -194,11 +209,14 @@
             return;
           }
 
-          const sizeMB = (result.buffer.byteLength / (1024 * 1024)).toFixed(1);
-          toast(`Uploading ${result.quality} (${sizeMB} MB)...`, "UploadIcon");
+          const sizeLabel =
+            result.sizeBytes > 0
+              ? ` (${(result.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`
+              : "";
+          toast(`Uploading ${result.quality}${sizeLabel}...`, "UploadIcon");
           await uploadToDiscord(channelId, result, remainingText || "", TokenStore);
         } catch (err) {
-          toast(`Video Shrink error: ${err?.message || "Failed"}`, "CircleXIcon");
+          toast(`Video Shrink: ${err?.message || "Upload failed"}`, "CircleXIcon");
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
@@ -215,7 +233,6 @@
         const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
 
         if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
-          // Fallback direct si AlertModal indisponible
           processAndSend(channelId, videoUrl, remainingText, originalMessage);
           return;
         }
@@ -256,7 +273,6 @@
         );
       }
 
-      // 1. Interception lors de l'envoi d'un message avec lien vidéo
       const unsubMessages = finders.getModules(
         finders.filters.withProps("sendMessage", "editMessage"),
         (mod) => {
@@ -282,7 +298,6 @@
       );
       cleanup(unsubMessages);
 
-      // 2. Option manuelle dans le menu d'appui long sur un message
       const unsubLongPress = finders.getModules(
         finders.filters.withName("LongPressMessageActionSheet"),
         (mod) => {
