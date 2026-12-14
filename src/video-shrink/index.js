@@ -81,7 +81,7 @@
   }
 
   async function resolveTikTok(videoUrl, maxBytes, onStep) {
-    onStep?.("Finding TikTok stream...", 0.35);
+    await onStep?.("Finding TikTok stream...", 0.35);
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
         method: "POST",
@@ -96,7 +96,7 @@
         const json = await res.json();
         const d = json?.data;
         if (d) {
-          onStep?.("Checking TikTok stream...", 0.55);
+          await onStep?.("Checking TikTok stream...", 0.55);
           const candidates = [
             { url: normalizeUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
             { url: normalizeUrl(d.play), size: Number(d.size || 0), q: "SD" },
@@ -120,7 +120,7 @@
     } catch (_) {}
 
     try {
-      onStep?.("Finding fallback stream...", 0.42);
+      await onStep?.("Finding fallback stream...", 0.42);
       const res2 = await fetch("https://lovetik.com/api/ajax/search", {
         method: "POST",
         headers: {
@@ -137,7 +137,7 @@
           (l) => typeof l?.a === "string" && l.a.startsWith("http") && /mp4/i.test(l.t || "")
         );
         for (const item of mp4Links) {
-          onStep?.("Checking stream...", 0.55);
+          await onStep?.("Checking stream...", 0.55);
           const checked = await checkStreamSize(
             item.a,
             item.t?.includes("HD") ? "HD" : "SD",
@@ -158,7 +158,7 @@
       if (tt) return tt;
     }
 
-    onStep?.("Finding video stream...", 0.35);
+    await onStep?.("Finding video stream...", 0.35);
 
     for (const quality of profile.qualities) {
       for (const endpoint of COBALT_ENDPOINTS) {
@@ -186,7 +186,7 @@
 
           if (!streamUrl) continue;
 
-          onStep?.(`Checking stream (${quality}p)...`, 0.55);
+          await onStep?.(`Checking stream (${quality}p)...`, 0.55);
           const checked = await checkStreamSize(
             streamUrl,
             `${quality}p`,
@@ -325,23 +325,19 @@
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
       let stepCounter = 0;
-      let lastShownAt = 0;
 
-      async function showProgressBar(label, ratio, variant = "default", duration = 6000) {
+      async function showProgressBar(label, ratio, variant = "default", duration = 5000, minHoldMs = 350) {
         try {
-          const now = Date.now();
-          const delta = now - lastShownAt;
-          if (delta < 280) {
-            await sleep(280 - delta);
-          }
           stepCounter += 1;
-          lastShownAt = Date.now();
           ToastActionCreators?.open?.(`video-shrink-step-${stepCounter}`, {
             text: jsx(CleanProgressBar, { label, ratio }),
             icon,
             variant,
             duration,
           });
+          if (minHoldMs > 0) {
+            await sleep(minHoldMs);
+          }
         } catch (_) {}
       }
 
@@ -359,22 +355,22 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        await showProgressBar("Extracting link...", 0.15, "default", 6000);
+        await showProgressBar("Extracting link...", 0.15, "default", 5000, 350);
 
         try {
-          const result = await resolveBestStream(videoUrl, profile, (stepLabel, stepRatio) => {
-            showProgressBar(stepLabel, stepRatio, "default", 6000);
+          const result = await resolveBestStream(videoUrl, profile, async (stepLabel, stepRatio) => {
+            await showProgressBar(stepLabel, stepRatio, "default", 5000, 350);
           });
 
           if (!result) {
-            await showProgressBar("Stream unavailable, sent link", 1, "default", 2000);
+            await showProgressBar("Stream unavailable, sent link", 1, "default", 2000, 0);
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
             return;
           }
 
-          await showProgressBar(`Uploading to Discord (${result.quality})...`, 0.8, "default", 15000);
+          await showProgressBar(`Uploading to Discord (${result.quality})...`, 0.8, "default", 15000, 200);
 
           await uploadToDiscord(
             channelId,
@@ -384,9 +380,9 @@
             profile.labelMB
           );
 
-          await showProgressBar(`Video sent (${result.quality})`, 1, "success", 1800);
+          await showProgressBar(`Video sent (${result.quality})`, 1, "success", 1800, 0);
         } catch (err) {
-          await showProgressBar("Upload failed, sent link", 1, "critical", 2200);
+          await showProgressBar("Upload failed, sent link", 1, "critical", 2200, 0);
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
