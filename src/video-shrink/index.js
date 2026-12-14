@@ -17,29 +17,6 @@
 
   const activeJobs = new Set();
 
-  // --- Etat global de la pilule moderne ---
-  let progressState = null; // { phase, title, badge, subtitle, percent, done, error }
-  const progressListeners = new Set();
-  let hideTimer = null;
-
-  function setProgress(next, autoHideMs = 0) {
-    if (hideTimer) {
-      clearTimeout(hideTimer);
-      hideTimer = null;
-    }
-    progressState = next;
-    progressListeners.forEach((fn) => {
-      try {
-        fn(progressState);
-      } catch (_) {}
-    });
-    if (autoHideMs > 0) {
-      hideTimer = setTimeout(() => {
-        setProgress(null);
-      }, autoHideMs);
-    }
-  }
-
   function getNitroUploadProfile(UserStore) {
     try {
       const user = UserStore?.getCurrentUser?.();
@@ -247,14 +224,14 @@
       xhr.setRequestHeader("Authorization", token);
 
       let realProgressSeen = false;
-      let simulatedPct = 28;
+      let simulatedPct = 30;
 
       const ticker = setInterval(() => {
         if (!realProgressSeen && simulatedPct < 92) {
-          simulatedPct += Math.max(3, Math.round((94 - simulatedPct) * 0.25));
+          simulatedPct += Math.max(4, Math.round((95 - simulatedPct) * 0.28));
           onProgress(simulatedPct);
         }
-      }, 300);
+      }, 280);
 
       if (xhr.upload) {
         xhr.upload.onprogress = (evt) => {
@@ -288,7 +265,7 @@
         reject(new Error("Upload timed out"));
       };
 
-      onProgress(28);
+      onProgress(30);
       xhr.send(form);
     });
   }
@@ -297,7 +274,7 @@
     start({ cleanup, plugin: self }) {
       const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
-      const { View, Text, StyleSheet, Animated, Easing, Modal } = RN;
+      const { View, Text, StyleSheet, Animated, Easing } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -318,28 +295,16 @@
       );
       cleanup(unsubUser);
 
-      // --- Pilule flottante moderne animée ---
-      const styles = StyleSheet.create({
-        overlay: {
-          flex: 1,
-          alignItems: "center",
-          paddingTop: 46,
-          paddingHorizontal: 16,
-        },
-        pill: {
-          width: "100%",
-          maxWidth: 380,
+      // --- Pilule moderne rendue dans l'AlertModal (zéro patch au démarrage de l'app) ---
+      const pillStyles = StyleSheet.create({
+        card: {
           backgroundColor: "#111214",
-          borderRadius: 16,
-          paddingVertical: 11,
+          borderRadius: 14,
+          paddingVertical: 12,
           paddingHorizontal: 14,
           borderWidth: 1,
           borderColor: "rgba(255,255,255,0.10)",
-          shadowColor: "#000000",
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.45,
-          shadowRadius: 14,
-          elevation: 12,
+          marginTop: 4,
         },
         topRow: {
           flexDirection: "row",
@@ -363,7 +328,6 @@
           color: "#F2F3F5",
           fontSize: 13,
           fontWeight: "700",
-          letterSpacing: 0.1,
         },
         badge: {
           paddingHorizontal: 7,
@@ -378,19 +342,18 @@
           fontWeight: "800",
         },
         percent: {
-          color: "#F2F3F5",
           fontSize: 12,
           fontWeight: "800",
         },
         subtitle: {
           color: "#949BA4",
           fontSize: 11,
-          marginBottom: 8,
+          marginBottom: 9,
           marginLeft: 16,
         },
         track: {
           width: "100%",
-          height: 5,
+          height: 6,
           borderRadius: 999,
           backgroundColor: "#26282C",
           overflow: "hidden",
@@ -401,29 +364,17 @@
         },
       });
 
-      function ModernProgressPill() {
-        const [state, setState] = React.useState(progressState);
-        const animWidth = React.useRef(new Animated.Value(0)).current;
+      function ProgressCard({ state }) {
+        const animWidth = React.useRef(new Animated.Value(state.percent || 0)).current;
 
         React.useEffect(() => {
-          progressListeners.add(setState);
-          return () => progressListeners.delete(setState);
-        }, []);
-
-        React.useEffect(() => {
-          if (!state) {
-            animWidth.setValue(0);
-            return;
-          }
           Animated.timing(animWidth, {
             toValue: Math.max(0, Math.min(100, state.percent || 0)),
-            duration: 220,
+            duration: 200,
             easing: Easing.out(Easing.cubic),
             useNativeDriver: false,
           }).start();
-        }, [state?.percent, Boolean(state)]);
-
-        if (!state) return null;
+        }, [state.percent]);
 
         const accentColor = state.error
           ? "#F23F43"
@@ -436,87 +387,82 @@
           outputRange: ["0%", "100%"],
         });
 
-        return jsx(Modal, {
-          visible: true,
-          transparent: true,
-          animationType: "fade",
-          statusBarTranslucent: true,
-          children: jsx(View, {
-            pointerEvents: "none",
-            style: styles.overlay,
-            children: jsxs(View, {
-              style: styles.pill,
+        return jsxs(View, {
+          style: pillStyles.card,
+          children: [
+            jsxs(View, {
+              style: pillStyles.topRow,
               children: [
                 jsxs(View, {
-                  style: styles.topRow,
+                  style: pillStyles.leftGroup,
                   children: [
-                    jsxs(View, {
-                      style: styles.leftGroup,
-                      children: [
-                        jsx(View, {
-                          style: [styles.dot, { backgroundColor: accentColor }],
-                        }),
-                        jsx(Text, {
-                          style: styles.title,
-                          numberOfLines: 1,
-                          children: state.title,
-                        }),
-                        state.badge
-                          ? jsx(View, {
-                              style: styles.badge,
-                              children: jsx(Text, {
-                                style: styles.badgeText,
-                                children: state.badge,
-                              }),
-                            })
-                          : null,
-                      ],
+                    jsx(View, {
+                      style: [pillStyles.dot, { backgroundColor: accentColor }],
                     }),
                     jsx(Text, {
-                      style: [styles.percent, { color: accentColor }],
-                      children: `${Math.round(state.percent || 0)}%`,
+                      style: pillStyles.title,
+                      numberOfLines: 1,
+                      children: state.title,
                     }),
+                    state.badge
+                      ? jsx(View, {
+                          style: pillStyles.badge,
+                          children: jsx(Text, {
+                            style: pillStyles.badgeText,
+                            children: state.badge,
+                          }),
+                        })
+                      : null,
                   ],
                 }),
-                state.subtitle
-                  ? jsx(Text, {
-                      style: styles.subtitle,
-                      numberOfLines: 1,
-                      children: state.subtitle,
-                    })
-                  : null,
-                jsx(View, {
-                  style: styles.track,
-                  children: jsx(Animated.View, {
-                    style: [
-                      styles.fill,
-                      {
-                        width: widthInterpolated,
-                        backgroundColor: accentColor,
-                      },
-                    ],
-                  }),
+                jsx(Text, {
+                  style: [pillStyles.percent, { color: accentColor }],
+                  children: `${Math.round(state.percent || 0)}%`,
                 }),
               ],
             }),
-          }),
+            state.subtitle
+              ? jsx(Text, {
+                  style: pillStyles.subtitle,
+                  numberOfLines: 1,
+                  children: state.subtitle,
+                })
+              : null,
+            jsx(View, {
+              style: pillStyles.track,
+              children: jsx(Animated.View, {
+                style: [
+                  pillStyles.fill,
+                  {
+                    width: widthInterpolated,
+                    backgroundColor: accentColor,
+                  },
+                ],
+              }),
+            }),
+          ],
         });
       }
 
-      // Monte la pilule au niveau racine de l'app (AppContainer / App)
-      const unsubRoot = finders.getModules(
-        finders.filters.withName("AppContainer"),
-        (mod) => {
-          const unpatch = patcher.after(mod, "default", (_args, res) => {
-            return jsxs(Fragment, {
-              children: [res, jsx(ModernProgressPill, {})],
-            });
-          });
-          cleanup(unpatch);
-        },
-        { returnNamespace: true }
-      );
-      cleanup(unsubRoot);
+      function updateProgressAlert(state) {
+        const AlertModal = Design.AlertModal;
+        const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
+        if (!AlertModal || !AlertActionCreators?.openAlert) return;
+
+        if (!state) {
+          AlertActionCreators.closeAlert?.("video-shrink-progress");
+          return;
+        }
+
+        AlertActionCreators.openAlert(
+          "video-shrink-progress",
+          jsx(AlertModal, {
+            title: "Video Shrink",
+            extraContent: jsx(ProgressCard, { state }),
+            actions: jsx(Fragment, {}),
+          })
+        );
+      }
 
       function sendNormally(channelId, originalMessage) {
         if (!MessageActions?.sendMessage) return;
@@ -532,11 +478,11 @@
         activeJobs.add(jobKey);
 
         const profile = getNitroUploadProfile(UserStore);
-        setProgress({
+        updateProgressAlert({
           title: "Fetching video...",
           badge: `${profile.tierName} <= ${profile.labelMB}`,
-          subtitle: "Extracting best available quality",
-          percent: 14,
+          subtitle: "Extracting best quality",
+          percent: 15,
           done: false,
           error: false,
         });
@@ -544,17 +490,15 @@
         try {
           const result = await resolveBestStream(videoUrl, profile);
           if (!result) {
-            setProgress(
-              {
-                title: "Unavailable or too large",
-                badge: `>${profile.labelMB}`,
-                subtitle: "Sending link normally instead",
-                percent: 100,
-                done: false,
-                error: true,
-              },
-              1800
-            );
+            updateProgressAlert({
+              title: "Unavailable or too large",
+              badge: `>${profile.labelMB}`,
+              subtitle: "Sending link normally instead",
+              percent: 100,
+              done: false,
+              error: true,
+            });
+            setTimeout(() => updateProgressAlert(null), 1400);
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
@@ -571,7 +515,7 @@
             TokenStore,
             profile.labelMB,
             (pct) => {
-              setProgress({
+              updateProgressAlert({
                 title: "Uploading video...",
                 badge: result.quality,
                 subtitle: `${sizeSuffix} - Sending to channel`,
@@ -582,29 +526,25 @@
             }
           );
 
-          setProgress(
-            {
-              title: "Uploaded",
-              badge: result.quality,
-              subtitle: `${sizeSuffix} sent`,
-              percent: 100,
-              done: true,
-              error: false,
-            },
-            1100
-          );
+          updateProgressAlert({
+            title: "Uploaded",
+            badge: result.quality,
+            subtitle: `${sizeSuffix} sent`,
+            percent: 100,
+            done: true,
+            error: false,
+          });
+          setTimeout(() => updateProgressAlert(null), 900);
         } catch (err) {
-          setProgress(
-            {
-              title: "Upload failed",
-              badge: "Error",
-              subtitle: err?.message || "Sending link instead",
-              percent: 100,
-              done: false,
-              error: true,
-            },
-            2200
-          );
+          updateProgressAlert({
+            title: "Upload failed",
+            badge: "Error",
+            subtitle: err?.message || "Sending link instead",
+            percent: 100,
+            done: false,
+            error: true,
+          });
+          setTimeout(() => updateProgressAlert(null), 1800);
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }

@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.video-shrink",
   "name": "Video Shrink",
-  "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), displays a modern animated upload progress pill, and lets you choose between uploading videos as files or sending the link normally.",
+  "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), displays a live upload progress indicator, and lets you choose between uploading videos as files or sending the link normally.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "DownloadIcon",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
