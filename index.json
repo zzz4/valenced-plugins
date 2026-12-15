@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.turbo-discord": {
       "name": "Turbo Discord",
-      "description": "0-animation mode (sheets, drawers, modals, transitions) and performance tweaks with configurable settings.",
+      "description": "Makes Discord mobile faster and snappier: disables React Native animations (0ms), forces reduce motion, blocks telemetry (/science, /track) and drops incoming typing re-renders.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.1.1"
+        "latest": "1.1.2"
       },
       "versions": {
-        "1.1.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.1.1.zip",
-          "sha256": "f983455c3407d7b0a2d9846fefdf09bba886a7f0a3222ea97166907319434333",
-          "size": 3068,
+        "1.1.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.1.2.zip",
+          "sha256": "3aeee147aea4df95acf40af7b4fea5165c01332a05b7c81bd54ae7c7b210ac4f",
+          "size": 1545,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
