@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.turbo-discord": {
       "name": "Turbo Discord",
-      "description": "Makes Discord mobile faster and snappier: disables UI animations and transitions (0ms), blocks analytics/science telemetry requests, and reduces unnecessary UI re-renders.",
+      "description": "Makes Discord mobile faster and snappier: disables React Native UI animations and transitions (0ms), blocks analytics/science telemetry requests, and reduces unnecessary UI re-renders.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.0.0.zip",
-          "sha256": "107364a051e1cbdc8320345b4257c83c997e6c925799b169600a505ff8c94f67",
-          "size": 1731,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.0.1.zip",
+          "sha256": "29325d4a7daf4d34ca3f59e5080cf5a5afbd2bbe112feb902d2f4f5ff0a9dcf7",
+          "size": 1610,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
