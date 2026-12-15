@@ -7,8 +7,7 @@
 Add this repository in Valenced via **Settings → General → Plugins → Add Repository**:
 
 ```text
-[https://zzz4.github.io/valenced-plugins/](https://zzz4.github.io/valenced-plugins/)
-
+https://zzz4.github.io/valenced-plugins/
 ```
 
 *(Direct index URL: `https://zzz4.github.io/valenced-plugins/index.json`)*
