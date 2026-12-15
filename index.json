@@ -14,7 +14,7 @@
       "versions": {
         "1.0.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.0.1.zip",
-          "sha256": "29325d4a7daf4d34ca3f59e5080cf5a5afbd2bbe112feb902d2f4f5ff0a9dcf7",
+          "sha256": "08d839767c887d68e58f4b1ec209249a4f7cbc1809f14e97c947159b763817ca",
           "size": 1610,
           "dependencies": {
             "valenced.api": {
