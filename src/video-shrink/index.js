@@ -5,11 +5,14 @@
   const MB = 1024 * 1024;
 
   const VIDEO_URL_REGEX =
-    /https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/|tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|(?:twitter|x)\.com\/[^/]+\/status\/|instagram\.com\/(?:reel|p|tv)\/|reddit\.com\/r\/[^/]+\/comments\/|v\.redd\.it\/|clips\.twitch\.tv\/|vimeo\.com\/)[^\s<>]+/i;
+    /https?:\/\/(?:www\.|m\.)?(?:tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|instagram\.com\/(?:reel|p|tv)\/|instagr\.am\/(?:reel|p|tv)\/|(?:twitter|x)\.com\/[^/]+\/status\/|reddit\.com\/(?:r\/[^/]+\/(?:comments|s)\/|user\/[^/]+\/comments\/)|redd\.it\/|v\.redd\.it\/)[^\s<>]+/i;
 
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
-  const YOUTUBE_REGEX = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i;
+  const INSTAGRAM_REGEX = /https?:\/\/(?:www\.|m\.)?(?:instagram\.com|instagr\.am)\/(?:reel|p|tv)\/[^\s<>]+/i;
+  const TWITTER_REGEX = /https?:\/\/(?:www\.|m\.)?(?:twitter|x)\.com\/([^/]+)\/status\/(\d+)/i;
+  const REDDIT_REGEX = /https?:\/\/(?:www\.|m\.|old\.)?(?:reddit\.com\/[^\s<>]+|redd\.it\/[^\s<>]+|v\.redd\.it\/[^\s<>]+)/i;
 
+  const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
   const activeJobs = new Set();
 
   function getNitroUploadProfile(UserStore) {
@@ -52,29 +55,101 @@
     return null;
   }
 
-  async function checkStreamSize(streamUrl, qualityLabel, fallbackName, maxBytes) {
+  function inferMimeAndExt(url, contentType, isImageHint = false) {
+    const ct = String(contentType || "").toLowerCase();
+    const clean = String(url || "").split("?")[0].toLowerCase();
+
+    if (ct.includes("image/png") || clean.endsWith(".png")) {
+      return { mimeType: "image/png", ext: "png", isImage: true };
+    }
+    if (ct.includes("image/webp") || clean.endsWith(".webp")) {
+      return { mimeType: "image/webp", ext: "webp", isImage: true };
+    }
+    if (ct.includes("image/gif") || clean.endsWith(".gif")) {
+      return { mimeType: "image/gif", ext: "gif", isImage: true };
+    }
+    if (ct.includes("image/jpeg") || ct.includes("image/jpg") || clean.endsWith(".jpg") || clean.endsWith(".jpeg") || isImageHint) {
+      return { mimeType: "image/jpeg", ext: "jpg", isImage: true };
+    }
+    return { mimeType: "video/mp4", ext: "mp4", isImage: false };
+  }
+
+  function extractOgTags(html) {
+    const tags = {};
+    const metaRegex = /<meta\s+([^>]+)>/gi;
+    let m;
+    while ((m = metaRegex.exec(html)) !== null) {
+      const attrs = m[1];
+      const prop = attrs.match(/(?:property|name)=["']([^"']+)["']/i);
+      const cont = attrs.match(/content=["']([^"']+)["']/i);
+      if (prop && cont) {
+        const key = prop[1].toLowerCase();
+        const val = cont[1].replace(/&amp;/g, "&");
+        if (!tags[key]) tags[key] = [];
+        tags[key].push(val);
+      }
+    }
+    return tags;
+  }
+
+  async function checkMediaStream(streamUrl, qualityLabel, baseName, maxBytes, isImageHint = false) {
+    if (typeof streamUrl !== "string" || !/^https?:\/\//i.test(streamUrl)) {
+      return null;
+    }
+
     try {
       const head = await fetch(streamUrl, { method: "HEAD" });
       if (head.ok) {
         const len = Number(head.headers.get("content-length") || 0);
-        if (len > maxBytes) return { tooLarge: true };
+        if (len > 0 && len > maxBytes) return { tooLarge: true };
+        const info = inferMimeAndExt(head.url || streamUrl, head.headers.get("content-type"), isImageHint);
         return {
-          streamUrl,
+          streamUrl: head.url || streamUrl,
           sizeBytes: len,
           quality: qualityLabel,
-          filename: fallbackName || `video_${qualityLabel}.mp4`,
+          mimeType: info.mimeType,
+          isImage: info.isImage,
+          filename: `${baseName}.${info.ext}`,
         };
       }
     } catch (_) {}
 
+    try {
+      const probe = await fetch(streamUrl, {
+        method: "GET",
+        headers: { Range: "bytes=0-1" },
+      });
+      if (probe.ok || probe.status === 206) {
+        const cr = probe.headers.get("content-range") || "";
+        const totalMatch = cr.match(/\/(\d+)$/);
+        const len = totalMatch
+          ? Number(totalMatch[1])
+          : Number(probe.headers.get("content-length") || 0);
+        if (len > 0 && len > maxBytes) return { tooLarge: true };
+        const info = inferMimeAndExt(probe.url || streamUrl, probe.headers.get("content-type"), isImageHint);
+        return {
+          streamUrl: probe.url || streamUrl,
+          sizeBytes: len,
+          quality: qualityLabel,
+          mimeType: info.mimeType,
+          isImage: info.isImage,
+          filename: `${baseName}.${info.ext}`,
+        };
+      }
+    } catch (_) {}
+
+    const fallbackInfo = inferMimeAndExt(streamUrl, "", isImageHint);
     return {
       streamUrl,
       sizeBytes: 0,
       quality: qualityLabel,
-      filename: fallbackName || `video_${qualityLabel}.mp4`,
+      mimeType: fallbackInfo.mimeType,
+      isImage: fallbackInfo.isImage,
+      filename: `${baseName}.${fallbackInfo.ext}`,
     };
   }
 
+  // --- 1. TIKTOK (intouche pour video + support diaporama photo) ---
   async function resolveTikTok(videoUrl, maxBytes) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
@@ -90,6 +165,20 @@
         const json = await res.json();
         const d = json?.data;
         if (d) {
+          if (Array.isArray(d.images) && d.images.length > 0) {
+            const firstImg = normalizeUrl(d.images[0]);
+            if (firstImg) {
+              const checkedImg = await checkMediaStream(
+                firstImg,
+                "IMG",
+                `tiktok_${d.id || Date.now()}`,
+                maxBytes,
+                true
+              );
+              if (checkedImg && !checkedImg.tooLarge) return checkedImg;
+            }
+          }
+
           const candidates = [
             { url: normalizeUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
             { url: normalizeUrl(d.play), size: Number(d.size || 0), q: "SD" },
@@ -97,11 +186,12 @@
 
           for (const c of candidates) {
             if (c.size > 0 && c.size > maxBytes) continue;
-            const checked = await checkStreamSize(
+            const checked = await checkMediaStream(
               c.url,
               c.q,
-              `tiktok_${d.id || Date.now()}.mp4`,
-              maxBytes
+              `tiktok_${d.id || Date.now()}`,
+              maxBytes,
+              false
             );
             if (checked && !checked.tooLarge) {
               if (!checked.sizeBytes && c.size > 0) checked.sizeBytes = c.size;
@@ -129,11 +219,12 @@
           (l) => typeof l?.a === "string" && l.a.startsWith("http") && /mp4/i.test(l.t || "")
         );
         for (const item of mp4Links) {
-          const checked = await checkStreamSize(
+          const checked = await checkMediaStream(
             item.a,
             item.t?.includes("HD") ? "HD" : "SD",
-            `tiktok_${Date.now()}.mp4`,
-            maxBytes
+            `tiktok_${Date.now()}`,
+            maxBytes,
+            false
           );
           if (checked && !checked.tooLarge) return checked;
         }
@@ -143,20 +234,225 @@
     return null;
   }
 
-  async function resolveBestStream(videoUrl, profile, errorsLog) {
+  // --- 2. INSTAGRAM (eeinstagram OpenGraph video + photo) ---
+  async function resolveInstagram(videoUrl, maxBytes, errorsLog) {
+    try {
+      const cleanUrl = videoUrl.split("?")[0].replace(/\/?$/, "/");
+      const altUrl = cleanUrl.replace(/^https?:\/\/(?:www\.|m\.)?(?:instagram\.com|instagr\.am)/i, "https://www.eeinstagram.com");
+      const res = await fetch(altUrl, {
+        headers: {
+          "User-Agent": BOT_UA,
+          Accept: "text/html,application/xhtml+xml",
+        },
+      });
+      if (!res.ok) {
+        errorsLog?.push(`Instagram (eeinstagram): HTTP ${res.status}`);
+        return null;
+      }
+
+      const html = await res.text();
+      const tags = extractOgTags(html);
+
+      const videoCandidates = [
+        ...(tags["og:video:secure_url"] || []),
+        ...(tags["og:video"] || []),
+        ...(tags["twitter:player:stream"] || []),
+      ];
+
+      for (const raw of videoCandidates) {
+        const fullUrl = normalizeUrl(raw, "https://www.eeinstagram.com");
+        if (!fullUrl) continue;
+        const checked = await checkMediaStream(
+          fullUrl,
+          "IG",
+          `instagram_${Date.now()}`,
+          maxBytes,
+          false
+        );
+        if (checked && !checked.tooLarge) return checked;
+        if (checked?.tooLarge) errorsLog?.push("Instagram: video exceeds size limit");
+      }
+
+      const imageCandidates = tags["og:image"] || [];
+      for (const raw of imageCandidates) {
+        const fullUrl = normalizeUrl(raw, "https://www.eeinstagram.com");
+        if (!fullUrl) continue;
+        const checked = await checkMediaStream(
+          fullUrl,
+          "IMG",
+          `instagram_${Date.now()}`,
+          maxBytes,
+          true
+        );
+        if (checked && !checked.tooLarge) return checked;
+      }
+
+      errorsLog?.push("Instagram: no video or image tag found");
+    } catch (e) {
+      errorsLog?.push(`Instagram: ${e?.message || String(e)}`);
+    }
+    return null;
+  }
+
+  // --- 3. TWITTER / X (fxtwitter + fallback vxtwitter video & photo) ---
+  async function resolveTwitter(videoUrl, maxBytes, errorsLog) {
+    const m = videoUrl.match(TWITTER_REGEX);
+    if (!m) return null;
+    const user = m[1];
+    const statusId = m[2];
+
+    try {
+      const res = await fetch(`https://api.fxtwitter.com/${user}/status/${statusId}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const media = data?.tweet?.media || {};
+
+        const videos = Array.isArray(media.videos) ? media.videos : [];
+        for (const v of videos) {
+          if (!v?.url) continue;
+          const checked = await checkMediaStream(
+            v.url,
+            "TW",
+            `twitter_${statusId}`,
+            maxBytes,
+            false
+          );
+          if (checked && !checked.tooLarge) return checked;
+          if (checked?.tooLarge) errorsLog?.push("Twitter: video exceeds size limit");
+        }
+
+        const photos = Array.isArray(media.photos) ? media.photos : [];
+        for (const p of photos) {
+          if (!p?.url) continue;
+          const checked = await checkMediaStream(
+            p.url,
+            "IMG",
+            `twitter_${statusId}`,
+            maxBytes,
+            true
+          );
+          if (checked && !checked.tooLarge) return checked;
+        }
+      } else {
+        errorsLog?.push(`FxTwitter: HTTP ${res.status}`);
+      }
+    } catch (e) {
+      errorsLog?.push(`FxTwitter: ${e?.message || String(e)}`);
+    }
+
+    try {
+      const res2 = await fetch(`https://api.vxtwitter.com/${user}/status/${statusId}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res2.ok) {
+        const data2 = await res2.json();
+        const list = Array.isArray(data2?.media_extended) ? data2.media_extended : [];
+        for (const item of list) {
+          if (!item?.url) continue;
+          const isImg = item.type === "image";
+          const checked = await checkMediaStream(
+            item.url,
+            isImg ? "IMG" : "TW",
+            `twitter_${statusId}`,
+            maxBytes,
+            isImg
+          );
+          if (checked && !checked.tooLarge) return checked;
+        }
+      }
+    } catch (e) {
+      errorsLog?.push(`VxTwitter: ${e?.message || String(e)}`);
+    }
+
+    return null;
+  }
+
+  // --- 4. REDDIT (vxreddit + fallback redditez OpenGraph video & photo) ---
+  async function resolveReddit(videoUrl, maxBytes, errorsLog) {
+    const hosts = ["www.vxreddit.com", "www.redditez.com"];
+    const cleanUrl = videoUrl.split("?")[0];
+
+    for (const host of hosts) {
+      try {
+        const altUrl = cleanUrl.replace(/^https?:\/\/(?:www\.|m\.|old\.)?reddit\.com/i, `https://${host}`);
+        const res = await fetch(altUrl, {
+          headers: {
+            "User-Agent": BOT_UA,
+            Accept: "text/html,application/xhtml+xml",
+          },
+        });
+        if (!res.ok) {
+          errorsLog?.push(`${host}: HTTP ${res.status}`);
+          continue;
+        }
+
+        const html = await res.text();
+        const tags = extractOgTags(html);
+
+        const videoCandidates = [
+          ...(tags["og:video:secure_url"] || []),
+          ...(tags["og:video"] || []),
+          ...(tags["twitter:player:stream"] || []),
+        ];
+
+        for (const raw of videoCandidates) {
+          const fullUrl = normalizeUrl(raw, `https://${host}`);
+          if (!fullUrl) continue;
+          const checked = await checkMediaStream(
+            fullUrl,
+            "RD",
+            `reddit_${Date.now()}`,
+            maxBytes,
+            false
+          );
+          if (checked && !checked.tooLarge) return checked;
+          if (checked?.tooLarge) errorsLog?.push(`${host}: video exceeds size limit`);
+        }
+
+        const imageCandidates = tags["og:image"] || [];
+        for (const raw of imageCandidates) {
+          const fullUrl = normalizeUrl(raw, `https://${host}`);
+          if (!fullUrl) continue;
+          const checked = await checkMediaStream(
+            fullUrl,
+            "IMG",
+            `reddit_${Date.now()}`,
+            maxBytes,
+            true
+          );
+          if (checked && !checked.tooLarge) return checked;
+        }
+      } catch (e) {
+        errorsLog?.push(`${host}: ${e?.message || String(e)}`);
+      }
+    }
+
+    return null;
+  }
+
+  async function resolveBestMedia(videoUrl, profile, errorsLog) {
     if (TIKTOK_REGEX.test(videoUrl)) {
       const tt = await resolveTikTok(videoUrl, profile.maxBytes);
       if (tt) return tt;
-      errorsLog?.push("TikTok: no playable stream under size limit");
+      errorsLog?.push("TikTok: no playable media under size limit");
       return null;
     }
 
-    if (YOUTUBE_REGEX.test(videoUrl)) {
-      errorsLog?.push("YouTube: public Cobalt/Piped/Invidious endpoints unavailable or blocked");
-      return null;
+    if (INSTAGRAM_REGEX.test(videoUrl)) {
+      return await resolveInstagram(videoUrl, profile.maxBytes, errorsLog);
     }
 
-    errorsLog?.push(`Unsupported source for direct stream: ${videoUrl}`);
+    if (TWITTER_REGEX.test(videoUrl)) {
+      return await resolveTwitter(videoUrl, profile.maxBytes, errorsLog);
+    }
+
+    if (REDDIT_REGEX.test(videoUrl)) {
+      return await resolveReddit(videoUrl, profile.maxBytes, errorsLog);
+    }
+
+    errorsLog?.push(`Unsupported URL: ${videoUrl}`);
     return null;
   }
 
@@ -171,7 +467,7 @@
       const form = new FormData();
       form.append("files[0]", {
         uri: fileData.streamUrl,
-        type: "video/mp4",
+        type: fileData.mimeType || "video/mp4",
         name: fileData.filename,
       });
 
@@ -236,52 +532,29 @@
       );
       cleanup(unsubClip);
 
-      function tryGetClipboardMod() {
-        if (ClipboardMod) return ClipboardMod;
-        try {
-          if (RN?.Clipboard) {
-            ClipboardMod = RN.Clipboard;
-            return ClipboardMod;
-          }
-        } catch (_) {}
-        try {
-          const found = finders.findByProps?.("setString");
-          if (found) {
-            ClipboardMod = found;
-            return ClipboardMod;
-          }
-        } catch (_) {}
-        return null;
-      }
-
       async function copyToClipboard(text) {
         const str = String(text || "");
         if (!str) return false;
-        const clip = tryGetClipboardMod();
-
         try {
-          if (typeof clip?.setString === "function") {
-            const ret = clip.setString(str);
+          if (typeof ClipboardMod?.setString === "function") {
+            const ret = ClipboardMod.setString(str);
             if (ret && typeof ret.then === "function") await ret;
             return true;
           }
         } catch (_) {}
-
         try {
-          if (typeof clip?.setClipboard === "function") {
-            const ret = clip.setClipboard(str);
+          if (typeof ClipboardMod?.setClipboard === "function") {
+            const ret = ClipboardMod.setClipboard(str);
             if (ret && typeof ret.then === "function") await ret;
             return true;
           }
         } catch (_) {}
-
         try {
           if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
             await navigator.clipboard.writeText(str);
             return true;
           }
         } catch (_) {}
-
         return false;
       }
 
@@ -367,7 +640,7 @@
             text,
             icon,
             variant,
-            duration: 2000,
+            duration: 1800,
           });
         } catch (_) {}
       }
@@ -390,11 +663,11 @@
         showSendingToast();
 
         try {
-          const result = await resolveBestStream(videoUrl, profile, errorsLog);
+          const result = await resolveBestMedia(videoUrl, profile, errorsLog);
           if (!result) {
             const detail = errorsLog.length
               ? errorsLog.join(" | ")
-              : `No playable stream for ${videoUrl}`;
+              : `No media found for ${videoUrl}`;
             await copyToClipboard(`[Video Shrink] ${detail}`);
             hideSendingToast();
             if (originalMessage) {
@@ -443,17 +716,17 @@
         AlertActionCreators.openAlert(
           "video-shrink-prompt",
           jsx(AlertModal, {
-            title: "Video Link Detected",
+            title: "Media Link Detected",
             extraContent: jsx(Text, {
               variant: "text-sm/normal",
-              children: "Upload this video directly as a file, or send the link normally?",
+              children: "Upload this video/photo directly as a file, or send the link normally?",
             }),
             actions: jsx(Fragment, {
               children: [
                 jsx(
                   AlertActionButton,
                   {
-                    text: "Upload Video",
+                    text: "Upload Media",
                     variant: "primary",
                     onPress: () => {
                       AlertActionCreators.dismissAlert?.("video-shrink-prompt");
