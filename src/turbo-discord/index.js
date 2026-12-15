@@ -6,33 +6,71 @@
       const RN = valenced.react.ReactNative;
       const { Animated, LayoutAnimation, AccessibilityInfo } = RN;
       const patcher = valenced.patcher;
-      const { lookupModules, filters } = valenced.modules.finders;
+      const Stores = valenced.discord?.flux?.Stores;
       const Design = valenced.discord?.design?.Design;
 
-      const eachModule = (filter, cb) => {
-        try {
-          for (const entry of lookupModules(filter)) {
-            const mod = Array.isArray(entry) ? entry[1] : entry;
-            if (mod && typeof mod === "object") cb(mod);
-          }
-        } catch (_) {}
-      };
+      // 1. Patch direct des getters de AccessibilityStore (coupe effets de profil, cadres, bannieres, stickers, crossfades)
+      const a11y = Stores?.AccessibilityStore;
+      if (a11y) {
+        const proto = Object.getPrototypeOf(a11y);
+        const trueGetters = [
+          "useReducedMotion",
+          "prefersReducedMotion",
+          "rawPrefersReducedMotion",
+          "systemPrefersReducedMotion",
+          "systemPrefersCrossfades",
+        ];
+        const falseGetters = [
+          "animateYouBarNameplate",
+          "animateYouBarAvatarDeco",
+        ];
 
-      // 1. Force AccessibilityInfo.isReduceMotionEnabled et prefersCrossFadeTransitions au niveau React Native
+        for (const key of trueGetters) {
+          const desc = Object.getOwnPropertyDescriptor(proto, key);
+          if (desc) {
+            Object.defineProperty(a11y, key, {
+              configurable: true,
+              get: () => true,
+            });
+            cleanup(() => {
+              try {
+                delete a11y[key];
+              } catch (_) {}
+            });
+          }
+        }
+
+        for (const key of falseGetters) {
+          const desc = Object.getOwnPropertyDescriptor(proto, key);
+          if (desc) {
+            Object.defineProperty(a11y, key, {
+              configurable: true,
+              get: () => false,
+            });
+            cleanup(() => {
+              try {
+                delete a11y[key];
+              } catch (_) {}
+            });
+          }
+        }
+
+        try {
+          a11y.emitChange?.();
+        } catch (_) {}
+      }
+
+      // 2. AccessibilityInfo RN -> true
       if (AccessibilityInfo) {
         if (typeof AccessibilityInfo.isReduceMotionEnabled === "function") {
-          cleanup(
-            patcher.instead(AccessibilityInfo, "isReduceMotionEnabled", () => Promise.resolve(true))
-          );
+          cleanup(patcher.instead(AccessibilityInfo, "isReduceMotionEnabled", () => Promise.resolve(true)));
         }
         if (typeof AccessibilityInfo.prefersCrossFadeTransitions === "function") {
-          cleanup(
-            patcher.instead(AccessibilityInfo, "prefersCrossFadeTransitions", () => Promise.resolve(true))
-          );
+          cleanup(patcher.instead(AccessibilityInfo, "prefersCrossFadeTransitions", () => Promise.resolve(true)));
         }
       }
 
-      // 2. Animated.timing -> 0ms
+      // 3. Animated.timing & Animated.spring -> 0ms
       if (Animated?.timing) {
         cleanup(
           patcher.instead(Animated, "timing", (args, orig) => {
@@ -48,7 +86,6 @@
         );
       }
 
-      // 3. Animated.spring -> saut instantane 0ms
       if (Animated?.spring && Animated?.timing) {
         cleanup(
           patcher.instead(Animated, "spring", (args, orig) => {
@@ -71,7 +108,7 @@
         cleanup(patcher.instead(LayoutAnimation, "configureNext", () => {}));
       }
 
-      // 5. Coupe les animations des feuilles Discord (Profils, ActionSheet, BottomSheet, Modal)
+      // 5. Props des feuilles Discord + delai d'appui long reduit
       if (Design) {
         const sheetComponents = [
           "BottomSheet",
@@ -118,20 +155,7 @@
         }
       }
 
-      // 6. Force reduceMotion sur les stores/hooks internes Discord
-      eachModule(
-        filters.withProps("useReducedMotion", "isReduceMotionEnabled"),
-        (mod) => {
-          if (typeof mod.isReduceMotionEnabled === "function") {
-            cleanup(patcher.instead(mod, "isReduceMotionEnabled", () => true));
-          }
-          if (typeof mod.useReducedMotion === "function") {
-            cleanup(patcher.instead(mod, "useReducedMotion", () => true));
-          }
-        }
-      );
-
-      // 7. Bloque la telemetrie Discord (/science, /track)
+      // 6. Bloque la telemetrie Discord (/science, /track)
       if (typeof globalThis.fetch === "function") {
         cleanup(
           patcher.instead(globalThis, "fetch", (args, orig) => {
@@ -144,24 +168,16 @@
         );
       }
 
-      // 8. Bloque les TYPING_START entrants (evite les re-renders du chat)
-      eachModule(filters.withProps("dispatch", "subscribe"), (dispatcher) => {
-        if (typeof dispatcher.dispatch === "function") {
-          cleanup(
-            patcher.instead(dispatcher, "dispatch", (args, orig) => {
-              if (args?.[0]?.type === "TYPING_START") return;
-              return Reflect.apply(orig, dispatcher, args);
-            })
-          );
-        }
-      });
-
-      // 9. Coupe l'envoi de startTyping
-      eachModule(filters.withProps("startTyping", "stopTyping"), (mod) => {
-        if (typeof mod.startTyping === "function") {
-          cleanup(patcher.instead(mod, "startTyping", () => {}));
-        }
-      });
+      // 7. Bloque les TYPING_START entrants directement sur _dispatcher (evite les re-renders du chat)
+      const dispatcher = a11y?._dispatcher || Stores?.UserStore?._dispatcher;
+      if (dispatcher && typeof dispatcher.dispatch === "function") {
+        cleanup(
+          patcher.instead(dispatcher, "dispatch", (args, orig) => {
+            if (args?.[0]?.type === "TYPING_START") return;
+            return Reflect.apply(orig, dispatcher, args);
+          })
+        );
+      }
     },
   });
 
