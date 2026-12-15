@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "zeno.turbo-discord",
+  "name": "Turbo Discord",
+  "description": "Makes Discord mobile faster and snappier: disables UI animations and transitions (0ms), blocks analytics/science telemetry requests, and reduces unnecessary UI re-renders.",
+  "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+  "icon": "FlashIcon",
+  "version": "1.0.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}
