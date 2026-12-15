@@ -6,9 +6,20 @@
       const RN = valenced.react.ReactNative;
       const { Animated, LayoutAnimation } = RN;
       const patcher = valenced.patcher;
-      const finders = valenced.modules.finders;
+      const { lookupModules, filters } = valenced.modules.finders;
+      const Design = valenced.discord?.design?.Design;
 
-      // 1. Animated.timing -> 0ms
+      // Helper pour iterer proprement sur les paires [id, mod] de lookupModules
+      const eachModule = (filter, cb) => {
+        try {
+          for (const entry of lookupModules(filter)) {
+            const mod = Array.isArray(entry) ? entry[1] : entry;
+            if (mod && typeof mod === "object") cb(mod);
+          }
+        } catch (_) {}
+      };
+
+      // 1. Animated.timing -> 0ms (hors animations explicitement ignorees)
       if (Animated?.timing) {
         cleanup(
           patcher.instead(Animated, "timing", (args, orig) => {
@@ -47,9 +58,57 @@
         cleanup(patcher.instead(LayoutAnimation, "configureNext", () => {}));
       }
 
-      // 4. Force reduceMotion natif
-      const unsubA11y = finders.getModules(
-        finders.filters.withProps("useReducedMotion", "isReduceMotionEnabled"),
+      // 4. Coupe les animations des feuilles Discord (Profils, ActionSheet, BottomSheet, Modal, MenuPopout)
+      if (Design) {
+        const sheetComponents = [
+          "BottomSheet",
+          "ActionSheet",
+          "SimpleActionSheet",
+          "PromoSheet",
+          "Modal",
+          "StepModal",
+          "AlertModal",
+          "MenuPopout",
+          "AnimatedEnterExitItem",
+        ];
+
+        for (const compName of sheetComponents) {
+          if (typeof Design[compName] === "function") {
+            cleanup(
+              patcher.before(Design, compName, (args) => {
+                const props = args && args[0];
+                if (props && typeof props === "object") {
+                  args[0] = {
+                    ...props,
+                    animateOnMount: false,
+                    animationDuration: 0,
+                    animationType: "none",
+                    enableSpring: false,
+                    duration: 0,
+                  };
+                }
+              })
+            );
+          }
+        }
+
+        // Reduit le delai d'appui long pour ouvrir les menus de messages plus vite
+        if (typeof Design.CONTEXT_MENU_LONG_PRESS_DURATION_MS === "number") {
+          const origDelay = Design.CONTEXT_MENU_LONG_PRESS_DURATION_MS;
+          try {
+            Design.CONTEXT_MENU_LONG_PRESS_DURATION_MS = 180;
+            cleanup(() => {
+              try {
+                Design.CONTEXT_MENU_LONG_PRESS_DURATION_MS = origDelay;
+              } catch (_) {}
+            });
+          } catch (_) {}
+        }
+      }
+
+      // 5. Force reduceMotion natif sur les vrais modules Discord (via lookupModules)
+      eachModule(
+        filters.withProps("useReducedMotion", "isReduceMotionEnabled"),
         (mod) => {
           if (typeof mod.isReduceMotionEnabled === "function") {
             cleanup(patcher.instead(mod, "isReduceMotionEnabled", () => true));
@@ -59,9 +118,8 @@
           }
         }
       );
-      cleanup(unsubA11y);
 
-      // 5. Bloque la telemetrie Discord (/science, /track)
+      // 6. Bloque la telemetrie Discord (/science, /track)
       if (typeof globalThis.fetch === "function") {
         cleanup(
           patcher.instead(globalThis, "fetch", (args, orig) => {
@@ -74,21 +132,24 @@
         );
       }
 
-      // 6. Bloque les TYPING_START entrants (moins de re-renders du chat)
-      const unsubDispatcher = finders.getModules(
-        finders.filters.withProps("dispatch", "subscribe"),
-        (dispatcher) => {
-          if (typeof dispatcher.dispatch === "function") {
-            cleanup(
-              patcher.instead(dispatcher, "dispatch", (args, orig) => {
-                if (args?.[0]?.type === "TYPING_START") return;
-                return Reflect.apply(orig, dispatcher, args);
-              })
-            );
-          }
+      // 7. Bloque les TYPING_START entrants dans le Dispatcher (evite les re-renders du chat)
+      eachModule(filters.withProps("dispatch", "subscribe"), (dispatcher) => {
+        if (typeof dispatcher.dispatch === "function") {
+          cleanup(
+            patcher.instead(dispatcher, "dispatch", (args, orig) => {
+              if (args?.[0]?.type === "TYPING_START") return;
+              return Reflect.apply(orig, dispatcher, args);
+            })
+          );
         }
-      );
-      cleanup(unsubDispatcher);
+      });
+
+      // 8. Coupe l'envoi de startTyping (moins de requetes HTTP en tapant)
+      eachModule(filters.withProps("startTyping", "stopTyping"), (mod) => {
+        if (typeof mod.startTyping === "function") {
+          cleanup(patcher.instead(mod, "startTyping", () => {}));
+        }
+      });
     },
   });
 
