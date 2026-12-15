@@ -1029,6 +1029,7 @@
       let TokenStore = null;
       let UserStore = null;
       let MessageActions = null;
+      let origSendMessage = null;
       const clipCandidates = [];
 
       function registerClip(mod) {
@@ -1179,15 +1180,31 @@
         } catch (_) {}
       }
 
-      function sendNormally(channelId, originalMessage) {
-        if (!MessageActions?.sendMessage) return;
-        MessageActions.sendMessage(channelId, {
-          ...originalMessage,
-          __videoShrinkBypass: true,
-        });
+      // Renvoie le message tel quel : appel direct de la fonction d'origine avec TOUS ses arguments
+      // (waitForChannel, params de reponse, etc.), sans repasser par notre interception.
+      async function sendNormally(channelId, originalMessage, extraArgs = []) {
+        try {
+          if (origSendMessage) {
+            await Reflect.apply(origSendMessage, MessageActions, [channelId, originalMessage, ...extraArgs]);
+            return true;
+          }
+          if (MessageActions?.sendMessage) {
+            await MessageActions.sendMessage(
+              channelId,
+              { ...originalMessage, __videoShrinkBypass: true },
+              ...extraArgs
+            );
+            return true;
+          }
+        } catch (err) {
+          const copied = await copyToClipboard(`[Video Shrink] send link failed: ${err?.message || String(err)}`);
+          showDoneToast(copied ? "Send failed (error copied)" : "Send failed", "critical");
+          return false;
+        }
+        return false;
       }
 
-      async function processAndSend(channelId, videoUrl, remainingText, originalMessage) {
+      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs = []) {
         const jobKey = `${channelId}:${videoUrl}`;
         if (activeJobs.has(jobKey)) return;
         activeJobs.add(jobKey);
@@ -1206,7 +1223,7 @@
             const copied = await copyToClipboard(`[Video Shrink] ${detail}`);
             hideSendingToast();
             if (originalMessage) {
-              sendNormally(channelId, originalMessage);
+              sendNormally(channelId, originalMessage, extraArgs);
             }
             showDoneToast(copied ? "Sent link (error copied)" : "Sent link", "default");
             return;
@@ -1233,7 +1250,7 @@
           const copied = await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
           hideSendingToast();
           if (originalMessage) {
-            sendNormally(channelId, originalMessage);
+            sendNormally(channelId, originalMessage, extraArgs);
           }
           showDoneToast(copied ? "Sent link (error copied)" : "Sent link", "critical");
           self.reportError?.(err);
@@ -1245,14 +1262,20 @@
         }
       }
 
-      function promptUploadChoice(channelId, originalMessage, videoUrl, remainingText) {
+      function promptUploadChoice(channelId, originalMessage, videoUrl, remainingText, extraArgs = []) {
         const AlertModal = Design.AlertModal;
         const AlertActionButton = Design.AlertActionButton;
         const Text = Design.Text;
         const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
+        const closePrompt = () => {
+          try {
+            const fn = AlertActionCreators?.dismissAlert || AlertActionCreators?.closeAlert;
+            fn?.call(AlertActionCreators, "video-shrink-prompt");
+          } catch (_) {}
+        };
 
         if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
-          processAndSend(channelId, videoUrl, remainingText, originalMessage);
+          processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs);
           return;
         }
 
@@ -1272,8 +1295,8 @@
                     text: "Upload Media",
                     variant: "primary",
                     onPress: () => {
-                      AlertActionCreators.dismissAlert?.("video-shrink-prompt");
-                      processAndSend(channelId, videoUrl, remainingText, originalMessage);
+                      closePrompt();
+                      processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs);
                     },
                   },
                   "upload-video"
@@ -1284,8 +1307,8 @@
                     text: "Send Link Normally",
                     variant: "secondary",
                     onPress: () => {
-                      AlertActionCreators.dismissAlert?.("video-shrink-prompt");
-                      sendNormally(channelId, originalMessage);
+                      closePrompt();
+                      sendNormally(channelId, originalMessage, extraArgs);
                     },
                   },
                   "send-normal"
@@ -1301,6 +1324,7 @@
         (mod) => {
           MessageActions = mod;
           const unpatch = patcher.instead(mod, "sendMessage", function (args, orig) {
+            origSendMessage = orig;
             const channelId = args && args[0];
             const message = args && args[1];
             const content = message?.content;
@@ -1310,7 +1334,7 @@
               if (match) {
                 const videoUrl = match[0];
                 const remainingText = content.replace(videoUrl, "").trim();
-                promptUploadChoice(channelId, message, videoUrl, remainingText);
+                promptUploadChoice(channelId, message, videoUrl, remainingText, args.slice(2));
                 return Promise.resolve();
               }
             }
