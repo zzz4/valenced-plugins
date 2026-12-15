@@ -1,10 +1,10 @@
 # Valenced Plugins
 
-**A collection of custom plugins for Valenced by [zeno](https://github.com/zzz4).**
+**A collection of custom plugins for Valenced by [Zeno](https://github.com/zzz4).**
 
 ## Installation
 
-Add this repository in Valenced via **Settings → General → Plugins → Add Repository**:
+Add this repository in Valenced via **Settings â†’ General â†’ Plugins â†’ Add Repository**:
 
 ```text
 https://zzz4.github.io/valenced-plugins/
@@ -18,7 +18,7 @@ https://zzz4.github.io/valenced-plugins/
 
 | Plugin | Version | About |
 | --- | --- | --- |
-| **[Video Shrink](https://www.google.com/search?q=./src/video-shrink)** (`zeno.video-shrink`) | `1.8.5` | Turns TikTok, Instagram, Twitter/X, Reddit, and YouTube links into direct file uploads tailored to your Discord Nitro limit. |
+| **[Video Shrink](./src/video-shrink)** (`zeno.video-shrink`) | `1.8.5` | Turns TikTok, Instagram, Twitter/X, Reddit, and YouTube links into direct file uploads tailored to your Discord Nitro limit. |
 
 ### Video Shrink Details
 

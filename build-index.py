@@ -6,8 +6,9 @@ import zipfile
 
 GITHUB_USER = "zzz4"
 REPO_NAME = "valenced-plugins"
-REPO_TITLE = "zeno's Plugins"
+REPO_TITLE = "Zeno's Plugins"
 REPO_DESC = "Custom plugins for Valenced."
+REPO_ICON = "CodeIcon"
 POOL_DIR = "pool"
 OUTPUT_FILE = "index.json"
 
@@ -47,7 +48,7 @@ def main():
             plugins_map[pid] = {
                 "name": manifest["name"],
                 "description": manifest.get("description", ""),
-                "author": manifest.get("author", "zeno"),
+                "author": manifest.get("author", "Zeno"),
                 "channels": {"latest": version},
                 "versions": {},
             }
@@ -62,21 +63,20 @@ def main():
             ),
         }
 
-        # Met à jour le canal latest avec la version la plus récente
         all_versions = sorted(plugins_map[pid]["versions"].keys(), key=parse_version)
         latest = all_versions[-1]
         plugins_map[pid]["channels"]["latest"] = latest
 
-        # Met à jour les métadonnées depuis la dernière version
         if latest == version:
             plugins_map[pid]["name"] = manifest["name"]
             plugins_map[pid]["description"] = manifest.get("description", "")
-            plugins_map[pid]["author"] = manifest.get("author", "zeno")
+            plugins_map[pid]["author"] = manifest.get("author", "Zeno")
 
     index_data = {
         "format": 1,
         "name": REPO_TITLE,
         "description": REPO_DESC,
+        "icon": REPO_ICON,
         "plugins": plugins_map,
     }
 
