@@ -1,29 +1,10 @@
-# valenced-plugins
+# Valenced Plugins
 
-Custom plugins for Valenced.
+**A collection of custom plugins for Valenced by [zeno](https://github.com/zzz4).**
 
-## Install
+## Installation
 
-Add this repository URL as a plugin source in Valenced:
+Add this repository in Valenced via **Settings → General → Plugins → Add Repository**:
 
-```
-https://zzz4.github.io/valenced-plugins/index.json
-```
-
-## Plugins
-
-### Video Shrink (`zeno.video-shrink`)
-
-Turns media links into real uploads. When you send a link, a prompt lets you choose between uploading the video/photo as a file or sending the link normally.
-
-- **Supported:** TikTok (videos and photo slideshows), Instagram, Twitter/X, Reddit and YouTube (Shorts, watch links, youtu.be).
-- **Upload limit detected from your Nitro tier:** 20MB (Free), 50MB (Nitro Basic / Classic), 1GB (Nitro).
-- **Best quality that fits:** it picks the highest quality available that stays under your limit. It does not re-encode, so long videos may not fit.
-- **YouTube:** downloads an H.264 video stream (up to 1080p) and the original audio track (not the auto-dub), then merges them into a single MP4 on your device before uploading.
-- **Too large or failed:** you are offered to send the link instead. Errors are copied to the clipboard.
-
-## Repository layout
-
-- `src/<plugin>/` : plugin source (`manifest.json`, `index.js`)
-- `pool/` : zipped releases (`<id>@<version>.zip`)
-- `build-index.py` : regenerates `index.json` from the zips in `pool/`
+```text
+[https://zzz4.github.io/valenced-plugins/](https://zzz4.github.io/valenced-plugins/)
