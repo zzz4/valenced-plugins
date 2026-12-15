@@ -8,27 +8,37 @@
       const patcher = valenced.patcher;
       const finders = valenced.modules.finders;
 
-      // 1. Animations Animated.timing instantanees (0ms)
+      // 1. Animations Animated.timing instantanees (0ms) sans toucher aux objets geles
       if (Animated?.timing) {
-        const unpatchTiming = patcher.before(Animated, "timing", (args) => {
-          const config = args && args[1];
+        const unpatchTiming = patcher.instead(Animated, "timing", (args, orig) => {
+          const [value, config] = args;
           if (config && typeof config === "object" && !config.__turboIgnore) {
-            config.duration = 0;
-            config.delay = 0;
+            return Reflect.apply(orig, Animated, [
+              value,
+              {
+                ...config,
+                duration: 0,
+                delay: 0,
+              },
+            ]);
           }
+          return Reflect.apply(orig, Animated, args);
         });
         cleanup(unpatchTiming);
       }
 
-      // 2. Remplace Animated.spring (tiroirs, modales) par un saut instantane
+      // 2. Remplace Animated.spring (tiroirs, modales) par un timing instantane de 0ms
       if (Animated?.spring && Animated?.timing) {
-        const unpatchSpring = patcher.instead(Animated, "spring", (args) => {
+        const unpatchSpring = patcher.instead(Animated, "spring", (args, orig) => {
           const [value, config] = args;
+          if (!config || typeof config !== "object") {
+            return Reflect.apply(orig, Animated, args);
+          }
           return Animated.timing(value, {
-            ...(config || {}),
+            ...config,
             duration: 0,
             delay: 0,
-            useNativeDriver: config?.useNativeDriver ?? true,
+            useNativeDriver: config.useNativeDriver ?? true,
           });
         });
         cleanup(unpatchSpring);
@@ -40,29 +50,7 @@
         cleanup(unpatchLayout);
       }
 
-      // 4. Accelere react-native-reanimated (withTiming / withSpring) si present
-      const unsubReanimated = finders.getModules(
-        finders.filters.withProps("withTiming", "withSpring"),
-        (mod) => {
-          if (typeof mod.withTiming === "function") {
-            const u1 = patcher.before(mod, "withTiming", (args) => {
-              if (args && args[1] && typeof args[1] === "object") {
-                args[1].duration = 0;
-              }
-            });
-            cleanup(u1);
-          }
-          if (typeof mod.withSpring === "function") {
-            const u2 = patcher.instead(mod, "withSpring", (args) => {
-              return mod.withTiming ? mod.withTiming(args[0], { duration: 0 }, args[2]) : args[0];
-            });
-            cleanup(u2);
-          }
-        }
-      );
-      cleanup(unsubReanimated);
-
-      // 5. Force reduceMotion natif dans Discord
+      // 4. Force reduceMotion natif dans Discord
       const unsubA11y = finders.getModules(
         finders.filters.withProps("useReducedMotion", "isReduceMotionEnabled"),
         (mod) => {
@@ -76,7 +64,7 @@
       );
       cleanup(unsubA11y);
 
-      // 6. Bloque la telemetrie Discord (/science, /track) pour reduire la charge CPU/reseau
+      // 5. Bloque la telemetrie Discord (/science, /track) pour reduire la charge CPU/reseau
       if (typeof globalThis.fetch === "function") {
         const unpatchFetch = patcher.instead(globalThis, "fetch", (args, orig) => {
           const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
@@ -88,7 +76,7 @@
         cleanup(unpatchFetch);
       }
 
-      // 7. Coupe l'envoi des indicateurs de frappe (moins de requetes + moins de re-renders)
+      // 6. Coupe l'envoi des indicateurs de frappe (moins de requetes + moins de re-renders)
       const unsubTyping = finders.getModules(
         finders.filters.withProps("startTyping", "stopTyping"),
         (mod) => {
