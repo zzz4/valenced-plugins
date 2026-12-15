@@ -4,30 +4,6 @@
   "description": "Custom plugins for Valenced.",
   "icon": "SlashIcon",
   "plugins": {
-    "zeno.turbo-discord": {
-      "name": "Turbo Discord",
-      "description": "Makes Discord mobile faster and snappier: forces Reanimated C++ reduced motion (_REANIMATED_IS_REDUCED_MOTION), overrides AccessibilityStore reducedMotion & crossfade getters, sets RN animations to 0ms, blocks telemetry (/science, /track), and drops typing re-renders.",
-      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.5.0"
-      },
-      "versions": {
-        "1.5.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.5.0.zip",
-          "sha256": "141ebc2fadbd5c917bc499eb272fb58c88a3f8379fd088dd11c9e41b97fb144e",
-          "size": 2436,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "FlashIcon"
-    },
     "zeno.video-shrink": {
       "name": "Video Shrink",
       "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers to send the link instead when it's too big or fails.",
