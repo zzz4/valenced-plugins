@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.turbo-discord": {
       "name": "Turbo Discord",
-      "description": "Makes Discord mobile faster and snappier: overrides native AccessibilityInfo reduceMotion & crossFadeTransitions, sets React Native animations to 0ms, disables sheet mount animations, blocks telemetry (/science, /track), and drops typing re-renders.",
+      "description": "Makes Discord mobile faster and snappier: overrides AccessibilityStore reducedMotion & crossfade getters (stops profile effects, animated banners/frames), sets RN animations to 0ms, blocks telemetry (/science, /track), and drops typing re-renders.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.3.0"
+        "latest": "1.4.0"
       },
       "versions": {
-        "1.3.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.3.0.zip",
-          "sha256": "52ef7afe17fa6c77102ac6f28fc3b5f68576e0bb4bbc9adf4b32a3bd78ac8751",
-          "size": 2236,
+        "1.4.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.4.0.zip",
+          "sha256": "c4326b39ce44c9fabd619ba016435f3f26885b43f6fbaadc1b14477f9951a9db",
+          "size": 2264,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
