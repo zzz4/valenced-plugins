@@ -851,27 +851,39 @@
     return null;
   }
 
-  function listFileModules(NM) {
-    const found = [];
-    try {
-      for (const k of Object.keys(NM || {})) {
-        const mod = NM[k];
-        if (mod && typeof mod.writeFile === "function") found.push(k);
-      }
-    } catch (_) {}
-    return found;
+  // <FILE-BEGIN>
+  // Discord (nouvelle architecture RN) n'expose pas ses modules natifs dans NativeModules :
+  // on essaie plusieurs voies d'acces (nativeModuleProxy, TurboModule, NativeModules).
+  function getNativeModuleByName(RN, name) {
+    const tries = [
+      () => globalThis.nativeModuleProxy?.[name],
+      () => globalThis.__turboModuleProxy?.(name),
+      () => RN?.TurboModuleRegistry?.get?.(name),
+      () => RN?.NativeModules?.[name],
+    ];
+    for (const t of tries) {
+      try {
+        const m = t();
+        if (m) return m;
+      } catch (_) {}
+    }
+    return null;
   }
 
   // Ecrit un fichier temporaire via le module natif de fichiers (le nom varie selon la version de l'app).
-  async function writeTempFile(NM, relName, base64, diag) {
-    const names = [];
-    for (const n of ["DCDFileManager", "RTNFileManager", ...listFileModules(NM)]) {
-      if (!names.includes(n)) names.push(n);
-    }
+  async function writeTempFile(RN, relName, base64, diag) {
+    const names = ["NativeFileModule", "DCDFileManager", "RTNFileManager", "RNFSManager"];
 
     for (const name of names) {
-      const mod = NM?.[name];
-      if (!mod || typeof mod.writeFile !== "function") continue;
+      const mod = getNativeModuleByName(RN, name);
+      if (!mod) {
+        diag.push(`${name}: absent`);
+        continue;
+      }
+      if (typeof mod.writeFile !== "function") {
+        diag.push(`${name}: present but no writeFile`);
+        continue;
+      }
 
       // Style RNFS : writeFile(cheminAbsolu, base64, options)
       if (name === "RNFSManager") {
@@ -895,21 +907,25 @@
       }
 
       // Style Discord : writeFile(dossier, chemin, donnees, encodage)
-      for (const dir of ["cache", "documents"]) {
+      let consts = {};
+      try {
+        if (typeof mod.getConstants === "function") consts = mod.getConstants() || {};
+      } catch (e) {
+        diag.push(`${name}.getConstants: ${e?.message || e}`);
+      }
+      const constKeys = Object.keys(consts).join(",");
+
+      for (const dir of ["documents", "cache"]) {
         try {
           const ret = await mod.writeFile(dir, relName, base64, "base64");
-          let consts = mod;
-          try {
-            if (typeof mod.getConstants === "function") consts = mod.getConstants() || mod;
-          } catch (_) {}
           const base =
-            dir === "cache"
-              ? consts.CacheDirPath || consts.CachesDirectoryPath || consts.CacheDirectoryPath
-              : consts.DocumentsDirPath || consts.DocumentDirectoryPath;
+            dir === "documents"
+              ? consts.DocumentsDirPath || consts.DocumentDirectoryPath
+              : consts.CacheDirPath || consts.CachesDirPath || consts.CachesDirectoryPath || consts.CacheDirectoryPath;
           const path =
             typeof ret === "string" && ret.includes("/") ? ret : base ? `${base}/${relName}` : null;
           if (!path) {
-            diag.push(`${name}.writeFile(${dir}) ok but no base path (constants: ${Object.keys(consts || {}).join(",")})`);
+            diag.push(`${name}.writeFile(${dir}) ok but no base path (constants: ${constKeys || "none"})`);
             continue;
           }
           return {
@@ -926,16 +942,11 @@
       }
     }
 
-    let hint = "";
-    try {
-      hint = Object.keys(NM || {})
-        .filter((k) => /file|fs|storage|document|cache/i.test(k))
-        .join(",");
-    } catch (_) {}
-    throw new Error(`No usable file module (writeFile modules: ${listFileModules(NM).join(",") || "none"}; related: ${hint || "none"}; ${diag.join(" / ")})`);
+    throw new Error(`No usable file module (${diag.join(" / ")})`);
   }
+  // <FILE-END>
 
-  async function buildYouTubeFile(info, NM, errorsLog) {
+  async function buildYouTubeFile(info, RN, errorsLog) {
     const [video, audio] = await Promise.all([
       downloadRanged(info.video.url, info.video.size, info.ua),
       downloadRanged(info.audio.url, info.audio.size, info.ua),
@@ -948,7 +959,7 @@
     const diag = [];
     let file;
     try {
-      file = await writeTempFile(NM, `video-shrink-${Date.now()}.mp4`, b64, diag);
+      file = await writeTempFile(RN, `video-shrink-${Date.now()}.mp4`, b64, diag);
     } catch (e) {
       errorsLog?.push(`YouTube write: ${e?.message || e}`);
       throw e;
@@ -1202,7 +1213,7 @@
           }
 
           if (result.youtube) {
-            tempFile = await buildYouTubeFile(result, NativeModules, errorsLog);
+            tempFile = await buildYouTubeFile(result, RN, errorsLog);
             result = tempFile;
           }
 
