@@ -502,7 +502,7 @@
     start({ cleanup, plugin: self }) {
       const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
-      const { View, Text, Animated, Easing, StyleSheet } = RN;
+      const { View, Text, Animated, Easing, StyleSheet, NativeModules } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -510,7 +510,18 @@
       let TokenStore = null;
       let UserStore = null;
       let MessageActions = null;
-      let ClipboardMod = RN?.Clipboard || null;
+      const clipCandidates = [];
+
+      function registerClip(mod) {
+        if (mod && !clipCandidates.includes(mod)) {
+          clipCandidates.push(mod);
+        }
+      }
+
+      registerClip(RN?.Clipboard);
+      registerClip(NativeModules?.Clipboard);
+      registerClip(NativeModules?.RNCClipboard);
+      registerClip(NativeModules?.RNClipboard);
 
       const unsubToken = finders.getModules(
         finders.filters.withProps("getToken", "setToken"),
@@ -524,37 +535,41 @@
       );
       cleanup(unsubUser);
 
-      const unsubClip = finders.getModules(
+      const unsubClip1 = finders.getModules(
         finders.filters.withProps("setString"),
-        (m) => {
-          if (!ClipboardMod) ClipboardMod = m;
-        }
+        registerClip
       );
-      cleanup(unsubClip);
+      cleanup(unsubClip1);
+
+      const unsubClip2 = finders.getModules(
+        finders.filters.withProps("setClipboard"),
+        registerClip
+      );
+      cleanup(unsubClip2);
 
       async function copyToClipboard(text) {
         const str = String(text || "");
         if (!str) return false;
-        try {
-          if (typeof ClipboardMod?.setString === "function") {
-            const ret = ClipboardMod.setString(str);
-            if (ret && typeof ret.then === "function") await ret;
-            return true;
+
+        for (const mod of clipCandidates) {
+          for (const fnName of ["setString", "setClipboard", "copy", "writeText"]) {
+            try {
+              if (typeof mod?.[fnName] === "function") {
+                const ret = mod[fnName](str);
+                if (ret && typeof ret.then === "function") await ret;
+                return true;
+              }
+            } catch (_) {}
           }
-        } catch (_) {}
-        try {
-          if (typeof ClipboardMod?.setClipboard === "function") {
-            const ret = ClipboardMod.setClipboard(str);
-            if (ret && typeof ret.then === "function") await ret;
-            return true;
-          }
-        } catch (_) {}
+        }
+
         try {
           if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
             await navigator.clipboard.writeText(str);
             return true;
           }
         } catch (_) {}
+
         return false;
       }
 
@@ -640,7 +655,7 @@
             text,
             icon,
             variant,
-            duration: 1800,
+            duration: 2000,
           });
         } catch (_) {}
       }
@@ -668,12 +683,12 @@
             const detail = errorsLog.length
               ? errorsLog.join(" | ")
               : `No media found for ${videoUrl}`;
-            await copyToClipboard(`[Video Shrink] ${detail}`);
+            const copied = await copyToClipboard(`[Video Shrink] ${detail}`);
             hideSendingToast();
             if (originalMessage) {
               sendNormally(channelId, originalMessage);
             }
-            showDoneToast("Sent link", "default");
+            showDoneToast(copied ? "Sent link (error copied)" : "Sent link", "default");
             return;
           }
 
@@ -690,12 +705,12 @@
         } catch (err) {
           const msg = err?.message || String(err);
           const extra = errorsLog.length ? ` (${errorsLog.join(" | ")})` : "";
-          await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
+          const copied = await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
           hideSendingToast();
           if (originalMessage) {
             sendNormally(channelId, originalMessage);
           }
-          showDoneToast("Sent link", "critical");
+          showDoneToast(copied ? "Sent link (error copied)" : "Sent link", "critical");
           self.reportError?.(err);
         } finally {
           activeJobs.delete(jobKey);
