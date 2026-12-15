@@ -822,9 +822,18 @@
           continue;
         }
 
+        // Doublage auto YouTube : plusieurs pistes audio par video. On prend toujours la bande originale
+        // (displayName contient "original"), sinon la piste par defaut, en ignorant l'audiodescription.
+        let audioPool = audios.filter((f) => !/descriptive/i.test(f.audioTrack?.displayName || ""));
+        if (!audioPool.length) audioPool = audios;
+        if (audioPool.some((f) => f.audioTrack)) {
+          const original = audioPool.filter((f) => /original/i.test(f.audioTrack?.displayName || ""));
+          const defaults = audioPool.filter((f) => f.audioTrack?.audioIsDefault);
+          audioPool = original.length ? original : defaults.length ? defaults : audioPool;
+        }
         const audio =
-          audios.find((f) => Number(f.itag) === 140) ||
-          audios.slice().sort((x, y) => Number(y.bitrate || 0) - Number(x.bitrate || 0))[0];
+          audioPool.find((f) => Number(f.itag) === 140) ||
+          audioPool.slice().sort((x, y) => Number(y.bitrate || 0) - Number(x.bitrate || 0))[0];
         const audioSize = Number(audio.contentLength);
         const budget = (maxBytes - audioSize) * 0.99;
         const video = videos.find((f) => Number(f.contentLength) <= budget);
