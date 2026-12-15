@@ -1217,6 +1217,12 @@
         try {
           let result = await resolveBestMedia(videoUrl, profile, errorsLog);
           if (!result) {
+            // Trop gros pour la limite d'upload : ce n'est pas une erreur, on propose d'envoyer le lien.
+            if (errorsLog.some((e) => /size limit/i.test(e))) {
+              hideSendingToast();
+              promptTooLarge(channelId, originalMessage, extraArgs, profile);
+              return;
+            }
             const detail = errorsLog.length
               ? errorsLog.join(" | ")
               : `No media found for ${videoUrl}`;
@@ -1246,6 +1252,11 @@
           showDoneToast("Sent", "success");
         } catch (err) {
           const msg = err?.message || String(err);
+          if (/HTTP 413/i.test(msg)) {
+            hideSendingToast();
+            promptTooLarge(channelId, originalMessage, extraArgs, profile);
+            return;
+          }
           const extra = errorsLog.length ? ` (${errorsLog.join(" | ")})` : "";
           const copied = await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
           hideSendingToast();
@@ -1260,6 +1271,61 @@
             await tempFile?.remove?.();
           } catch (_) {}
         }
+      }
+
+      function promptTooLarge(channelId, originalMessage, extraArgs, profile) {
+        const AlertModal = Design.AlertModal;
+        const AlertActionButton = Design.AlertActionButton;
+        const DText = Design.Text;
+        const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
+        const closeTooLarge = () => {
+          try {
+            const fn = AlertActionCreators?.dismissAlert || AlertActionCreators?.closeAlert;
+            fn?.call(AlertActionCreators, "video-shrink-toolarge");
+          } catch (_) {}
+        };
+
+        if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
+          sendNormally(channelId, originalMessage, extraArgs);
+          showDoneToast("Too large - sent link instead", "default");
+          return;
+        }
+
+        AlertActionCreators.openAlert(
+          "video-shrink-toolarge",
+          jsx(AlertModal, {
+            title: "Media too large",
+            extraContent: jsx(DText, {
+              variant: "text-sm/normal",
+              children: `This media is bigger than your upload limit (${profile.labelMB}, ${profile.tierName}), so it can't be uploaded as a file. Send the link instead?`,
+            }),
+            actions: jsx(Fragment, {
+              children: [
+                jsx(
+                  AlertActionButton,
+                  {
+                    text: "Send Link",
+                    variant: "primary",
+                    onPress: () => {
+                      closeTooLarge();
+                      sendNormally(channelId, originalMessage, extraArgs);
+                    },
+                  },
+                  "too-large-send-link"
+                ),
+                jsx(
+                  AlertActionButton,
+                  {
+                    text: "Cancel",
+                    variant: "secondary",
+                    onPress: closeTooLarge,
+                  },
+                  "too-large-cancel"
+                ),
+              ],
+            }),
+          })
+        );
       }
 
       function promptUploadChoice(channelId, originalMessage, videoUrl, remainingText, extraArgs = []) {

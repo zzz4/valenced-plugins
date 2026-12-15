@@ -8,13 +8,13 @@
       "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), uploads videos and photos directly from TikTok, Instagram, Twitter/X, Reddit, and YouTube, shows a smooth animated sending indicator, and copies errors to clipboard on failure.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.8.2"
+        "latest": "1.8.3"
       },
       "versions": {
-        "1.8.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.8.2.zip",
-          "sha256": "d36324160e23d32200971ee99a52837e17a6e09736a33f085f2e63d3d7c87cc8",
-          "size": 12378,
+        "1.8.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.8.3.zip",
+          "sha256": "e332e18ec922bb1096521277cc914f359576d11676ed23e978a7aa0aed83e92a",
+          "size": 12693,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
