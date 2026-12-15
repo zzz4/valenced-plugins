@@ -9,6 +9,24 @@
       const Stores = valenced.discord?.flux?.Stores;
       const Design = valenced.discord?.design?.Design;
 
+      // 0. Force le drapeau natif C++/JS de Reanimated (_REANIMATED_IS_REDUCED_MOTION)
+      const prevReanimatedReduced = globalThis._REANIMATED_IS_REDUCED_MOTION;
+      try {
+        Object.defineProperty(globalThis, "_REANIMATED_IS_REDUCED_MOTION", {
+          configurable: true,
+          get: () => true,
+          set: () => {},
+        });
+        cleanup(() => {
+          try {
+            delete globalThis._REANIMATED_IS_REDUCED_MOTION;
+            globalThis._REANIMATED_IS_REDUCED_MOTION = prevReanimatedReduced;
+          } catch (_) {}
+        });
+      } catch (_) {
+        globalThis._REANIMATED_IS_REDUCED_MOTION = true;
+      }
+
       // 1. Patch direct des getters de AccessibilityStore (coupe effets de profil, cadres, bannieres, stickers, crossfades)
       const a11y = Stores?.AccessibilityStore;
       if (a11y) {

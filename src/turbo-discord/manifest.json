@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.turbo-discord",
   "name": "Turbo Discord",
-  "description": "Makes Discord mobile faster and snappier: overrides AccessibilityStore reducedMotion & crossfade getters (stops profile effects, animated banners/frames), sets RN animations to 0ms, blocks telemetry (/science, /track), and drops typing re-renders.",
+  "description": "Makes Discord mobile faster and snappier: forces Reanimated C++ reduced motion (_REANIMATED_IS_REDUCED_MOTION), overrides AccessibilityStore reducedMotion & crossfade getters, sets RN animations to 0ms, blocks telemetry (/science, /track), and drops typing re-renders.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "FlashIcon",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
