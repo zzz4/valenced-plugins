@@ -8,7 +8,7 @@ GITHUB_USER = "zzz4"
 REPO_NAME = "valenced-plugins"
 REPO_TITLE = "Zeno's Plugins"
 REPO_DESC = "Custom plugins for Valenced."
-REPO_ICON = "ChevronLeftRightIcon"
+REPO_ICON = "CodeBracketIcon"
 POOL_DIR = "pool"
 OUTPUT_FILE = "index.json"
 
@@ -37,7 +37,6 @@ def main():
 
         with zipfile.ZipFile(filepath, "r") as zf:
             if "manifest.json" not in zf.namelist():
-                print(f"[SKIP] {filename}: manifest.json manquant")
                 continue
             manifest = json.loads(zf.read("manifest.json").decode("utf-8-sig"))
 
@@ -52,6 +51,8 @@ def main():
                 "channels": {"latest": version},
                 "versions": {},
             }
+            if manifest.get("icon"):
+                plugins_map[pid]["icon"] = manifest["icon"]
 
         plugins_map[pid]["versions"][version] = {
             "url": f"{BASE_URL}/{filename}",
@@ -71,6 +72,8 @@ def main():
             plugins_map[pid]["name"] = manifest["name"]
             plugins_map[pid]["description"] = manifest.get("description", "")
             plugins_map[pid]["author"] = manifest.get("author", "Zeno")
+            if manifest.get("icon"):
+                plugins_map[pid]["icon"] = manifest["icon"]
 
     index_data = {
         "format": 1,
@@ -83,7 +86,7 @@ def main():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(index_data, f, indent=2, ensure_ascii=False)
 
-    print(f"OK -> {OUTPUT_FILE} gÃ©nÃ©rÃ© avec {len(plugins_map)} plugin(s).")
+    print(f"OK -> {OUTPUT_FILE} ({len(plugins_map)} plugins)")
 
 
 if __name__ == "__main__":

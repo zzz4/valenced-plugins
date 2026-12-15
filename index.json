@@ -2,7 +2,7 @@
   "format": 1,
   "name": "Zeno's Plugins",
   "description": "Custom plugins for Valenced.",
-  "icon": "ChevronLeftRightIcon",
+  "icon": "CodeBracketIcon",
   "plugins": {
     "zeno.video-shrink": {
       "name": "Video Shrink",
@@ -25,7 +25,8 @@
             }
           }
         }
-      }
+      },
+      "icon": "DownloadIcon"
     }
   }
 }
