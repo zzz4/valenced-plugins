@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "zeno's Plugins",
+  "description": "Custom plugins for Valenced.",
+  "plugins": {
+    "zeno.video-shrink": {
+      "name": "Video Shrink",
+      "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers to send the link instead when it's too big or fails.",
+      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.8.5"
+      },
+      "versions": {
+        "1.8.5": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.8.5.zip",
+          "sha256": "e06057a5ada6cef9f67f5792089289023f44f287c160f9c4da093d9f2102b4b1",
+          "size": 12896,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
