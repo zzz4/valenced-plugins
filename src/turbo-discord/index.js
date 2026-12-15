@@ -4,12 +4,11 @@
   exports.default = plugin({
     start({ cleanup }) {
       const RN = valenced.react.ReactNative;
-      const { Animated, LayoutAnimation } = RN;
+      const { Animated, LayoutAnimation, AccessibilityInfo } = RN;
       const patcher = valenced.patcher;
       const { lookupModules, filters } = valenced.modules.finders;
       const Design = valenced.discord?.design?.Design;
 
-      // Helper pour iterer proprement sur les paires [id, mod] de lookupModules
       const eachModule = (filter, cb) => {
         try {
           for (const entry of lookupModules(filter)) {
@@ -19,7 +18,21 @@
         } catch (_) {}
       };
 
-      // 1. Animated.timing -> 0ms (hors animations explicitement ignorees)
+      // 1. Force AccessibilityInfo.isReduceMotionEnabled et prefersCrossFadeTransitions au niveau React Native
+      if (AccessibilityInfo) {
+        if (typeof AccessibilityInfo.isReduceMotionEnabled === "function") {
+          cleanup(
+            patcher.instead(AccessibilityInfo, "isReduceMotionEnabled", () => Promise.resolve(true))
+          );
+        }
+        if (typeof AccessibilityInfo.prefersCrossFadeTransitions === "function") {
+          cleanup(
+            patcher.instead(AccessibilityInfo, "prefersCrossFadeTransitions", () => Promise.resolve(true))
+          );
+        }
+      }
+
+      // 2. Animated.timing -> 0ms
       if (Animated?.timing) {
         cleanup(
           patcher.instead(Animated, "timing", (args, orig) => {
@@ -35,7 +48,7 @@
         );
       }
 
-      // 2. Animated.spring -> saut instantane 0ms
+      // 3. Animated.spring -> saut instantane 0ms
       if (Animated?.spring && Animated?.timing) {
         cleanup(
           patcher.instead(Animated, "spring", (args, orig) => {
@@ -53,12 +66,12 @@
         );
       }
 
-      // 3. LayoutAnimation -> desactive
+      // 4. LayoutAnimation -> desactive
       if (LayoutAnimation?.configureNext) {
         cleanup(patcher.instead(LayoutAnimation, "configureNext", () => {}));
       }
 
-      // 4. Coupe les animations des feuilles Discord (Profils, ActionSheet, BottomSheet, Modal, MenuPopout)
+      // 5. Coupe les animations des feuilles Discord (Profils, ActionSheet, BottomSheet, Modal)
       if (Design) {
         const sheetComponents = [
           "BottomSheet",
@@ -92,7 +105,6 @@
           }
         }
 
-        // Reduit le delai d'appui long pour ouvrir les menus de messages plus vite
         if (typeof Design.CONTEXT_MENU_LONG_PRESS_DURATION_MS === "number") {
           const origDelay = Design.CONTEXT_MENU_LONG_PRESS_DURATION_MS;
           try {
@@ -106,7 +118,7 @@
         }
       }
 
-      // 5. Force reduceMotion natif sur les vrais modules Discord (via lookupModules)
+      // 6. Force reduceMotion sur les stores/hooks internes Discord
       eachModule(
         filters.withProps("useReducedMotion", "isReduceMotionEnabled"),
         (mod) => {
@@ -119,7 +131,7 @@
         }
       );
 
-      // 6. Bloque la telemetrie Discord (/science, /track)
+      // 7. Bloque la telemetrie Discord (/science, /track)
       if (typeof globalThis.fetch === "function") {
         cleanup(
           patcher.instead(globalThis, "fetch", (args, orig) => {
@@ -132,7 +144,7 @@
         );
       }
 
-      // 7. Bloque les TYPING_START entrants dans le Dispatcher (evite les re-renders du chat)
+      // 8. Bloque les TYPING_START entrants (evite les re-renders du chat)
       eachModule(filters.withProps("dispatch", "subscribe"), (dispatcher) => {
         if (typeof dispatcher.dispatch === "function") {
           cleanup(
@@ -144,7 +156,7 @@
         }
       });
 
-      // 8. Coupe l'envoi de startTyping (moins de requetes HTTP en tapant)
+      // 9. Coupe l'envoi de startTyping
       eachModule(filters.withProps("startTyping", "stopTyping"), (mod) => {
         if (typeof mod.startTyping === "function") {
           cleanup(patcher.instead(mod, "startTyping", () => {}));
