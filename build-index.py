@@ -8,7 +8,7 @@ GITHUB_USER = "zzz4"
 REPO_NAME = "valenced-plugins"
 REPO_TITLE = "Zeno's Plugins"
 REPO_DESC = "Custom plugins for Valenced."
-REPO_ICON = "CodeIcon"
+REPO_ICON = "ChevronLeftRightIcon"
 POOL_DIR = "pool"
 OUTPUT_FILE = "index.json"
 
@@ -83,7 +83,7 @@ def main():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(index_data, f, indent=2, ensure_ascii=False)
 
-    print(f"OK -> {OUTPUT_FILE} généré avec {len(plugins_map)} plugin(s).")
+    print(f"OK -> {OUTPUT_FILE} gÃ©nÃ©rÃ© avec {len(plugins_map)} plugin(s).")
 
 
 if __name__ == "__main__":
