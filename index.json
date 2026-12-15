@@ -5,16 +5,29 @@
   "plugins": {
     "zeno.video-shrink": {
       "name": "Video Shrink",
-      "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), uploads videos and photos directly from TikTok, Instagram, Twitter/X, and Reddit, shows a smooth animated sending indicator, and copies errors to clipboard on failure.",
+      "description": "Automatically detects your Discord Nitro tier to scale the max upload size (20MB / 50MB / 1GB), uploads videos and photos directly from TikTok, Instagram, Twitter/X, Reddit, and YouTube, shows a smooth animated sending indicator, and copies errors to clipboard on failure.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.7.1"
+        "latest": "1.8.0"
       },
       "versions": {
         "1.7.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.7.1.zip",
           "sha256": "f76ade3a21d5c8e23d5e24a8074cb7b75ea6cbaf080afa7d6aa97dfd5ea1c181",
           "size": 7040,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.8.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.8.0.zip",
+          "sha256": "01c787c61a82a90e8c2d0e81e18504faf6f13d003df129f021030f4a65fac36a",
+          "size": 12075,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
