@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.turbo-discord": {
       "name": "Turbo Discord",
-      "description": "Full 0-animation mode (sheets, profiles, modals, navigation) + performance tweaks with configurable toggles.",
+      "description": "0-animation mode (sheets, drawers, modals, transitions) and performance tweaks with configurable settings.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.1.0"
+        "latest": "1.1.1"
       },
       "versions": {
-        "1.1.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.1.0.zip",
-          "sha256": "9e628485a4ecb3539095dfdc5aad2765453a14731a85688af61ad142e18aba68",
-          "size": 3545,
+        "1.1.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.turbo-discord@1.1.1.zip",
+          "sha256": "f983455c3407d7b0a2d9846fefdf09bba886a7f0a3222ea97166907319434333",
+          "size": 3068,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.turbo-discord",
   "name": "Turbo Discord",
-  "description": "Full 0-animation mode (sheets, profiles, modals, navigation) + performance tweaks with configurable toggles.",
+  "description": "0-animation mode (sheets, drawers, modals, transitions) and performance tweaks with configurable settings.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "FlashIcon",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
