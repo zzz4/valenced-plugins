@@ -1,7 +1,8 @@
 {
   "format": 1,
-  "name": "zeno's Plugins",
+  "name": "Zeno's Plugins",
   "description": "Custom plugins for Valenced.",
+  "icon": "CodeIcon",
   "plugins": {
     "zeno.video-shrink": {
       "name": "Video Shrink",
