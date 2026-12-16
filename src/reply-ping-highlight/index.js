@@ -1,417 +1,111 @@
 (function (exports) {
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
+  // Type de message Discord pour une reponse (REPLY).
+  const REPLY_TYPE = 19;
+  // Actions qui transportent des messages deja formates (historique charge dans un salon).
+  const BATCH_ACTIONS = new Set(["LOAD_MESSAGES_SUCCESS", "LOAD_MESSAGES_AROUND_SUCCESS"]);
+
   exports.default = plugin({
     start({ cleanup }) {
-      const { patcher, react, discord } = valenced;
-      const { Stores, onFluxEventDispatched } = discord.flux;
-      const FileModule = discord.native?.FileModule;
+      const finders = valenced.modules.finders;
+      const patcher = valenced.patcher;
 
-      const MAX_CACHE_ITEMS = 30;
-      const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-      const BACKFILL_AGE_MS = 24 * 60 * 60 * 1000;
-      const CACHE_FILE = "reply-ping-highlight-cache.json";
+      let UserStore = valenced.discord?.flux?.Stores?.UserStore || null;
+      let MessageStore = valenced.discord?.flux?.Stores?.MessageStore || null;
+      let patched = false;
 
-      let lastVibration = 0;
-      let saveTimer = null;
-      let isStopped = false;
+      if (!UserStore) {
+        cleanup(
+          finders.getModules(finders.filters.withProps("getUser", "getCurrentUser"), (m) => {
+            UserStore = m;
+          })
+        );
+      }
+      if (!MessageStore) {
+        cleanup(
+          finders.getModules(finders.filters.withProps("getMessage", "getMessages"), (m) => {
+            MessageStore = m;
+          })
+        );
+      }
 
-      const syntheticInbox = new Map(); // messageId -> notification-center-item
+      // Transforme une reponse a l'un de MES messages en reponse "avec ping".
+      function promoteReplyToMention(msg, currentUser) {
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type !== REPLY_TYPE) return; // exclut transferts, fils, etc.
+        if (msg.author?.id === currentUser.id) return; // pas de ping sur ses propres messages
 
-      const buildAvatarUrl = (author) => {
-        if (!author?.id) return null;
-        if (author.avatar) {
-          const ext = String(author.avatar).startsWith("a_") ? "gif" : "png";
-          return `https://cdn.discordapp.com/avatars/${author.id}/${author.avatar}.${ext}?size=128`;
-        }
-        try {
-          const idx = Number((BigInt(author.id) >> 22n) % 6n);
-          return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
-        } catch (_) {
-          return "https://cdn.discordapp.com/embed/avatars/0.png";
-        }
-      };
+        const ref = msg.message_reference || msg.messageReference;
+        if (!ref) return;
 
-      const inflateInboxItem = (compact) => {
-        const storeMsg = Stores.MessageStore?.getMessage?.(compact.cid, compact.id);
-        const fallbackMsg = {
-          id: compact.id,
-          channel_id: compact.cid,
-          type: 19,
-          content: compact.txt || "",
-          timestamp: compact.ts || new Date().toISOString(),
-          mentioned: true,
-          mentions: [],
-          attachments: [],
-          embeds: [],
-          author: {
-            id: compact.uid,
-            username: compact.uname || "Utilisateur",
-            globalName: compact.gname ?? null,
-            avatar: compact.av ?? null,
-            discriminator: "0",
-          },
-        };
+        // Auteur du message cite : champ referenced_message, sinon cache local.
+        let targetAuthorId =
+          msg.referenced_message?.author?.id || msg.referencedMessage?.author?.id;
 
-        return {
-          id: compact.id,
-          bundle_id: `rph-${compact.id}`,
-          type: "reply_mention",
-          body: compact.body,
-          acked: Boolean(compact.acked),
-          deeplink: compact.link,
-          icon_url: buildAvatarUrl({ id: compact.uid, avatar: compact.av }),
-          other_user: {
-            id: compact.uid,
-            username: compact.uname || "Utilisateur",
-            avatar: compact.av ?? null,
-            discriminator: "0",
-            globalName: compact.gname ?? null,
-            publicFlags: 0,
-          },
-          message: storeMsg || fallbackMsg,
-          item_enum: null,
-          completed: false,
-          guild_id: compact.gid ?? null,
-          icon_name: null,
-          message_id: compact.id,
-          message_channel_id: compact.cid,
-          guild_scheduled_event_id: null,
-          disable_action: false,
-          callout: null,
-          application: null,
-          emoji_id: null,
-          emoji_name: null,
-          message_content: compact.txt || "",
-          message_embed_count: 0,
-          message_attachment_count: compact.att || 0,
-          message_sticker_count: 0,
-          is_voice_message: false,
-          kind: "notification-center-item",
-          _savedAt: compact.at || Date.now(),
-        };
-      };
-
-      const compactInboxItem = (item) => ({
-        id: item.id,
-        cid: item.message_channel_id,
-        gid: item.guild_id ?? null,
-        uid: item.other_user?.id || "",
-        uname: item.other_user?.username || "Utilisateur",
-        gname: item.other_user?.globalName ?? null,
-        av: item.other_user?.avatar ?? null,
-        body: item.body,
-        link: item.deeplink,
-        txt: String(item.message_content || "").slice(0, 140),
-        att: item.message_attachment_count || 0,
-        ts: item.message?.timestamp || new Date().toISOString(),
-        acked: Boolean(item.acked),
-        at: item._savedAt || Date.now(),
-      });
-
-      const pruneInbox = () => {
-        const now = Date.now();
-        for (const [mid, item] of syntheticInbox) {
-          if (now - (item._savedAt || now) > MAX_AGE_MS) {
-            syntheticInbox.delete(mid);
+        if (!targetAuthorId && MessageStore && typeof MessageStore.getMessage === "function") {
+          const channelId = ref.channel_id || ref.channelId || msg.channel_id || msg.channelId;
+          const refMsgId = ref.message_id || ref.messageId;
+          if (channelId && refMsgId) {
+            targetAuthorId = MessageStore.getMessage(channelId, refMsgId)?.author?.id;
           }
         }
-        if (syntheticInbox.size > MAX_CACHE_ITEMS) {
-          const sorted = Array.from(syntheticInbox.entries()).sort((a, b) =>
-            BigInt(b[0]) > BigInt(a[0]) ? 1 : -1
-          );
-          syntheticInbox.clear();
-          for (const [mid, item] of sorted.slice(0, MAX_CACHE_ITEMS)) {
-            syntheticInbox.set(mid, item);
-          }
+
+        if (targetAuthorId !== currentUser.id) return;
+
+        if (!Array.isArray(msg.mentions)) msg.mentions = [];
+        const already = msg.mentions.some((u) => (typeof u === "string" ? u : u?.id) === currentUser.id);
+        if (!already) {
+          msg.mentions.push({
+            id: currentUser.id,
+            username: currentUser.username,
+            global_name: currentUser.globalName ?? currentUser.global_name ?? null,
+            avatar: currentUser.avatar ?? null,
+            discriminator: currentUser.discriminator ?? "0",
+            bot: Boolean(currentUser.bot),
+          });
         }
-      };
-
-      const getFullCachePath = () => {
-        const dir = FileModule?.getConstants?.()?.DocumentsDirPath;
-        return dir ? `${dir}/${CACHE_FILE}` : null;
-      };
-
-      const writeCacheNow = async () => {
-        if (!FileModule?.writeFile || isStopped) return;
-        pruneInbox();
-        const payload = JSON.stringify(Array.from(syntheticInbox.values()).map(compactInboxItem));
-        try {
-          await FileModule.writeFile("documents", CACHE_FILE, payload, "utf8");
-          return;
-        } catch (_) {}
-        try {
-          const full = getFullCachePath();
-          if (full) await FileModule.writeFile(full, payload, "utf8");
-        } catch (_) {}
-      };
-
-      const scheduleSave = () => {
-        if (saveTimer) clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-          saveTimer = null;
-          writeCacheNow();
-        }, 600);
-      };
-
-      const emitInboxChange = () => {
-        try {
-          Stores.NotificationCenterItemsStore?.emitChange?.();
-        } catch (_) {}
-      };
-
-      const loadCache = async () => {
-        if (!FileModule?.readFile) return;
-        let raw = null;
-        try {
-          const exists = FileModule.fileExists
-            ? await FileModule.fileExists("documents", CACHE_FILE)
-            : true;
-          if (exists) raw = await FileModule.readFile("documents", CACHE_FILE, "utf8");
-        } catch (_) {}
-
-        if (!raw) {
-          try {
-            const full = getFullCachePath();
-            if (full) raw = await FileModule.readFile(full, "utf8");
-          } catch (_) {}
-        }
-
-        if (!raw || isStopped) return;
-        try {
-          const parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed)) return;
-          const now = Date.now();
-          for (const entry of parsed) {
-            if (!entry?.id || !entry?.cid || !entry?.link) continue;
-            if (now - (entry.at || now) > MAX_AGE_MS) continue;
-            if (!syntheticInbox.has(entry.id)) {
-              syntheticInbox.set(entry.id, inflateInboxItem(entry));
-            }
-          }
-          pruneInbox();
-          emitInboxChange();
-        } catch (_) {}
-      };
-
-      const buildInboxItem = (rawMsg, forceAcked) => {
-        const cid = rawMsg.channel_id;
-        const ch = Stores.ChannelStore?.getChannel?.(cid);
-        const gid = rawMsg.guild_id ?? ch?.guild_id ?? rawMsg.message_reference?.guild_id ?? null;
-        const guild = gid ? Stores.GuildStore?.getGuild?.(gid) : null;
-        const author = rawMsg.author;
-        const displayName =
-          rawMsg.member?.nick ||
-          author.global_name ||
-          author.globalName ||
-          author.username ||
-          "Utilisateur";
-
-        const serverPart = guild?.name ? `**${guild.name}** - ` : "";
-        const channelPart = ch?.name ? `**#${ch.name}**` : "**DM**";
-        const body = `**${displayName}** t'a répondu dans ${serverPart}${channelPart}\u00a0:`;
-
-        const deeplink = gid
-          ? `https://discord.com/channels/${gid}/${cid}/${rawMsg.id}`
-          : `https://discord.com/channels/@me/${cid}/${rawMsg.id}`;
-
-        const storeMsg = Stores.MessageStore?.getMessage?.(cid, rawMsg.id);
-        const activeCid = Stores.SelectedChannelStore?.getChannelId?.();
-
-        return {
-          id: rawMsg.id,
-          bundle_id: `rph-${rawMsg.id}`,
-          type: "reply_mention",
-          body,
-          acked: forceAcked ?? activeCid === cid,
-          deeplink,
-          icon_url: buildAvatarUrl(author),
-          other_user: {
-            id: author.id,
-            username: author.username,
-            avatar: author.avatar ?? null,
-            discriminator: author.discriminator ?? "0",
-            globalName: author.global_name ?? author.globalName ?? null,
-            publicFlags: author.public_flags ?? 0,
-          },
-          message: storeMsg || rawMsg,
-          item_enum: null,
-          completed: false,
-          guild_id: gid,
-          icon_name: null,
-          message_id: rawMsg.id,
-          message_channel_id: cid,
-          guild_scheduled_event_id: null,
-          disable_action: false,
-          callout: null,
-          application: null,
-          emoji_id: null,
-          emoji_name: null,
-          message_content: String(rawMsg.content ?? "").slice(0, 140),
-          message_embed_count: Array.isArray(rawMsg.embeds) ? rawMsg.embeds.length : 0,
-          message_attachment_count: Array.isArray(rawMsg.attachments) ? rawMsg.attachments.length : 0,
-          message_sticker_count: Array.isArray(rawMsg.sticker_items) ? rawMsg.sticker_items.length : 0,
-          is_voice_message: false,
-          kind: "notification-center-item",
-          _savedAt: Date.now(),
-        };
-      };
-
-      const mergeInboxItems = (baseItems) => {
-        const list = Array.isArray(baseItems) ? baseItems : [];
-        if (syntheticInbox.size === 0) return list;
-
-        const existingIds = new Set(list.map((it) => it?.message_id || it?.id));
-        const extras = [];
-        for (const [mid, item] of syntheticInbox) {
-          if (existingIds.has(mid)) continue;
-          const liveMsg = Stores.MessageStore?.getMessage?.(item.message_channel_id, mid);
-          if (liveMsg) item.message = liveMsg;
-          extras.push(item);
-        }
-        if (extras.length === 0) return list;
-
-        extras.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
-        return [...extras, ...list];
-      };
-
-      const promote = (msg) => {
-        if (msg?.type !== 19 || !msg.author) return false;
-
-        const me = Stores.UserStore?.getCurrentUser?.();
-        if (!me?.id || msg.author.id === me.id) return false;
-        if (Stores.RelationshipStore?.isBlocked?.(msg.author.id)) return false;
-
-        const ref = msg.message_reference;
-        const targetId =
-          msg.referenced_message?.author?.id ??
-          Stores.MessageStore?.getMessage?.(ref?.channel_id ?? msg.channel_id, ref?.message_id)?.author?.id;
-        if (targetId !== me.id) return false;
-
-        const mentions = Array.isArray(msg.mentions) ? msg.mentions : [];
-        if (mentions.some((u) => u?.id === me.id)) return false;
-
-        msg.mentions = [
-          ...mentions,
-          {
-            id: me.id,
-            username: me.username,
-            global_name: me.globalName ?? null,
-            avatar: me.avatar ?? null,
-            discriminator: me.discriminator ?? "0",
-          },
-        ];
         msg.mentioned = true;
-        return true;
-      };
+      }
 
-      const vibrate = (channelId) => {
-        if (channelId === Stores.SelectedChannelStore?.getChannelId?.()) return;
-        const now = Date.now();
-        if (now - lastVibration < 1500) return;
-        lastVibration = now;
-        react.ReactNative?.Vibration?.vibrate(80);
-      };
+      function processAction(action) {
+        if (!action || typeof action !== "object") return;
+        const type = action.type;
+        if (type !== "MESSAGE_CREATE" && type !== "MESSAGE_UPDATE" && !BATCH_ACTIONS.has(type)) return;
 
-      const NCStore = Stores.NotificationCenterItemsStore;
-      if (NCStore) {
-        const proto = Object.getPrototypeOf(NCStore);
-        const origDesc = proto ? Object.getOwnPropertyDescriptor(proto, "items") : null;
-        if (origDesc?.get) {
-          Object.defineProperty(NCStore, "items", {
-            configurable: true,
-            enumerable: origDesc.enumerable ?? false,
-            get() {
-              return mergeInboxItems(origDesc.get.call(this));
-            },
-          });
-          cleanup(() => {
-            delete NCStore.items;
-          });
-        }
+        const currentUser = UserStore?.getCurrentUser?.();
+        if (!currentUser?.id) return;
 
-        if (typeof NCStore.getState === "function") {
-          cleanup(
-            patcher.after(NCStore, "getState", (_, res) => {
-              if (!res || typeof res !== "object") return res;
-              return { ...res, items: mergeInboxItems(res.items) };
-            })
-          );
+        if (type === "MESSAGE_CREATE" || type === "MESSAGE_UPDATE") {
+          promoteReplyToMention(action.message, currentUser);
+        } else if (Array.isArray(action.messages)) {
+          for (const msg of action.messages) promoteReplyToMention(msg, currentUser);
         }
       }
 
-      const onChannelSelect = () => {
-        const activeCid = Stores.SelectedChannelStore?.getChannelId?.();
-        if (!activeCid || syntheticInbox.size === 0) return;
-        let updated = false;
-        for (const item of syntheticInbox.values()) {
-          if (item.message_channel_id === activeCid && !item.acked) {
-            item.acked = true;
-            updated = true;
+      function installPatch(dispatcher) {
+        if (patched || !dispatcher || typeof dispatcher.dispatch !== "function") return;
+        patched = true;
+        const unpatch = patcher.instead(dispatcher, "dispatch", function (args, orig) {
+          try {
+            processAction(args && args[0]);
+          } catch (_) {
+            // Ne jamais casser le dispatcher de Discord.
           }
-        }
-        if (updated) {
-          emitInboxChange();
-          scheduleSave();
-        }
-      };
-      Stores.SelectedChannelStore?.addChangeListener?.(onChannelSelect);
-      cleanup(() => Stores.SelectedChannelStore?.removeChangeListener?.(onChannelSelect));
+          return Reflect.apply(orig, this, args);
+        });
+        cleanup(unpatch);
+      }
 
-      // Load persisted cache on startup
-      loadCache();
-
+      // Le dispatcher Flux : plusieurs voies, la premiere qui repond gagne.
+      installPatch(valenced.discord?.flux?.Dispatcher || valenced.discord?.flux?.FluxDispatcher);
       cleanup(
-        onFluxEventDispatched("MESSAGE_CREATE", (payload) => {
-          if (promote(payload.message) && !payload.optimistic) {
-            const cid = payload.channelId ?? payload.message.channel_id;
-            vibrate(cid);
-            if (payload.message?.id) {
-              syntheticInbox.set(payload.message.id, buildInboxItem(payload.message));
-              pruneInbox();
-              scheduleSave();
-              setTimeout(emitInboxChange, 50);
-            }
-          }
-          return payload;
-        }),
-        onFluxEventDispatched("MESSAGE_UPDATE", (payload) => {
-          promote(payload.message);
-          const mid = payload.message?.id;
-          if (mid && syntheticInbox.has(mid) && typeof payload.message.content === "string") {
-            const item = syntheticInbox.get(mid);
-            item.message_content = payload.message.content.slice(0, 140);
-            emitInboxChange();
-            scheduleSave();
-          }
-          return payload;
-        }),
-        onFluxEventDispatched("LOAD_MESSAGES_SUCCESS", (payload) => {
-          let addedFromHistory = false;
-          const now = Date.now();
-          payload.messages?.forEach((m) => {
-            if (promote(m) && m?.id && !syntheticInbox.has(m.id)) {
-              const ts = m.timestamp ? Date.parse(m.timestamp) : 0;
-              if (ts && now - ts <= BACKFILL_AGE_MS) {
-                syntheticInbox.set(m.id, buildInboxItem(m, true));
-                addedFromHistory = true;
-              }
-            }
-          });
-          if (addedFromHistory) {
-            pruneInbox();
-            scheduleSave();
-            setTimeout(emitInboxChange, 50);
-          }
-          return payload;
-        }),
-        () => {
-          isStopped = true;
-          if (saveTimer) clearTimeout(saveTimer);
-          syntheticInbox.clear();
-          emitInboxChange();
-        }
+        finders.getModules(
+          finders.filters.withProps("_currentDispatchActionType", "_subscriptions"),
+          installPatch
+        )
       );
+      installPatch(UserStore?._dispatcher);
     },
   });
 

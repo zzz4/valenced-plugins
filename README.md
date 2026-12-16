@@ -1,34 +1,35 @@
-# Valenced Plugins
+# valenced-plugins
 
-**A collection of custom plugins for Valenced by [Zeno](https://github.com/zzz4).**
+Custom plugins for Valenced.
 
-## Installation
+## Install
 
-Add this repository in Valenced via **Settings â†’ General â†’ Plugins â†’ Add Repository**:
+Add this repository URL as a plugin source in Valenced:
 
-```text
-https://zzz4.github.io/valenced-plugins/
+```
+https://zzz4.github.io/valenced-plugins/index.json
 ```
 
-*(Direct index URL: `https://zzz4.github.io/valenced-plugins/index.json`)*
+## Plugins
 
----
+### Video Shrink (`zeno.video-shrink`)
 
-## What's Inside
+Turns media links into real uploads. When you send a link, a prompt lets you choose between uploading the video/photo as a file or sending the link normally.
 
-| Plugin | Version | About |
-| --- | --- | --- |
-| **[Video Shrink](./src/video-shrink)** (`zeno.video-shrink`) | `1.8.5` | Turns TikTok, Instagram, Twitter/X, Reddit, and YouTube links into direct file uploads tailored to your Discord Nitro limit. |
+- **Supported:** TikTok (videos and photo slideshows), Instagram, Twitter/X, Reddit and YouTube (Shorts, watch links, youtu.be).
+- **Upload limit detected from your Nitro tier:** 20MB (Free), 50MB (Nitro Basic / Classic), 1GB (Nitro).
+- **Best quality that fits:** it picks the highest quality available that stays under your limit. It does not re-encode, so long videos may not fit.
+- **YouTube:** downloads an H.264 video stream (up to 1080p) and the original audio track (not the auto-dub), then merges them into a single MP4 on your device before uploading.
+- **Progress:** the toast shows the current step (Downloading, Merging, Uploading) with a percentage.
+- **Replies kept:** if you were replying to a message, the uploaded file is sent as a reply too.
+- **Too large or failed:** you are offered to send the link instead. Errors are copied to the clipboard.
 
-### Video Shrink Details
+### Always Ping Replies (`zeno.reply-ping-highlight`)
 
-* **Supported platforms:**
-* **TikTok:** Videos (no watermark) and photo slideshows
-* **Instagram:** Reels, videos, and photos
-* **Twitter / X:** Videos, GIFs, and photos
-* **Reddit:** Videos (with audio) and images
-* **YouTube:** Shorts, `watch?v=`, `live/`, and `youtu.be` links (downloads H.264 video up to 1080p + original audio track, then muxes them into an MP4 directly on your device)
+Treats every reply to your messages as a ping, even when the sender turned the reply mention off. It adds the mention highlight and the mention badge in the app. Push notifications are decided by Discord's servers and are not affected.
 
+## Repository layout
 
-* **Smart Nitro detection:** Automatically scales the max file size to **20 MB** (Free), **50 MB** (Nitro Basic / Classic), or **1 GB** (Nitro) and picks the highest quality that fits without re-encoding.
-* **Fallback & diagnostics:** Prompts you to send the link normally if the media is too large, and automatically copies error details to your clipboard if anything fails.
+- `src/<plugin>/` : plugin source (`manifest.json`, `index.js`)
+- `pool/` : zipped releases (`<id>@<version>.zip`)
+- `build-index.py` : regenerates `index.json` from the zips in `pool/`

@@ -16,6 +16,20 @@
   const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
   const activeJobs = new Set();
 
+  // Texte de progression affiche dans le toast d'envoi (Preparing / Downloading N% / Merging / Sending N%).
+  let progressText = "Preparing...";
+  const progressSubs = new Set();
+  function setProgress(text) {
+    if (text === progressText) return;
+    progressText = text;
+    for (const fn of progressSubs) {
+      try {
+        fn(text);
+      } catch (_) {}
+    }
+  }
+  const nextTick = () => new Promise((resolve) => setTimeout(resolve, 30));
+
   function getNitroUploadProfile(UserStore) {
     try {
       const user = UserStore?.getCurrentUser?.();
@@ -725,17 +739,21 @@
     });
   }
 
-  async function downloadRanged(url, totalSize, ua) {
+  async function downloadRanged(url, totalSize, ua, onBytes) {
     const CHUNK = 4 * MB;
     const out = new Uint8Array(totalSize);
     let pos = 0;
     while (pos < totalSize) {
       const end = Math.min(pos + CHUNK, totalSize) - 1;
       const r = await xhrGetBytes(url, { Range: `bytes=${pos}-${end}`, "User-Agent": ua });
-      if (r.status === 200 && pos === 0 && r.bytes.length === totalSize) return r.bytes;
+      if (r.status === 200 && pos === 0 && r.bytes.length === totalSize) {
+        onBytes?.(r.bytes.length);
+        return r.bytes;
+      }
       if (!r.bytes.length) throw new Error("Empty download chunk");
       out.set(r.bytes.subarray(0, totalSize - pos), pos);
       pos += r.bytes.length;
+      onBytes?.(r.bytes.length);
     }
     return out;
   }
@@ -956,14 +974,25 @@
   // <FILE-END>
 
   async function buildYouTubeFile(info, RN, errorsLog) {
+    const total = info.video.size + info.audio.size;
+    let done = 0;
+    const onBytes = (n) => {
+      done += n;
+      setProgress(`Downloading ${Math.min(100, Math.floor((done * 100) / total))}%`);
+    };
+    setProgress("Downloading 0%");
     const [video, audio] = await Promise.all([
-      downloadRanged(info.video.url, info.video.size, info.ua),
-      downloadRanged(info.audio.url, info.audio.size, info.ua),
+      downloadRanged(info.video.url, info.video.size, info.ua, onBytes),
+      downloadRanged(info.audio.url, info.audio.size, info.ua, onBytes),
     ]);
+    setProgress("Merging...");
+    await nextTick();
     const merged = muxFragmentedMp4(video, audio);
     if (merged.length > info.maxBytes) {
       throw new Error(`Merged file too large (${(merged.length / MB).toFixed(1)}MB)`);
     }
+    setProgress("Preparing file...");
+    await nextTick();
     const b64 = base64FromBytes(merged);
     const diag = [];
     let file;
@@ -984,7 +1013,43 @@
     };
   }
 
-  function uploadToDiscord(channelId, fileData, extraText, TokenStore, labelMB) {
+  // Recupere le "reply" (message_reference) et allowed_mentions du message d'origine,
+  // fournis par Discord dans les arguments de sendMessage (params), pour les rejouer dans l'upload.
+  function buildReplyPayload(channelId, message, extraArgs) {
+    const out = {};
+    try {
+      const sources = [...(extraArgs || []), message].filter((o) => o && typeof o === "object");
+      for (const o of sources) {
+        const ref = o.messageReference || o.message_reference;
+        if (ref && typeof ref === "object" && !out.message_reference) {
+          const mid = ref.message_id ?? ref.messageId;
+          if (mid) {
+            const ref2 = {
+              message_id: String(mid),
+              channel_id: String(ref.channel_id ?? ref.channelId ?? channelId),
+              fail_if_not_exists: false,
+            };
+            const gid = ref.guild_id ?? ref.guildId;
+            if (gid) ref2.guild_id = String(gid);
+            out.message_reference = ref2;
+          }
+        }
+        const am = o.allowedMentions || o.allowed_mentions;
+        if (am && typeof am === "object" && !out.allowed_mentions) {
+          const am2 = {};
+          if (Array.isArray(am.parse)) am2.parse = am.parse;
+          if (Array.isArray(am.users)) am2.users = am.users;
+          if (Array.isArray(am.roles)) am2.roles = am.roles;
+          const ru = am.replied_user ?? am.repliedUser;
+          if (typeof ru === "boolean") am2.replied_user = ru;
+          if (Object.keys(am2).length) out.allowed_mentions = am2;
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  function uploadToDiscord(channelId, fileData, extraText, TokenStore, labelMB, replyPayload) {
     return new Promise((resolve, reject) => {
       const token = TokenStore?.getToken?.();
       if (!token) {
@@ -1002,6 +1067,7 @@
       const payload = {
         content: extraText || "",
         attachments: [{ id: "0", filename: fileData.filename }],
+        ...(replyPayload || {}),
       };
       form.append("payload_json", JSON.stringify(payload));
 
@@ -1019,6 +1085,17 @@
           reject(new Error(`HTTP ${xhr.status}${snippet ? `: ${snippet}` : ""}`));
         }
       };
+
+      try {
+        if (xhr.upload) {
+          xhr.upload.onprogress = (e) => {
+            if (e && e.lengthComputable && e.total > 0) {
+              setProgress(`Uploading ${Math.min(100, Math.floor((e.loaded * 100) / e.total))}%`);
+            }
+          };
+        }
+      } catch (_) {}
+      setProgress("Uploading...");
 
       xhr.onerror = () => reject(new Error("Network error during upload"));
       xhr.ontimeout = () => reject(new Error("Upload timed out"));
@@ -1126,6 +1203,15 @@
 
       function SendingBadge() {
         const spin = React.useRef(new Animated.Value(0)).current;
+        const [label, setLabel] = React.useState(progressText);
+
+        React.useEffect(() => {
+          progressSubs.add(setLabel);
+          setLabel(progressText);
+          return () => {
+            progressSubs.delete(setLabel);
+          };
+        }, []);
 
         React.useEffect(() => {
           const anim = Animated.loop(
@@ -1153,7 +1239,7 @@
             }),
             jsx(Text, {
               style: styles.label,
-              children: "Sending...",
+              children: label,
             }),
           ],
         });
@@ -1221,6 +1307,7 @@
         const profile = getNitroUploadProfile(UserStore);
         const errorsLog = [];
         let tempFile = null;
+        setProgress("Preparing...");
         showSendingToast();
 
         try {
@@ -1254,7 +1341,8 @@
             result,
             remainingText || "",
             TokenStore,
-            profile.labelMB
+            profile.labelMB,
+            buildReplyPayload(channelId, originalMessage, extraArgs)
           );
 
           hideSendingToast();
