@@ -27,30 +27,6 @@
         }
       },
       "icon": "AtIcon"
-    },
-    "zeno.video-shrink": {
-      "name": "Video Shrink",
-      "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers to send the link instead when it's too big or fails.",
-      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.10.0"
-      },
-      "versions": {
-        "1.10.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.10.0.zip",
-          "sha256": "5a4403063dc94e4884bb7d27592d6ba2d11675f1e99b073994eda51e8e79289f",
-          "size": 16057,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "DownloadIcon"
     }
   }
 }
