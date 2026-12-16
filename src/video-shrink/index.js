@@ -1074,22 +1074,27 @@
     let sent = 0;
     let built = 0;
     let lastUiUpdate = 0;
+    let maxUploaded = 0; // empeche tout retour en arriere
 
     const updateBlockProgress = (inFlightBytes = 0) => {
+      const clampedInFlight = Math.max(0, Math.min(fill, Number(inFlightBytes) || 0));
+      const candidate = Math.min(total, sent + clampedInFlight);
+      if (candidate > maxUploaded) maxUploaded = candidate;
+
       const now = Date.now();
-      const uploaded = Math.min(total, sent + inFlightBytes);
-      if (now - lastUiUpdate < 120 && uploaded < total) return;
+      if (now - lastUiUpdate < 120 && maxUploaded < total) return;
       lastUiUpdate = now;
 
-      if (uploaded < splitBytes) {
-        const dlPct = Math.min(99, Math.floor((uploaded * 100) / Math.max(1, splitBytes)));
+      if (maxUploaded < splitBytes) {
+        const dlPct = Math.min(99, Math.floor((maxUploaded * 100) / Math.max(1, splitBytes)));
         setProgress(`Downloading ${dlPct}%`);
       } else {
         const upSpan = Math.max(1, total - splitBytes);
-        const upPct = Math.min(100, Math.floor(((uploaded - splitBytes) * 100) / upSpan));
+        const upPct = Math.min(100, Math.floor(((maxUploaded - splitBytes) * 100) / upSpan));
         setProgress(`Uploading ${upPct}%`);
       }
     };
+
 
     const buf = new Uint8Array(CHUNK);
 
