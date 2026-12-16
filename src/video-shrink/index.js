@@ -1064,29 +1064,32 @@
     }
     const att = JSON.parse(attRes.responseText).attachments[0];
 
-        // 2. Telecharger les segments en avance (AHEAD) et pousser par blocs de 8 Mo (Content-Range)
-    let downloaded = ftyp.length + moov.length;
+    // 2. Telecharger les segments en avance (AHEAD) et pousser par blocs de 8 Mo (Content-Range)
+    // Decoupage par moitie de blocs : 1ere moitie = Downloading 0->100%, 2eme moitie = Uploading 0->100%
+    const totalBlocks = Math.max(1, Math.ceil(total / CHUNK));
+    const dlBlocks = totalBlocks >= 2 ? Math.floor(totalBlocks / 2) : 0;
+    const splitBytes = dlBlocks > 0 ? dlBlocks * CHUNK : Math.floor(total / 2);
+
     let fill = 0;
     let sent = 0;
     let built = 0;
     let lastUiUpdate = 0;
 
-    const updateLiveProgress = (inFlightBytes = 0) => {
+    const updateBlockProgress = (inFlightBytes = 0) => {
       const now = Date.now();
-      const uploaded = sent + inFlightBytes;
+      const uploaded = Math.min(total, sent + inFlightBytes);
       if (now - lastUiUpdate < 120 && uploaded < total) return;
       lastUiUpdate = now;
-      // Progression globale monotone : 0..total = Downloading 0..100%, total..2*total = Uploading 0..100%
-      const combined = Math.min(total * 2, downloaded + uploaded);
-      if (combined < total) {
-        const dlPct = Math.min(99, Math.floor((combined * 100) / total));
+
+      if (uploaded < splitBytes) {
+        const dlPct = Math.min(99, Math.floor((uploaded * 100) / Math.max(1, splitBytes)));
         setProgress(`Downloading ${dlPct}%`);
       } else {
-        const upPct = Math.min(100, Math.floor(((combined - total) * 100) / total));
+        const upSpan = Math.max(1, total - splitBytes);
+        const upPct = Math.min(100, Math.floor(((uploaded - splitBytes) * 100) / upSpan));
         setProgress(`Uploading ${upPct}%`);
       }
     };
-
 
     const buf = new Uint8Array(CHUNK);
 
@@ -1107,7 +1110,7 @@
           if (xhr.upload) {
             xhr.upload.onprogress = (e) => {
               if (e && e.lengthComputable) {
-                updateLiveProgress(e.loaded, "Uploading");
+                updateBlockProgress(e.loaded);
               }
             };
           }
@@ -1132,7 +1135,7 @@
 
       sent += fill;
       fill = 0;
-      updateLiveProgress(0, "Uploading");
+      updateBlockProgress(0);
     };
 
     const push = async (data) => {
@@ -1149,6 +1152,7 @@
       built += data.length;
     };
 
+    updateBlockProgress(0);
     await push(ftyp);
     await push(moov);
 
@@ -1163,11 +1167,10 @@
         queue.push(p);
       }
       const seg = await queue.shift();
-      downloaded += seg.length;
-      updateLiveProgress(0, "Downloading");
       patchSegment(seg, s.id, built - s.offset);
       await push(seg);
     }
+
 
 
     if (sent !== total) {
