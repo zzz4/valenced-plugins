@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.reply-ping-highlight",
   "name": "Always Ping Replies",
-  "description": "Treats every reply to your messages as a ping, even when the sender turned the reply mention off: adds the mention highlight and the mention badge in the app. Push notifications are decided by Discord's servers and are not affected.",
+  "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, and a short vibration, even when the sender toggled ping off.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "AtIcon",
-  "version": "1.0.0",
+  "version": "1.3.1",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
