@@ -1064,32 +1064,57 @@
     }
     const att = JSON.parse(attRes.responseText).attachments[0];
 
-    // 2. Telecharger les segments en avance (AHEAD) et pousser par blocs de 8 Mo (Content-Range)
-    setProgress("Uploading 0%");
-    const buf = new Uint8Array(CHUNK);
+        // 2. Telecharger les segments en avance (AHEAD) et pousser par blocs de 8 Mo (Content-Range)
+    let downloaded = ftyp.length + moov.length;
     let fill = 0;
     let sent = 0;
     let built = 0;
+    let lastUiUpdate = 0;
+
+    const updateLiveProgress = (inFlightBytes = 0, phase = "Uploading") => {
+      const now = Date.now();
+      if (now - lastUiUpdate < 120 && sent + inFlightBytes < total) return;
+      lastUiUpdate = now;
+      const pct = Math.min(100, Math.floor(((sent + inFlightBytes) * 100) / total));
+      const dlPct = Math.min(100, Math.floor((downloaded * 100) / total));
+      if (phase === "Downloading") {
+        setProgress(`Downloading ${dlPct}%`);
+      } else {
+        setProgress(`Uploading ${pct}%`);
+      }
+    };
+
+    const buf = new Uint8Array(CHUNK);
 
     const flush = async () => {
       const part = buf.slice(0, fill);
       const last = sent + fill - 1;
       const final = last === total - 1;
       const x = await retryAsync(async () => {
-        const res = await xhrRequest(
-          "PUT",
-          att.upload_url,
-          {
-            headers: {
-              "Content-Type": "video/mp4",
-              "Content-Range": `bytes ${sent}-${last}/${total}`,
-            },
-            body: part,
-          },
-          job
-        );
-        if (res.status >= 500) throw new Error(`Upload HTTP ${res.status}`);
-        return res;
+        return await new Promise((resolve, reject) => {
+          job?.check();
+          const xhr = new XMLHttpRequest();
+          job?.xhrs.add(xhr);
+          xhr.onloadend = () => job?.xhrs.delete(xhr);
+          xhr.onabort = () => reject(new Error(CANCELLED));
+          xhr.open("PUT", att.upload_url);
+          xhr.setRequestHeader("Content-Type", "video/mp4");
+          xhr.setRequestHeader("Content-Range", `bytes ${sent}-${last}/${total}`);
+          if (xhr.upload) {
+            xhr.upload.onprogress = (e) => {
+              if (e && e.lengthComputable) {
+                updateLiveProgress(e.loaded, "Uploading");
+              }
+            };
+          }
+          xhr.onload = () => {
+            if (xhr.status >= 500) reject(new Error(`Upload HTTP ${xhr.status}`));
+            else resolve(xhr);
+          };
+          xhr.onerror = () => reject(new Error("Network error"));
+          xhr.ontimeout = () => reject(new Error("Request timed out"));
+          xhr.send(part);
+        });
       }, job);
 
       if (final ? x.status !== 200 && x.status !== 201 : x.status !== 308) {
@@ -1103,8 +1128,7 @@
 
       sent += fill;
       fill = 0;
-      const pct = Math.min(100, Math.floor((sent * 100) / total));
-      setProgress(`Uploading ${pct}%`);
+      updateLiveProgress(0, "Uploading");
     };
 
     const push = async (data) => {
@@ -1135,9 +1159,12 @@
         queue.push(p);
       }
       const seg = await queue.shift();
+      downloaded += seg.length;
+      updateLiveProgress(0, "Downloading");
       patchSegment(seg, s.id, built - s.offset);
       await push(seg);
     }
+
 
     if (sent !== total) {
       throw new Error(`Incomplete upload (${sent}/${total})`);
