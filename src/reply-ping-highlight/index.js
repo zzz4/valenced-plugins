@@ -3,7 +3,7 @@
 
   exports.default = plugin({
     start({ cleanup }) {
-      const { patcher, react, discord } = valenced;
+      const { patcher, discord } = valenced;
       const { Stores, onFluxEventDispatched } = discord.flux;
       const FileModule = discord.native?.FileModule;
 
@@ -12,11 +12,40 @@
       const BACKFILL_AGE_MS = 24 * 60 * 60 * 1000;
       const CACHE_FILE = "reply-ping-highlight-cache.json";
 
-      let lastVibration = 0;
       let saveTimer = null;
       let isStopped = false;
 
       const syntheticInbox = new Map(); // messageId -> notification-center-item
+
+      // Ids Discord (BigInt) : du plus recent au plus ancien.
+      const compareIdsDesc = (a, b) => {
+        const x = BigInt(a);
+        const y = BigInt(b);
+        return x === y ? 0 : y > x ? 1 : -1;
+      };
+
+      // Salon, categorie ou serveur en sourdine, ou statut "Ne pas deranger".
+      const isSilenced = (channelId, guildId) => {
+        if (Stores.SelfPresenceStore?.getStatus?.() === "dnd") return true;
+        const settings = Stores.UserGuildSettingsStore;
+        if (!settings) return false;
+        if (guildId && settings.isMuted?.(guildId)) return true;
+        let id = channelId;
+        for (let depth = 0; depth < 3 && id; depth++) {
+          if (settings.isChannelMuted?.(guildId, id)) return true;
+          id = Stores.ChannelStore?.getChannel?.(id)?.parent_id;
+        }
+        return false;
+      };
+
+      // Pas d'entree inbox en MP (deja notifie par Discord), ni si c'est en sourdine.
+      const wantsInboxEntry = (msg, fallbackChannelId) => {
+        const cid = msg.channel_id ?? fallbackChannelId;
+        const ch = Stores.ChannelStore?.getChannel?.(cid);
+        const gid = msg.guild_id ?? ch?.guild_id ?? msg.message_reference?.guild_id ?? null;
+        const isDM = ch ? ch.type === 1 || ch.type === 3 : !gid;
+        return !isDM && !isSilenced(cid, gid);
+      };
 
       const buildAvatarUrl = (author) => {
         if (!author?.id) return null;
@@ -117,9 +146,7 @@
           }
         }
         if (syntheticInbox.size > MAX_CACHE_ITEMS) {
-          const sorted = Array.from(syntheticInbox.entries()).sort((a, b) =>
-            BigInt(b[0]) > BigInt(a[0]) ? 1 : -1
-          );
+          const sorted = Array.from(syntheticInbox.entries()).sort((a, b) => compareIdsDesc(a[0], b[0]));
           syntheticInbox.clear();
           for (const [mid, item] of sorted.slice(0, MAX_CACHE_ITEMS)) {
             syntheticInbox.set(mid, item);
@@ -183,7 +210,7 @@
           if (!Array.isArray(parsed)) return;
           const now = Date.now();
           for (const entry of parsed) {
-            if (!entry?.id || !entry?.cid || !entry?.link) continue;
+            if (!entry?.id || !entry?.cid || !entry?.link || !entry.gid) continue; // !gid = MP
             if (now - (entry.at || now) > MAX_AGE_MS) continue;
             if (!syntheticInbox.has(entry.id)) {
               syntheticInbox.set(entry.id, inflateInboxItem(entry));
@@ -271,7 +298,7 @@
         }
         if (extras.length === 0) return list;
 
-        extras.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
+        extras.sort((a, b) => compareIdsDesc(a.id, b.id));
         return [...extras, ...list];
       };
 
@@ -303,14 +330,6 @@
         ];
         msg.mentioned = true;
         return true;
-      };
-
-      const vibrate = (channelId) => {
-        if (channelId === Stores.SelectedChannelStore?.getChannelId?.()) return;
-        const now = Date.now();
-        if (now - lastVibration < 1500) return;
-        lastVibration = now;
-        react.ReactNative?.Vibration?.vibrate(80);
       };
 
       const NCStore = Stores.NotificationCenterItemsStore;
@@ -365,8 +384,7 @@
         onFluxEventDispatched("MESSAGE_CREATE", (payload) => {
           if (promote(payload.message) && !payload.optimistic) {
             const cid = payload.channelId ?? payload.message.channel_id;
-            vibrate(cid);
-            if (payload.message?.id) {
+            if (payload.message.id && wantsInboxEntry(payload.message, cid)) {
               syntheticInbox.set(payload.message.id, buildInboxItem(payload.message));
               pruneInbox();
               scheduleSave();
@@ -390,7 +408,7 @@
           let addedFromHistory = false;
           const now = Date.now();
           payload.messages?.forEach((m) => {
-            if (promote(m) && m?.id && !syntheticInbox.has(m.id)) {
+            if (promote(m) && m?.id && !syntheticInbox.has(m.id) && wantsInboxEntry(m)) {
               const ts = m.timestamp ? Date.parse(m.timestamp) : 0;
               if (ts && now - ts <= BACKFILL_AGE_MS) {
                 syntheticInbox.set(m.id, buildInboxItem(m, true));

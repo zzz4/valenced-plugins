@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.reply-ping-highlight": {
       "name": "Always Ping Replies",
-      "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, and a short vibration, even when the sender toggled ping off.",
+      "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.3.1"
+        "latest": "1.4.0"
       },
       "versions": {
-        "1.3.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.3.1.zip",
-          "sha256": "4060c4e92ea93245377cc2e889a29ecda2972b78b68475e0ce233c06f758870f",
-          "size": 4355,
+        "1.4.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.4.0.zip",
+          "sha256": "2d0cd77bf1fc093b79a9008e3ffa48cafe4fa6b39a5e00e9af01cd59a47801c8",
+          "size": 4651,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -33,13 +33,13 @@
       "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers to send the link instead when it's too big or fails.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.9.0"
+        "latest": "1.10.0"
       },
       "versions": {
-        "1.9.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.9.0.zip",
-          "sha256": "8d8424cabf5db62ddbc7b3532ce9c6d365c209e4f75829099d58d62d89c85bac",
-          "size": 13830,
+        "1.10.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.10.0.zip",
+          "sha256": "5a4403063dc94e4884bb7d27592d6ba2d11675f1e99b073994eda51e8e79289f",
+          "size": 16057,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

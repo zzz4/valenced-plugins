@@ -14,7 +14,33 @@
   const REDDIT_REGEX = /https?:\/\/(?:www\.|m\.|old\.)?(?:reddit\.com\/[^\s<>]+|redd\.it\/[^\s<>]+|v\.redd\.it\/[^\s<>]+)/i;
 
   const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
-  const activeJobs = new Set();
+  const activeJobs = new Map(); // channelId:url -> job
+  const MAX_FILES = 10;
+  const CANCELLED = "video-shrink-cancelled";
+  const TEMP_SLOTS = 10;
+  const tempName = (i) => `video-shrink-temp-${i}.mp4`;
+  const busySlots = new Set();
+
+  function createJob() {
+    let abort;
+    const job = { cancelled: false, xhrs: new Set() };
+    job.whenCancelled = new Promise((_, reject) => (abort = reject));
+    job.whenCancelled.catch(() => {});
+    job.cancel = () => {
+      if (job.cancelled) return;
+      job.cancelled = true;
+      for (const xhr of Array.from(job.xhrs)) {
+        try {
+          xhr.abort();
+        } catch (_) {}
+      }
+      abort(new Error(CANCELLED));
+    };
+    job.check = () => {
+      if (job.cancelled) throw new Error(CANCELLED);
+    };
+    return job;
+  }
 
   // Texte de progression affiche dans le toast d'envoi (Preparing / Downloading N% / Merging / Sending N%).
   let progressText = "Preparing...";
@@ -164,8 +190,27 @@
     };
   }
 
-  // --- 1. TIKTOK (intouche pour video + support diaporama photo) ---
-  async function resolveTikTok(videoUrl, maxBytes) {
+  // Verifie jusqu'a MAX_FILES medias. Renvoie un tableau (avec .skipped / .truncated) ou null.
+  async function collectMedia(entries, baseName, maxBytes, errorsLog, label) {
+    const out = [];
+    let skipped = 0;
+    for (const e of entries.slice(0, MAX_FILES)) {
+      const name = entries.length > 1 ? `${baseName}_${out.length + 1}` : baseName;
+      const checked = await checkMediaStream(e.url, e.quality, name, maxBytes, e.isImage);
+      if (checked && !checked.tooLarge) out.push(checked);
+      else if (checked?.tooLarge) skipped++;
+    }
+    if (!out.length) {
+      if (skipped) errorsLog?.push(`${label}: media exceeds size limit`);
+      return null;
+    }
+    out.skipped = skipped;
+    out.truncated = entries.length > MAX_FILES;
+    return out;
+  }
+
+  // --- 1. TIKTOK (video + diaporama photo complet) ---
+  async function resolveTikTok(videoUrl, maxBytes, errorsLog) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
         method: "POST",
@@ -181,17 +226,11 @@
         const d = json?.data;
         if (d) {
           if (Array.isArray(d.images) && d.images.length > 0) {
-            const firstImg = normalizeUrl(d.images[0]);
-            if (firstImg) {
-              const checkedImg = await checkMediaStream(
-                firstImg,
-                "IMG",
-                `tiktok_${d.id || Date.now()}`,
-                maxBytes,
-                true
-              );
-              if (checkedImg && !checkedImg.tooLarge) return checkedImg;
-            }
+            const entries = d.images
+              .map((img) => ({ url: normalizeUrl(img), quality: "IMG", isImage: true }))
+              .filter((e) => e.url);
+            // Diaporama : on n'envoie jamais la piste "play" (audio seul) a la place des photos.
+            return await collectMedia(entries, `tiktok_${d.id || Date.now()}`, maxBytes, errorsLog, "TikTok");
           }
 
           const candidates = [
@@ -249,8 +288,90 @@
     return null;
   }
 
-  // --- 2. INSTAGRAM (eeinstagram OpenGraph video + photo) ---
+  // --- 2. INSTAGRAM (eeinstagram, puis page embed officielle en repli) ---
+  const IG_ID_REGEX = /(?:instagram\.com|instagr\.am)\/(reel|p|tv)\/([A-Za-z0-9_-]+)/i;
+
+  // Sonde stricte : ne renvoie un resultat que si le serveur repond vraiment avec une image ou une video.
+  async function probeMedia(url) {
+    try {
+      const res = await fetch(url, { method: "GET", headers: { Range: "bytes=0-1", "User-Agent": BOT_UA } });
+      const type = String(res.headers.get("content-type") || "").toLowerCase();
+      if (!res.ok && res.status !== 206) return null;
+      if (!/^(image|video)\//.test(type)) return null;
+      return { url: res.url || url, isImage: type.startsWith("image/") };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function resolveInstagramCarousel(videoUrl, maxBytes, errorsLog) {
+    const m = videoUrl.match(IG_ID_REGEX);
+    if (!m || m[1].toLowerCase() === "reel") return null;
+    const entries = [];
+    const seen = new Set();
+    for (let n = 1; n <= MAX_FILES; n++) {
+      const media =
+        (await probeMedia(`https://www.eeinstagram.com/videos/${m[2]}/${n}`)) ||
+        (await probeMedia(`https://www.eeinstagram.com/images/${m[2]}/${n}`));
+      if (!media) break;
+      const key = media.url.split("?")[0];
+      if (seen.has(key)) break;
+      seen.add(key);
+      entries.push({ url: media.url, quality: "IG", isImage: media.isImage });
+    }
+    if (entries.length < 2) return null;
+    return await collectMedia(entries, `instagram_${Date.now()}`, maxBytes, errorsLog, "Instagram");
+  }
+
+  async function resolveInstagramEmbed(videoUrl, maxBytes, errorsLog) {
+    const m = videoUrl.match(IG_ID_REGEX);
+    if (!m) return null;
+    try {
+      const res = await fetch(`https://www.instagram.com/p/${m[2]}/embed/captioned/`, {
+        headers: { Accept: "text/html" },
+      });
+      if (!res.ok) {
+        errorsLog?.push(`Instagram (embed): HTTP ${res.status}`);
+        return null;
+      }
+      const text = (await res.text())
+        .replace(/\\+u0026/gi, "&")
+        .replace(/\\+\//g, "/")
+        .replace(/\\+"/g, '"')
+        .replace(/&amp;/g, "&");
+      const find = (regex) => {
+        const byPath = new Map();
+        for (const x of text.matchAll(regex)) byPath.set(x[1].split("?")[0], x[1]);
+        return Array.from(byPath.values());
+      };
+      let isImage = false;
+      let urls = find(/"video_url":"(https:[^"]+)"/g);
+      if (!urls.length) {
+        isImage = true;
+        urls = find(/"display_url":"(https:[^"]+)"/g);
+      }
+      if (!urls.length) urls = find(/class="EmbeddedMediaImage"[^>]*?\ssrc="(https:[^"]+)"/g);
+      if (!urls.length) {
+        errorsLog?.push("Instagram (embed): no media found");
+        return null;
+      }
+      const entries = urls.map((url) => ({ url, quality: "IG", isImage }));
+      return await collectMedia(entries, `instagram_${Date.now()}`, maxBytes, errorsLog, "Instagram");
+    } catch (e) {
+      errorsLog?.push(`Instagram (embed): ${e?.message || String(e)}`);
+      return null;
+    }
+  }
+
   async function resolveInstagram(videoUrl, maxBytes, errorsLog) {
+    return (
+      (await resolveInstagramCarousel(videoUrl, maxBytes, errorsLog)) ||
+      (await resolveInstagramOg(videoUrl, maxBytes, errorsLog)) ||
+      (await resolveInstagramEmbed(videoUrl, maxBytes, errorsLog))
+    );
+  }
+
+  async function resolveInstagramOg(videoUrl, maxBytes, errorsLog) {
     try {
       const cleanUrl = videoUrl.split("?")[0].replace(/\/?$/, "/");
       const altUrl = cleanUrl.replace(/^https?:\/\/(?:www\.|m\.)?(?:instagram\.com|instagr\.am)/i, "https://www.eeinstagram.com");
@@ -324,32 +445,14 @@
         const data = await res.json();
         const media = data?.tweet?.media || {};
 
-        const videos = Array.isArray(media.videos) ? media.videos : [];
-        for (const v of videos) {
-          if (!v?.url) continue;
-          const checked = await checkMediaStream(
-            v.url,
-            "TW",
-            `twitter_${statusId}`,
-            maxBytes,
-            false
-          );
-          if (checked && !checked.tooLarge) return checked;
-          if (checked?.tooLarge) errorsLog?.push("Twitter: video exceeds size limit");
-        }
-
-        const photos = Array.isArray(media.photos) ? media.photos : [];
-        for (const p of photos) {
-          if (!p?.url) continue;
-          const checked = await checkMediaStream(
-            p.url,
-            "IMG",
-            `twitter_${statusId}`,
-            maxBytes,
-            true
-          );
-          if (checked && !checked.tooLarge) return checked;
-        }
+        const all = Array.isArray(media.all)
+          ? media.all
+          : [...(media.videos || []), ...(media.photos || []).map((p) => ({ ...p, type: "photo" }))];
+        const entries = all
+          .filter((x) => x?.url)
+          .map((x) => ({ url: x.url, quality: x.type === "photo" ? "IMG" : "TW", isImage: x.type === "photo" }));
+        const found = await collectMedia(entries, `twitter_${statusId}`, maxBytes, errorsLog, "Twitter");
+        if (found) return found;
       } else {
         errorsLog?.push(`FxTwitter: HTTP ${res.status}`);
       }
@@ -364,18 +467,11 @@
       if (res2.ok) {
         const data2 = await res2.json();
         const list = Array.isArray(data2?.media_extended) ? data2.media_extended : [];
-        for (const item of list) {
-          if (!item?.url) continue;
-          const isImg = item.type === "image";
-          const checked = await checkMediaStream(
-            item.url,
-            isImg ? "IMG" : "TW",
-            `twitter_${statusId}`,
-            maxBytes,
-            isImg
-          );
-          if (checked && !checked.tooLarge) return checked;
-        }
+        const entries = list
+          .filter((x) => x?.url)
+          .map((x) => ({ url: x.url, quality: x.type === "image" ? "IMG" : "TW", isImage: x.type === "image" }));
+        const found = await collectMedia(entries, `twitter_${statusId}`, maxBytes, errorsLog, "Twitter");
+        if (found) return found;
       }
     } catch (e) {
       errorsLog?.push(`VxTwitter: ${e?.message || String(e)}`);
@@ -453,7 +549,7 @@
     }
 
     if (TIKTOK_REGEX.test(videoUrl)) {
-      const tt = await resolveTikTok(videoUrl, profile.maxBytes);
+      const tt = await resolveTikTok(videoUrl, profile.maxBytes, errorsLog);
       if (tt) return tt;
       errorsLog?.push("TikTok: no playable media under size limit");
       return null;
@@ -716,9 +812,13 @@
   }
   // <MUX-END>
 
-  function xhrGetBytes(url, headers) {
+  function xhrGetBytes(url, headers, job) {
     return new Promise((resolve, reject) => {
+      job?.check();
       const xhr = new XMLHttpRequest();
+      job?.xhrs.add(xhr);
+      xhr.onloadend = () => job?.xhrs.delete(xhr);
+      xhr.onabort = () => reject(new Error(CANCELLED));
       xhr.open("GET", url);
       xhr.responseType = "arraybuffer";
       for (const k of Object.keys(headers || {})) {
@@ -739,13 +839,13 @@
     });
   }
 
-  async function downloadRanged(url, totalSize, ua, onBytes) {
+  async function downloadRanged(url, totalSize, ua, onBytes, job) {
     const CHUNK = 4 * MB;
     const out = new Uint8Array(totalSize);
     let pos = 0;
     while (pos < totalSize) {
       const end = Math.min(pos + CHUNK, totalSize) - 1;
-      const r = await xhrGetBytes(url, { Range: `bytes=${pos}-${end}`, "User-Agent": ua });
+      const r = await xhrGetBytes(url, { Range: `bytes=${pos}-${end}`, "User-Agent": ua }, job);
       if (r.status === 200 && pos === 0 && r.bytes.length === totalSize) {
         onBytes?.(r.bytes.length);
         return r.bytes;
@@ -942,7 +1042,7 @@
       }
       const constKeys = Object.keys(consts).join(",");
 
-      for (const dir of ["documents", "cache"]) {
+      for (const dir of ["cache", "documents"]) {
         try {
           const ret = await mod.writeFile(dir, relName, base64, "base64");
           const base =
@@ -953,6 +1053,9 @@
             typeof ret === "string" && ret.includes("/") ? ret : base ? `${base}/${relName}` : null;
           if (!path) {
             diag.push(`${name}.writeFile(${dir}) ok but no base path (constants: ${constKeys || "none"})`);
+            try {
+              await mod.removeFile?.(dir, relName);
+            } catch (_) {}
             continue;
           }
           return {
@@ -971,9 +1074,30 @@
 
     throw new Error(`No usable file module (${diag.join(" / ")})`);
   }
+  // Supprime les fichiers temporaires laisses par une fermeture de l'app pendant un envoi.
+  async function cleanupTempFiles(RN) {
+    for (const name of ["NativeFileModule", "DCDFileManager", "RTNFileManager", "RNFSManager"]) {
+      const mod = getNativeModuleByName(RN, name);
+      if (!mod) continue;
+      for (let i = 0; i < TEMP_SLOTS; i++) {
+        if (name === "RNFSManager") {
+          const base = mod.RNFSCachesDirectoryPath || mod.CachesDirectoryPath || mod.RNFSDocumentDirectoryPath;
+          try {
+            if (base) await mod.unlink?.(`${base}/${tempName(i)}`);
+          } catch (_) {}
+          continue;
+        }
+        for (const dir of ["cache", "documents"]) {
+          try {
+            await mod.removeFile?.(dir, tempName(i));
+          } catch (_) {}
+        }
+      }
+    }
+  }
   // <FILE-END>
 
-  async function buildYouTubeFile(info, RN, errorsLog) {
+  async function buildYouTubeFile(info, RN, errorsLog, job) {
     const total = info.video.size + info.audio.size;
     let done = 0;
     const onBytes = (n) => {
@@ -982,25 +1106,40 @@
     };
     setProgress("Downloading 0%");
     const [video, audio] = await Promise.all([
-      downloadRanged(info.video.url, info.video.size, info.ua, onBytes),
-      downloadRanged(info.audio.url, info.audio.size, info.ua, onBytes),
+      downloadRanged(info.video.url, info.video.size, info.ua, onBytes, job),
+      downloadRanged(info.audio.url, info.audio.size, info.ua, onBytes, job),
     ]);
     setProgress("Merging...");
     await nextTick();
+    job.check();
     const merged = muxFragmentedMp4(video, audio);
     if (merged.length > info.maxBytes) {
       throw new Error(`Merged file too large (${(merged.length / MB).toFixed(1)}MB)`);
     }
     setProgress("Preparing file...");
     await nextTick();
+    job.check();
     const b64 = base64FromBytes(merged);
     const diag = [];
+    let slot = 0;
+    while (slot < TEMP_SLOTS && busySlots.has(slot)) slot++;
+    if (slot === TEMP_SLOTS) throw new Error("Too many uploads at once");
+    busySlots.add(slot);
     let file;
     try {
-      file = await writeTempFile(RN, `video-shrink-${Date.now()}.mp4`, b64, diag);
+      file = await writeTempFile(RN, tempName(slot), b64, diag);
     } catch (e) {
+      busySlots.delete(slot);
       errorsLog?.push(`YouTube write: ${e?.message || e}`);
       throw e;
+    }
+    const remove = async () => {
+      await file.remove();
+      busySlots.delete(slot);
+    };
+    if (job.cancelled) {
+      await remove();
+      job.check();
     }
     return {
       streamUrl: file.uri,
@@ -1009,7 +1148,7 @@
       sizeBytes: merged.length,
       quality: info.quality,
       isImage: false,
-      remove: file.remove,
+      remove,
     };
   }
 
@@ -1049,7 +1188,7 @@
     return out;
   }
 
-  function uploadToDiscord(channelId, fileData, extraText, TokenStore, labelMB, replyPayload) {
+  function uploadToDiscord(channelId, files, extraText, TokenStore, labelMB, replyPayload, job) {
     return new Promise((resolve, reject) => {
       const token = TokenStore?.getToken?.();
       if (!token) {
@@ -1057,16 +1196,23 @@
         return;
       }
 
+      if (job.cancelled) {
+        reject(new Error(CANCELLED));
+        return;
+      }
+
       const form = new FormData();
-      form.append("files[0]", {
-        uri: fileData.streamUrl,
-        type: fileData.mimeType || "video/mp4",
-        name: fileData.filename,
+      files.forEach((f, i) => {
+        form.append(`files[${i}]`, {
+          uri: f.streamUrl,
+          type: f.mimeType || "video/mp4",
+          name: f.filename,
+        });
       });
 
       const payload = {
         content: extraText || "",
-        attachments: [{ id: "0", filename: fileData.filename }],
+        attachments: files.map((f, i) => ({ id: String(i), filename: f.filename })),
         ...(replyPayload || {}),
       };
       form.append("payload_json", JSON.stringify(payload));
@@ -1074,6 +1220,9 @@
       const xhr = new XMLHttpRequest();
       xhr.open("POST", `https://discord.com/api/v9/channels/${channelId}/messages`);
       xhr.setRequestHeader("Authorization", token);
+      job.xhrs.add(xhr);
+      xhr.onloadend = () => job.xhrs.delete(xhr);
+      xhr.onabort = () => reject(new Error(CANCELLED));
 
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -1107,7 +1256,7 @@
     start({ cleanup, plugin: self }) {
       const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
-      const { View, Text, Animated, Easing, StyleSheet, NativeModules } = RN;
+      const { View, Text, Pressable, Animated, Easing, StyleSheet, NativeModules } = RN;
       const finders = valenced.modules.finders;
       const patcher = valenced.patcher;
       const Design = valenced.discord.design.Design;
@@ -1199,9 +1348,15 @@
           fontWeight: "600",
           marginLeft: 8,
         },
+        cancel: {
+          color: "#FA777C",
+          fontSize: 13,
+          fontWeight: "700",
+          marginLeft: 12,
+        },
       });
 
-      function SendingBadge() {
+      function SendingBadge({ job }) {
         const spin = React.useRef(new Animated.Value(0)).current;
         const [label, setLabel] = React.useState(progressText);
 
@@ -1241,6 +1396,11 @@
               style: styles.label,
               children: label,
             }),
+            jsx(Pressable, {
+              onPress: () => job.cancel(),
+              hitSlop: 12,
+              children: jsx(Text, { style: styles.cancel, children: "Cancel" }),
+            }),
           ],
         });
       }
@@ -1248,12 +1408,12 @@
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
 
-      function showSendingToast() {
+      function showSendingToast(job) {
         try {
           ToastActionCreators?.open?.("video-shrink-sending", {
-            text: jsx(SendingBadge, {}),
+            text: jsx(SendingBadge, { job }),
             variant: "default",
-            duration: 30000,
+            duration: 120000,
           });
         } catch (_) {}
       }
@@ -1302,16 +1462,18 @@
       async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs = []) {
         const jobKey = `${channelId}:${videoUrl}`;
         if (activeJobs.has(jobKey)) return;
-        activeJobs.add(jobKey);
+        const job = createJob();
+        activeJobs.set(jobKey, job);
 
         const profile = getNitroUploadProfile(UserStore);
         const errorsLog = [];
         let tempFile = null;
         setProgress("Preparing...");
-        showSendingToast();
+        showSendingToast(job);
 
         try {
-          let result = await resolveBestMedia(videoUrl, profile, errorsLog);
+          let result = await Promise.race([resolveBestMedia(videoUrl, profile, errorsLog), job.whenCancelled]);
+          job.check();
           if (!result) {
             // Trop gros pour la limite d'upload : ce n'est pas une erreur, on propose d'envoyer le lien.
             if (errorsLog.some((e) => /size limit/i.test(e))) {
@@ -1332,23 +1494,34 @@
           }
 
           if (result.youtube) {
-            tempFile = await buildYouTubeFile(result, RN, errorsLog);
+            await tempCleanup;
+            tempFile = await buildYouTubeFile(result, RN, errorsLog, job);
             result = tempFile;
           }
+          const files = Array.isArray(result) ? result : [result];
 
           await uploadToDiscord(
             channelId,
-            result,
+            files,
             remainingText || "",
             TokenStore,
             profile.labelMB,
-            buildReplyPayload(channelId, originalMessage, extraArgs)
+            buildReplyPayload(channelId, originalMessage, extraArgs),
+            job
           );
 
           hideSendingToast();
-          showDoneToast("Sent", "success");
+          const notes = [];
+          if (result.skipped) notes.push(`${result.skipped} too large`);
+          if (result.truncated) notes.push(`first ${MAX_FILES} only`);
+          showDoneToast(notes.length ? `Sent (${notes.join(", ")})` : "Sent", "success");
         } catch (err) {
           const msg = err?.message || String(err);
+          if (job.cancelled) {
+            hideSendingToast();
+            showDoneToast("Cancelled", "default");
+            return;
+          }
           if (/HTTP 413/i.test(msg)) {
             hideSendingToast();
             promptTooLarge(channelId, originalMessage, extraArgs, profile);
@@ -1368,6 +1541,49 @@
             await tempFile?.remove?.();
           } catch (_) {}
         }
+      }
+
+      // Le meme lien est renvoye pendant que son upload tourne encore.
+      function promptRunning(channelId, originalMessage, job, extraArgs) {
+        const { AlertModal, AlertActionButton, Text: DText } = Design;
+        const actions = valenced.discord?.actions?.AlertActionCreators;
+        const key = "video-shrink-running";
+        if (!AlertModal || !AlertActionButton || !actions?.openAlert) {
+          sendNormally(channelId, originalMessage, extraArgs);
+          return;
+        }
+        const button = (text, variant, run) =>
+          jsx(
+            AlertActionButton,
+            {
+              text,
+              variant,
+              onPress: () => {
+                try {
+                  (actions.dismissAlert || actions.closeAlert)?.call(actions, key);
+                } catch (_) {}
+                run?.();
+              },
+            },
+            text
+          );
+        actions.openAlert(
+          key,
+          jsx(AlertModal, {
+            title: "Already uploading",
+            extraContent: jsx(DText, {
+              variant: "text-sm/normal",
+              children: "This link is still being uploaded in this channel.",
+            }),
+            actions: jsx(Fragment, {
+              children: [
+                button("Cancel Upload", "primary", () => job.cancel()),
+                button("Send Link", "secondary", () => sendNormally(channelId, originalMessage, extraArgs)),
+                button("Keep Uploading", "secondary"),
+              ],
+            }),
+          })
+        );
       }
 
       function promptTooLarge(channelId, originalMessage, extraArgs, profile) {
@@ -1482,6 +1698,11 @@
         );
       }
 
+      const tempCleanup = cleanupTempFiles(RN).catch(() => {});
+      cleanup(() => {
+        for (const job of activeJobs.values()) job.cancel();
+      });
+
       const unsubMessages = finders.getModules(
         finders.filters.withProps("sendMessage", "editMessage"),
         (mod) => {
@@ -1497,7 +1718,9 @@
               if (match) {
                 const videoUrl = match[0];
                 const remainingText = content.replace(videoUrl, "").trim();
-                promptUploadChoice(channelId, message, videoUrl, remainingText, args.slice(2));
+                const running = activeJobs.get(`${channelId}:${videoUrl}`);
+                if (running) promptRunning(channelId, message, running, args.slice(2));
+                else promptUploadChoice(channelId, message, videoUrl, remainingText, args.slice(2));
                 return Promise.resolve();
               }
             }
