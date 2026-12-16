@@ -4,6 +4,30 @@
   "description": "Custom plugins for Valenced.",
   "icon": "SlashIcon",
   "plugins": {
+    "zeno.reply-ping-highlight": {
+      "name": "Always Ping Replies",
+      "description": "Treats every reply to your messages as a ping reply (adds the subtle yellow mention highlight and triggers mention notifications even when the sender toggled ping off).",
+      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.0.0.zip",
+          "sha256": "f1826384cc58cc3ed02c5ce4c4260197bcf5befac08558ab78250b1ae25a136f",
+          "size": 1583,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "AtIcon"
+    },
     "zeno.video-shrink": {
       "name": "Video Shrink",
       "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers to send the link instead when it's too big or fails.",
