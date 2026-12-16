@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.reply-ping-highlight",
   "name": "Always Ping Replies",
-  "description": "Treats every reply to your messages as a ping reply (adds the subtle yellow mention highlight and triggers mention notifications even when the sender toggled ping off).",
+  "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, and a short vibration, even when the sender toggled ping off.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "AtIcon",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

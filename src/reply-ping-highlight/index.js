@@ -3,76 +3,66 @@
 
   exports.default = plugin({
     start({ cleanup }) {
-      const patcher = valenced.patcher;
-      const Stores = valenced.discord?.flux?.Stores;
-      const UserStore = Stores?.UserStore;
-      const MessageStore = Stores?.MessageStore;
-      const dispatcher = UserStore?._dispatcher;
+      const { Stores, onFluxEventDispatched } = valenced.discord.flux;
+      let lastVibration = 0;
 
-      if (!UserStore || !dispatcher || typeof dispatcher.dispatch !== "function") {
-        return;
-      }
+      // Adds me to msg.mentions before Discord's stores see the message.
+      // Returns true only for a reply that was not already pinging me.
+      const promote = (msg) => {
+        // 19 = REPLY (pins and forwards also carry message_reference)
+        if (msg?.type !== 19 || !msg.author) return false;
 
-      const promoteReplyToMention = (msg, currentUser) => {
-        if (!msg || typeof msg !== "object") return;
-        // Ignorer nos propres messages
-        if (msg.author?.id === currentUser.id) return;
+        const me = Stores.UserStore?.getCurrentUser?.();
+        if (!me?.id || msg.author.id === me.id) return false;
+        if (Stores.RelationshipStore?.isBlocked?.(msg.author.id)) return false;
 
-        // Verifier si le message est une reponse (type 19 = REPLY, ou presence de message_reference)
-        const ref = msg.message_reference || msg.messageReference;
-        const isReply = msg.type === 19 || Boolean(ref?.message_id || ref?.messageId);
-        if (!isReply) return;
+        const ref = msg.message_reference;
+        const targetId =
+          msg.referenced_message?.author?.id ??
+          Stores.MessageStore?.getMessage?.(ref?.channel_id ?? msg.channel_id, ref?.message_id)?.author?.id;
+        if (targetId !== me.id) return false;
 
-        // Trouver l'auteur du message cible (via referenced_message ou cache MessageStore)
-        let targetAuthorId =
-          msg.referenced_message?.author?.id ||
-          msg.referencedMessage?.author?.id;
+        const mentions = Array.isArray(msg.mentions) ? msg.mentions : [];
+        if (mentions.some((u) => u?.id === me.id)) return false;
 
-        if (!targetAuthorId && MessageStore && ref) {
-          const channelId = ref.channel_id || ref.channelId || msg.channel_id || msg.channelId;
-          const refMsgId = ref.message_id || ref.messageId;
-          if (channelId && refMsgId && typeof MessageStore.getMessage === "function") {
-            const cached = MessageStore.getMessage(channelId, refMsgId);
-            targetAuthorId = cached?.author?.id;
-          }
-        }
-
-        if (targetAuthorId !== currentUser.id) return;
-
-        // Ajouter l'utilisateur courant aux mentions et activer le flag mentioned (fond jaune + notif)
-        if (!Array.isArray(msg.mentions)) {
-          msg.mentions = [];
-        }
-        const alreadyMentioned = msg.mentions.some((u) => u?.id === currentUser.id);
-        if (!alreadyMentioned) {
-          msg.mentions.push({
-            id: currentUser.id,
-            username: currentUser.username,
-            global_name: currentUser.globalName ?? currentUser.global_name ?? null,
-            avatar: currentUser.avatar ?? null,
-            discriminator: currentUser.discriminator ?? "0",
-            bot: Boolean(currentUser.bot),
-          });
-        }
+        msg.mentions = [
+          ...mentions,
+          {
+            id: me.id,
+            username: me.username,
+            global_name: me.globalName ?? null,
+            avatar: me.avatar ?? null,
+            discriminator: me.discriminator ?? "0",
+          },
+        ];
         msg.mentioned = true;
+        return true;
+      };
+
+      const vibrate = (channelId) => {
+        if (channelId === Stores.SelectedChannelStore?.getChannelId?.()) return;
+        const now = Date.now();
+        // One buzz for a burst (e.g. replay after a reconnect)
+        if (now - lastVibration < 1500) return;
+        lastVibration = now;
+        valenced.react.ReactNative?.Vibration?.vibrate(80);
       };
 
       cleanup(
-        patcher.before(dispatcher, "dispatch", (args) => {
-          const action = args?.[0];
-          if (!action || typeof action !== "object") return;
-
-          const currentUser = UserStore.getCurrentUser?.();
-          if (!currentUser?.id) return;
-
-          if (action.type === "MESSAGE_CREATE" || action.type === "MESSAGE_UPDATE") {
-            promoteReplyToMention(action.message, currentUser);
-          } else if (action.type === "LOAD_MESSAGES_SUCCESS" && Array.isArray(action.messages)) {
-            for (const msg of action.messages) {
-              promoteReplyToMention(msg, currentUser);
-            }
+        onFluxEventDispatched("MESSAGE_CREATE", (payload) => {
+          if (promote(payload.message) && !payload.optimistic) {
+            vibrate(payload.channelId ?? payload.message.channel_id);
           }
-        })
+          return payload;
+        }),
+        onFluxEventDispatched("MESSAGE_UPDATE", (payload) => {
+          promote(payload.message);
+          return payload;
+        }),
+        onFluxEventDispatched("LOAD_MESSAGES_SUCCESS", (payload) => {
+          payload.messages?.forEach(promote);
+          return payload;
+        }),
       );
     },
   });
