@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.reply-ping-highlight": {
       "name": "Always Ping Replies",
-      "description": "Treats every reply to your messages as a ping reply (adds the subtle yellow mention highlight and triggers mention notifications even when the sender toggled ping off).",
+      "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, and a short vibration, even when the sender toggled ping off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.1.0"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.0.0.zip",
-          "sha256": "f1826384cc58cc3ed02c5ce4c4260197bcf5befac08558ab78250b1ae25a136f",
-          "size": 1583,
+        "1.1.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.1.0.zip",
+          "sha256": "ff22c324f0ac541efec47d6c242af9f8a2b5c492899cc86d1179b721a9d77bdb",
+          "size": 1486,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
