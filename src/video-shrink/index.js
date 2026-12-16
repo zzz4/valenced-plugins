@@ -1071,18 +1071,22 @@
     let built = 0;
     let lastUiUpdate = 0;
 
-    const updateLiveProgress = (inFlightBytes = 0, phase = "Uploading") => {
+    const updateLiveProgress = (inFlightBytes = 0) => {
       const now = Date.now();
-      if (now - lastUiUpdate < 120 && sent + inFlightBytes < total) return;
+      const uploaded = sent + inFlightBytes;
+      if (now - lastUiUpdate < 120 && uploaded < total) return;
       lastUiUpdate = now;
-      const pct = Math.min(100, Math.floor(((sent + inFlightBytes) * 100) / total));
-      const dlPct = Math.min(100, Math.floor((downloaded * 100) / total));
-      if (phase === "Downloading") {
+      // Progression globale monotone : 0..total = Downloading 0..100%, total..2*total = Uploading 0..100%
+      const combined = Math.min(total * 2, downloaded + uploaded);
+      if (combined < total) {
+        const dlPct = Math.min(99, Math.floor((combined * 100) / total));
         setProgress(`Downloading ${dlPct}%`);
       } else {
-        setProgress(`Uploading ${pct}%`);
+        const upPct = Math.min(100, Math.floor(((combined - total) * 100) / total));
+        setProgress(`Uploading ${upPct}%`);
       }
     };
+
 
     const buf = new Uint8Array(CHUNK);
 
