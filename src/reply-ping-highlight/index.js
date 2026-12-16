@@ -144,15 +144,32 @@
         react.ReactNative?.Vibration?.vibrate(80);
       };
 
+      // Wrap the `items` getter safely via Object.defineProperty + patch `getState`
       const NCStore = Stores.NotificationCenterItemsStore;
       if (NCStore) {
-        cleanup(
-          patcher.after(NCStore, "items", (_, res) => mergeInboxItems(res)),
-          patcher.after(NCStore, "getState", (_, res) => {
-            if (!res || typeof res !== "object") return res;
-            return { ...res, items: mergeInboxItems(res.items) };
-          })
-        );
+        const proto = Object.getPrototypeOf(NCStore);
+        const origDesc = proto ? Object.getOwnPropertyDescriptor(proto, "items") : null;
+        if (origDesc?.get) {
+          Object.defineProperty(NCStore, "items", {
+            configurable: true,
+            enumerable: origDesc.enumerable ?? false,
+            get() {
+              return mergeInboxItems(origDesc.get.call(this));
+            },
+          });
+          cleanup(() => {
+            delete NCStore.items;
+          });
+        }
+
+        if (typeof NCStore.getState === "function") {
+          cleanup(
+            patcher.after(NCStore, "getState", (_, res) => {
+              if (!res || typeof res !== "object") return res;
+              return { ...res, items: mergeInboxItems(res.items) };
+            })
+          );
+        }
       }
 
       const onChannelSelect = () => {
