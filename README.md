@@ -26,7 +26,7 @@ Turns media links into real uploads. When you send a link, a prompt lets you cho
 
 ### Always Ping Replies (`zeno.reply-ping-highlight`)
 
-Treats every reply to your messages as a ping, even when the sender turned the reply mention off. It adds the mention highlight and the mention badge in the app. Push notifications are decided by Discord's servers and are not affected.
+Treats every reply to your messages as a ping, even when the sender turned the reply mention off: mention highlight, red badge on the channel and server, a lightweight persistent inbox entry with jump-to-message, and a short vibration. Push notifications are decided by Discord's servers and are not affected.
 
 ## Repository layout
 
