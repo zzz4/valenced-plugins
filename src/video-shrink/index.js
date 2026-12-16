@@ -3,6 +3,8 @@
 
   const { jsx, jsxs, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
+  const CHUNK = 32 * 256 * 1024; // 8 Mo (multiple de 256 Ko requis par GCS/Discord)
+  const AHEAD = 4;               // segments telecharges en avance
 
   const VIDEO_URL_REGEX =
     /https?:\/\/(?:www\.|m\.)?(?:tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|instagram\.com\/(?:reel|p|tv)\/|instagr\.am\/(?:reel|p|tv)\/|(?:twitter|x)\.com\/[^/]+\/status\/|reddit\.com\/(?:r\/[^/]+\/(?:comments|s)\/|user\/[^/]+\/comments\/)|redd\.it\/|v\.redd\.it\/|youtube\.com\/(?:shorts\/|watch\?|live\/)|youtu\.be\/)[^\s<>]+/i;
@@ -17,9 +19,6 @@
   const activeJobs = new Map(); // channelId:url -> job
   const MAX_FILES = 10;
   const CANCELLED = "video-shrink-cancelled";
-  const TEMP_SLOTS = 10;
-  const tempName = (i) => `video-shrink-temp-${i}.mp4`;
-  const busySlots = new Set();
 
   function createJob() {
     let abort;
@@ -42,7 +41,6 @@
     return job;
   }
 
-  // Texte de progression affiche dans le toast d'envoi (Preparing / Downloading N% / Merging / Sending N%).
   let progressText = "Preparing...";
   const progressSubs = new Set();
   function setProgress(text) {
@@ -54,38 +52,44 @@
       } catch (_) {}
     }
   }
-  const nextTick = () => new Promise((resolve) => setTimeout(resolve, 30));
 
-  function getNitroUploadProfile(UserStore) {
+  function formatMB(bytes) {
+    return `${(Number(bytes || 0) / MB).toFixed(1)} MB`;
+  }
+
+  // Limite d'upload : prend le maximum entre Nitro utilisateur et niveau de boost du serveur.
+  function getUploadProfile(UserStore, channelId) {
+    let tierName = "Free";
+    let userMax = 19.8 * MB;
     try {
       const user = UserStore?.getCurrentUser?.();
       const premiumType = Number(user?.premiumType || 0);
-
       if (premiumType === 2) {
-        return {
-          tierName: "Nitro",
-          labelMB: "1GB",
-          maxBytes: 1000 * MB,
-          qualities: ["1080", "720", "480", "360"],
-        };
-      }
-
-      if (premiumType === 1 || premiumType === 3) {
-        return {
-          tierName: premiumType === 3 ? "Nitro Basic" : "Nitro Classic",
-          labelMB: "50MB",
-          maxBytes: 49.5 * MB,
-          qualities: ["1080", "720", "480", "360"],
-        };
+        tierName = "Nitro";
+        userMax = 1000 * MB;
+      } else if (premiumType === 1 || premiumType === 3) {
+        tierName = premiumType === 3 ? "Nitro Basic" : "Nitro Classic";
+        userMax = 49.5 * MB;
       }
     } catch (_) {}
 
-    return {
-      tierName: "Free",
-      labelMB: "20MB",
-      maxBytes: 19.8 * MB,
-      qualities: ["720", "480", "360"],
-    };
+    let boostMax = 0;
+    let boostLevel = 0;
+    try {
+      const stores = valenced.discord?.flux?.Stores;
+      const guildId = stores?.ChannelStore?.getChannel?.(channelId)?.guild_id;
+      boostLevel = Number((guildId && stores?.GuildStore?.getGuild?.(guildId)?.premiumTier) || 0);
+      if (boostLevel === 3) boostMax = 99.5 * MB;
+      else if (boostLevel === 2) boostMax = 49.5 * MB;
+    } catch (_) {}
+
+    const maxBytes = Math.max(userMax, boostMax);
+    const labelMB = maxBytes >= 900 * MB ? "1GB" : `${Math.round(maxBytes / MB)}MB`;
+    if (boostMax > userMax) {
+      tierName = `Boost Lv.${boostLevel}`;
+    }
+
+    return { tierName, labelMB, maxBytes };
   }
 
   function normalizeUrl(rawUrl, baseHost = "https://www.tikwm.com") {
@@ -133,7 +137,7 @@
     return tags;
   }
 
-  async function checkMediaStream(streamUrl, qualityLabel, baseName, maxBytes, isImageHint = false) {
+  async function probeStreamSize(streamUrl, qualityLabel, baseName, isImageHint = false) {
     if (typeof streamUrl !== "string" || !/^https?:\/\//i.test(streamUrl)) {
       return null;
     }
@@ -142,7 +146,6 @@
       const head = await fetch(streamUrl, { method: "HEAD" });
       if (head.ok) {
         const len = Number(head.headers.get("content-length") || 0);
-        if (len > 0 && len > maxBytes) return { tooLarge: true };
         const info = inferMimeAndExt(head.url || streamUrl, head.headers.get("content-type"), isImageHint);
         return {
           streamUrl: head.url || streamUrl,
@@ -166,7 +169,6 @@
         const len = totalMatch
           ? Number(totalMatch[1])
           : Number(probe.headers.get("content-length") || 0);
-        if (len > 0 && len > maxBytes) return { tooLarge: true };
         const info = inferMimeAndExt(probe.url || streamUrl, probe.headers.get("content-type"), isImageHint);
         return {
           streamUrl: probe.url || streamUrl,
@@ -190,7 +192,25 @@
     };
   }
 
-  // Verifie jusqu'a MAX_FILES medias. Renvoie un tableau (avec .skipped / .truncated) ou null.
+  async function checkMediaStream(streamUrl, qualityLabel, baseName, maxBytes, isImageHint = false) {
+    const probed = await probeStreamSize(streamUrl, qualityLabel, baseName, isImageHint);
+    if (!probed) return null;
+    if (probed.sizeBytes > 0 && probed.sizeBytes > maxBytes) {
+      return { tooLarge: true, sizeBytes: probed.sizeBytes, quality: qualityLabel };
+    }
+    return probed;
+  }
+
+  // Construit une reponse "trop grand mais variantes plus basses dispo" pour la popup de choix.
+  function makeTooLargeWithOptions(bestLabel, bestSizeBytes, alternatives) {
+    return {
+      tooLarge: true,
+      bestLabel,
+      bestSizeBytes,
+      alternatives: alternatives || [],
+    };
+  }
+
   async function collectMedia(entries, baseName, maxBytes, errorsLog, label) {
     const out = [];
     let skipped = 0;
@@ -209,7 +229,7 @@
     return out;
   }
 
-  // --- 1. TIKTOK (video + diaporama photo complet) ---
+  // --- 1. TIKTOK (avec detection de variante SD si HD depasse la limite) ---
   async function resolveTikTok(videoUrl, maxBytes, errorsLog) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
@@ -229,28 +249,41 @@
             const entries = d.images
               .map((img) => ({ url: normalizeUrl(img), quality: "IMG", isImage: true }))
               .filter((e) => e.url);
-            // Diaporama : on n'envoie jamais la piste "play" (audio seul) a la place des photos.
             return await collectMedia(entries, `tiktok_${d.id || Date.now()}`, maxBytes, errorsLog, "TikTok");
           }
 
-          const candidates = [
+          const rawCandidates = [
             { url: normalizeUrl(d.hdplay), size: Number(d.hdsize || 0), q: "HD" },
             { url: normalizeUrl(d.play), size: Number(d.size || 0), q: "SD" },
           ].filter((c) => Boolean(c.url));
 
-          for (const c of candidates) {
-            if (c.size > 0 && c.size > maxBytes) continue;
-            const checked = await checkMediaStream(
-              c.url,
-              c.q,
-              `tiktok_${d.id || Date.now()}`,
-              maxBytes,
-              false
-            );
-            if (checked && !checked.tooLarge) {
-              if (!checked.sizeBytes && c.size > 0) checked.sizeBytes = c.size;
-              return checked;
+          const probedList = [];
+          for (const c of rawCandidates) {
+            const probed = await probeStreamSize(c.url, c.q, `tiktok_${d.id || Date.now()}`, false);
+            if (!probed) continue;
+            if (!probed.sizeBytes && c.size > 0) probed.sizeBytes = c.size;
+            probedList.push(probed);
+          }
+
+          if (probedList.length) {
+            const top = probedList[0];
+            const fitting = probedList.filter((p) => !p.sizeBytes || p.sizeBytes <= maxBytes);
+            // Si la meilleure qualite (HD) depasse la limite mais que SD passe, on propose le choix
+            if (top.sizeBytes > maxBytes) {
+              if (fitting.length > 0) {
+                return makeTooLargeWithOptions(
+                  top.quality,
+                  top.sizeBytes,
+                  fitting.map((f) => ({
+                    label: `${f.quality} (~${formatMB(f.sizeBytes)})`,
+                    media: f,
+                  }))
+                );
+              }
+              errorsLog?.push("TikTok: video exceeds size limit");
+              return null;
             }
+            return top;
           }
         }
       }
@@ -288,10 +321,9 @@
     return null;
   }
 
-  // --- 2. INSTAGRAM (eeinstagram, puis page embed officielle en repli) ---
+  // --- 2. INSTAGRAM ---
   const IG_ID_REGEX = /(?:instagram\.com|instagr\.am)\/(reel|p|tv)\/([A-Za-z0-9_-]+)/i;
 
-  // Sonde stricte : ne renvoie un resultat que si le serveur repond vraiment avec une image ou une video.
   async function probeMedia(url) {
     try {
       const res = await fetch(url, { method: "GET", headers: { Range: "bytes=0-1", "User-Agent": BOT_UA } });
@@ -363,14 +395,6 @@
     }
   }
 
-  async function resolveInstagram(videoUrl, maxBytes, errorsLog) {
-    return (
-      (await resolveInstagramCarousel(videoUrl, maxBytes, errorsLog)) ||
-      (await resolveInstagramOg(videoUrl, maxBytes, errorsLog)) ||
-      (await resolveInstagramEmbed(videoUrl, maxBytes, errorsLog))
-    );
-  }
-
   async function resolveInstagramOg(videoUrl, maxBytes, errorsLog) {
     try {
       const cleanUrl = videoUrl.split("?")[0].replace(/\/?$/, "/");
@@ -430,7 +454,15 @@
     return null;
   }
 
-  // --- 3. TWITTER / X (fxtwitter + fallback vxtwitter video & photo) ---
+  async function resolveInstagram(videoUrl, maxBytes, errorsLog) {
+    return (
+      (await resolveInstagramCarousel(videoUrl, maxBytes, errorsLog)) ||
+      (await resolveInstagramOg(videoUrl, maxBytes, errorsLog)) ||
+      (await resolveInstagramEmbed(videoUrl, maxBytes, errorsLog))
+    );
+  }
+
+  // --- 3. TWITTER / X (avec proposition de variante plus basse si la HD depasse) ---
   async function resolveTwitter(videoUrl, maxBytes, errorsLog) {
     const m = videoUrl.match(TWITTER_REGEX);
     if (!m) return null;
@@ -445,9 +477,45 @@
         const data = await res.json();
         const media = data?.tweet?.media || {};
 
+        // Si une seule video possede plusieurs formats/bitrates, on peut proposer les qualites inferieures
+        const videos = Array.isArray(media.videos) ? media.videos : [];
+        const photos = Array.isArray(media.photos) ? media.photos : [];
+        if (videos.length === 1 && photos.length === 0 && Array.isArray(videos[0]?.formats) && videos[0].formats.length > 1) {
+          const mp4Formats = videos[0].formats
+            .filter((f) => f?.url && /mp4/i.test(f.container || f.mimeType || "mp4"))
+            .sort((a, b) => Number(b.bitrate || 0) - Number(a.bitrate || 0));
+
+          const probedVariants = [];
+          for (const fmt of mp4Formats) {
+            const label = fmt.height ? `${fmt.height}p` : fmt.bitrate ? `${Math.round(fmt.bitrate / 1000)}kbps` : "TW";
+            const p = await probeStreamSize(fmt.url, label, `twitter_${statusId}`, false);
+            if (p) probedVariants.push(p);
+          }
+
+          if (probedVariants.length) {
+            const top = probedVariants[0];
+            const fitting = probedVariants.filter((p) => !p.sizeBytes || p.sizeBytes <= maxBytes);
+            if (top.sizeBytes > maxBytes) {
+              if (fitting.length > 0) {
+                return makeTooLargeWithOptions(
+                  top.quality,
+                  top.sizeBytes,
+                  fitting.map((f) => ({
+                    label: `${f.quality} (~${formatMB(f.sizeBytes)})`,
+                    media: f,
+                  }))
+                );
+              }
+              errorsLog?.push("Twitter: video exceeds size limit");
+              return null;
+            }
+            return top;
+          }
+        }
+
         const all = Array.isArray(media.all)
           ? media.all
-          : [...(media.videos || []), ...(media.photos || []).map((p) => ({ ...p, type: "photo" }))];
+          : [...videos, ...photos.map((p) => ({ ...p, type: "photo" }))];
         const entries = all
           .filter((x) => x?.url)
           .map((x) => ({ url: x.url, quality: x.type === "photo" ? "IMG" : "TW", isImage: x.type === "photo" }));
@@ -480,7 +548,7 @@
     return null;
   }
 
-  // --- 4. REDDIT (vxreddit + fallback redditez OpenGraph video & photo) ---
+  // --- 4. REDDIT ---
   async function resolveReddit(videoUrl, maxBytes, errorsLog) {
     const hosts = ["www.vxreddit.com", "www.redditez.com"];
     const cleanUrl = videoUrl.split("?")[0];
@@ -543,6 +611,373 @@
     return null;
   }
 
+  // ===================== YOUTUBE : lecture sidx + streaming par blocs de 8 Mo =====================
+  const rd32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  const rd64 = (b, o) => rd32(b, o) * 4294967296 + rd32(b, o + 4);
+  const wr32 = (b, o, v) => {
+    b[o] = (v >>> 24) & 255;
+    b[o + 1] = (v >>> 16) & 255;
+    b[o + 2] = (v >>> 8) & 255;
+    b[o + 3] = v & 255;
+  };
+  const u32 = (n) => {
+    const a = new Uint8Array(4);
+    wr32(a, 0, n);
+    return a;
+  };
+  const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+
+  function parseBoxes(b, start, end) {
+    const out = [];
+    let p = start;
+    while (p + 8 <= end) {
+      let size = rd32(b, p);
+      let hdr = 8;
+      if (size === 1) {
+        if (p + 16 > end) throw new Error("MP4 box truncated");
+        size = rd64(b, p + 8);
+        hdr = 16;
+      } else if (size === 0) {
+        size = end - p;
+      }
+      if (size < hdr || p + size > end) throw new Error("MP4 box truncated");
+      out.push({
+        type: String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]),
+        start: p,
+        hdr,
+        end: p + size,
+      });
+      p += size;
+    }
+    return out;
+  }
+
+  function findKids(b, box, type) {
+    return parseBoxes(b, box.start + box.hdr, box.end).filter((x) => x.type === type);
+  }
+
+  function findKid(b, box, type) {
+    const k = findKids(b, box, type)[0];
+    if (!k) throw new Error(`MP4: ${type} missing`);
+    return k;
+  }
+
+  function makeBox(type, parts) {
+    const out = new Uint8Array(8 + parts.reduce((n, p) => n + p.length, 0));
+    wr32(out, 0, out.length);
+    out.set(ascii(type), 4);
+    let o = 8;
+    for (const p of parts) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  }
+
+  function tkhdIdOffset(b, trak) {
+    const t = findKid(b, trak, "tkhd");
+    const p = t.start + t.hdr;
+    return b[p] === 1 ? p + 20 : p + 12;
+  }
+
+  // En-tete d'un flux YouTube : moov (piste) + sidx (position, taille et heure de chaque segment).
+  function readStreamHead(b) {
+    const top = parseBoxes(b, 0, b.length);
+    const moov = top.find((x) => x.type === "moov");
+    const sidx = top.find((x) => x.type === "sidx");
+    if (!moov || !sidx) throw new Error(`MP4: moov/sidx missing (${top.map((x) => x.type).join(",")})`);
+    const mvhd = findKid(b, moov, "mvhd");
+    const trak = findKid(b, moov, "trak");
+    const mvex = findKid(b, moov, "mvex");
+    const trackId = rd32(b, tkhdIdOffset(b, trak));
+    const trex = findKids(b, mvex, "trex").find((t) => rd32(b, t.start + t.hdr + 4) === trackId);
+    if (!trex) throw new Error("MP4: trex missing");
+
+    let p = sidx.start + sidx.hdr;
+    const version = b[p];
+    const scale = rd32(b, p + 8);
+    p += 12;
+    let time = version ? rd64(b, p) : rd32(b, p);
+    let offset = sidx.end + (version ? rd64(b, p + 8) : rd32(b, p + 4));
+    p += version ? 16 : 8;
+    const count = (b[p + 2] << 8) | b[p + 3];
+    p += 4;
+    const segs = [];
+    for (let i = 0; i < count; i++, p += 12) {
+      const size = rd32(b, p);
+      if (size > 0x7fffffff) throw new Error("MP4: hierarchical sidx unsupported");
+      segs.push({ offset, size, time: time / scale });
+      offset += size;
+      time += rd32(b, p + 4);
+    }
+    return { b, mvhd, trak, trex, trackId, segs };
+  }
+
+  // Ajuste les moof d'un segment : numero de piste, et base_data_offset s'il est explicite.
+  function patchSegment(seg, trackId, delta) {
+    for (const moof of parseBoxes(seg, 0, seg.length).filter((x) => x.type === "moof")) {
+      for (const traf of findKids(seg, moof, "traf")) {
+        const th = findKid(seg, traf, "tfhd");
+        const q = th.start + th.hdr;
+        if (trackId) wr32(seg, q + 4, trackId);
+        if (rd32(seg, q) & 1) {
+          const v = rd64(seg, q + 8) + delta;
+          wr32(seg, q + 8, Math.floor(v / 4294967296));
+          wr32(seg, q + 12, v >>> 0);
+        }
+      }
+    }
+  }
+
+  function xhrRequest(method, url, { headers = {}, body, binary } = {}, job) {
+    return new Promise((resolve, reject) => {
+      job?.check();
+      const x = new XMLHttpRequest();
+      job?.xhrs.add(x);
+      x.onloadend = () => job?.xhrs.delete(x);
+      x.onabort = () => reject(new Error(CANCELLED));
+      x.open(method, url);
+      if (binary) x.responseType = "arraybuffer";
+      for (const k of Object.keys(headers)) {
+        try {
+          x.setRequestHeader(k, headers[k]);
+        } catch (_) {}
+      }
+      x.onload = () => resolve(x);
+      x.onerror = () => reject(new Error("Network error"));
+      x.ontimeout = () => reject(new Error("Request timed out"));
+      x.send(body);
+    });
+  }
+
+  async function retryAsync(fn, job) {
+    for (let i = 1; ; i++) {
+      job?.check();
+      try {
+        return await fn();
+      } catch (e) {
+        if (job?.cancelled || e?.message === CANCELLED || i === 4) throw e;
+        await new Promise((r) => setTimeout(r, 1200 * i));
+      }
+    }
+  }
+
+  function fetchRange(url, from, to, ua, job) {
+    return retryAsync(async () => {
+      const x = await xhrRequest(
+        "GET",
+        url,
+        { headers: { Range: `bytes=${from}-${to}`, "User-Agent": ua }, binary: true },
+        job
+      );
+      const out = new Uint8Array(x.response);
+      if ((x.status !== 206 && x.status !== 200) || out.length !== to - from + 1) {
+        throw new Error(`Range HTTP ${x.status} (${out.length}/${to - from + 1} bytes)`);
+      }
+      return out;
+    }, job);
+  }
+
+  const YT_CLIENTS = [
+    {
+      name: "VISIONOS",
+      id: "101",
+      ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+      client: {
+        clientName: "VISIONOS",
+        clientVersion: "1.02",
+        deviceMake: "Apple",
+        deviceModel: "RealityDevice17,1",
+        osName: "visionOS",
+        osVersion: "26.5.23O471",
+        hl: "en",
+        gl: "US",
+      },
+    },
+    {
+      name: "ANDROID",
+      id: "3",
+      ua: "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
+      client: {
+        clientName: "ANDROID",
+        clientVersion: "20.10.38",
+        androidSdkVersion: 30,
+        osName: "Android",
+        osVersion: "11",
+        hl: "en",
+        gl: "US",
+      },
+    },
+    {
+      name: "IOS",
+      id: "5",
+      ua: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      client: {
+        clientName: "IOS",
+        clientVersion: "20.10.4",
+        deviceMake: "Apple",
+        deviceModel: "iPhone16,2",
+        osName: "iPhone",
+        osVersion: "18.3.2.22D82",
+        hl: "en",
+        gl: "US",
+      },
+    },
+  ];
+
+  async function resolveYouTube(videoUrl, maxBytes, errorsLog) {
+    const m = videoUrl.match(YOUTUBE_REGEX);
+    if (!m) return null;
+    const videoId = m[1];
+    let visitor = null;
+
+    for (const c of YT_CLIENTS) {
+      try {
+        const callPlayer = async () => {
+          const res = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
+            method: "POST",
+            headers: {
+              "User-Agent": c.ua,
+              "Content-Type": "application/json",
+              Origin: "https://www.youtube.com",
+              "X-YouTube-Client-Name": c.id,
+              "X-YouTube-Client-Version": c.client.clientVersion,
+              ...(visitor ? { "X-Goog-Visitor-Id": visitor } : {}),
+            },
+            body: JSON.stringify({
+              context: {
+                client: {
+                  ...c.client,
+                  userAgent: c.ua,
+                  ...(visitor ? { visitorData: visitor } : {}),
+                },
+              },
+              videoId,
+              contentCheckOk: true,
+              racyCheckOk: true,
+            }),
+          });
+          return { res, data: res.ok ? await res.json() : null };
+        };
+
+        let { res, data } = await callPlayer();
+        if (data?.playabilityStatus?.status !== "OK" && !visitor && data?.responseContext?.visitorData) {
+          visitor = data.responseContext.visitorData;
+          ({ res, data } = await callPlayer());
+        }
+
+        if (!res.ok) {
+          errorsLog?.push(`YouTube ${c.name}: HTTP ${res.status}`);
+          continue;
+        }
+        const status = data?.playabilityStatus?.status;
+        if (status !== "OK") {
+          errorsLog?.push(`YouTube ${c.name}: ${status} ${data?.playabilityStatus?.reason || ""}`.trim());
+          continue;
+        }
+
+        const all = (data?.streamingData?.adaptiveFormats || []).filter(
+          (f) => f?.url && f?.indexRange && Number(f.contentLength) > 0
+        );
+        const audios = all.filter(
+          (f) => /^audio\/mp4/i.test(f.mimeType || "") && !/descriptive/i.test(f.audioTrack?.displayName || "")
+        );
+        let pool = audios.filter((f) => /original/i.test(f.audioTrack?.displayName || ""));
+        if (!pool.length) pool = audios.filter((f) => f.audioTrack?.audioIsDefault);
+        if (!pool.length) pool = audios;
+
+        // Deduplique par hauteur (garde le meilleur bitrate par resolution)
+        const rawVideos = all
+          .filter((f) => /^video\/mp4/i.test(f.mimeType || "") && /avc1/i.test(f.mimeType || ""))
+          .filter((f) => Number(f.height || 0) <= 1080)
+          .sort((a, b) => Number(b.height || 0) - Number(a.height || 0) || Number(b.bitrate || 0) - Number(a.bitrate || 0));
+
+        const videos = [];
+        const seenHeights = new Set();
+        for (const v of rawVideos) {
+          const h = Number(v.height || 0);
+          if (h && seenHeights.has(h)) continue;
+          if (h) seenHeights.add(h);
+          videos.push(v);
+        }
+
+        if (!pool.length || !videos.length) {
+          errorsLog?.push(`YouTube ${c.name}: no H.264/AAC mp4 streams with indexRange`);
+          continue;
+        }
+
+        const bestAudio =
+          pool.find((f) => Number(f.itag) === 140) ||
+          pool.slice().sort((a, b) => Number(b.bitrate || 0) - Number(a.bitrate || 0))[0];
+        const lightAudio = pool.slice().sort((a, b) => Number(a.contentLength) - Number(b.contentLength))[0];
+
+        const makeStreamSpec = (vFmt, aFmt) => ({
+          youtubeStream: true,
+          ua: c.ua,
+          maxBytes,
+          video: {
+            url: vFmt.url,
+            size: Number(vFmt.contentLength),
+            itag: vFmt.itag,
+            indexEnd: Number(vFmt.indexRange.end),
+          },
+          audio: {
+            url: aFmt.url,
+            size: Number(aFmt.contentLength),
+            itag: aFmt.itag,
+            indexEnd: Number(aFmt.indexRange.end),
+          },
+          quality: vFmt.qualityLabel || `${vFmt.height}p`,
+          estimatedBytes: Number(vFmt.contentLength) + Number(aFmt.contentLength),
+          filename: `youtube_${videoId}.mp4`,
+          mimeType: "video/mp4",
+          isImage: false,
+        });
+
+        // Construire toutes les qualites qui tiennent sous la limite d'upload
+        const fittingSpecs = [];
+        for (const vFmt of videos) {
+          let chosenAudio = null;
+          for (const candidateAudio of [bestAudio, lightAudio]) {
+            if (!candidateAudio) continue;
+            if (Number(vFmt.contentLength) <= (maxBytes - Number(candidateAudio.contentLength)) * 0.99) {
+              chosenAudio = candidateAudio;
+              break;
+            }
+          }
+          if (chosenAudio) {
+            fittingSpecs.push(makeStreamSpec(vFmt, chosenAudio));
+          }
+        }
+
+        const topVideo = videos[0];
+        const topTotalBytes = Number(topVideo.contentLength) + Number(bestAudio.contentLength);
+
+        if (!fittingSpecs.length) {
+          errorsLog?.push("YouTube: video exceeds size limit");
+          return null;
+        }
+
+        // Si la qualite maximale de la video depasse la limite, on renvoie le choix des qualites inferieures compatibles
+        if (topTotalBytes > maxBytes * 0.99) {
+          return makeTooLargeWithOptions(
+            topVideo.qualityLabel || `${topVideo.height}p`,
+            topTotalBytes,
+            fittingSpecs.map((spec) => ({
+              label: `${spec.quality} (~${formatMB(spec.estimatedBytes)})`,
+              media: spec,
+            }))
+          );
+        }
+
+        return fittingSpecs[0];
+      } catch (e) {
+        errorsLog?.push(`YouTube ${c.name}: ${e?.message || String(e)}`);
+      }
+    }
+    return null;
+  }
+
   async function resolveBestMedia(videoUrl, profile, errorsLog) {
     if (YOUTUBE_REGEX.test(videoUrl)) {
       return await resolveYouTube(videoUrl, profile.maxBytes, errorsLog);
@@ -571,589 +1006,162 @@
     return null;
   }
 
-  // ===================== YOUTUBE : fusion MP4 fragmentes (video + audio) en JS pur =====================
-  // <MUX-BEGIN>
-  const B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".split("");
+  // ===================== UPLOAD STREAMING PAR BLOCS (YOUTUBE) =====================
+  async function streamYouTubeToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job) {
+    const token = TokenStore?.getToken?.();
+    if (!token) throw new Error("Missing Discord auth token");
+    const authHeaders = { Authorization: token, "Content-Type": "application/json" };
 
-  function base64FromBytes(bytes) {
-    const parts = [];
-    let chunk = "";
-    const len = bytes.length;
-    let i = 0;
-    for (; i + 2 < len; i += 3) {
-      const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
-      chunk += B64_CHARS[n >> 18] + B64_CHARS[(n >> 12) & 63] + B64_CHARS[(n >> 6) & 63] + B64_CHARS[n & 63];
-      if (chunk.length >= 65536) {
-        parts.push(chunk);
-        chunk = "";
-      }
-    }
-    const rem = len - i;
-    if (rem === 1) {
-      const n = bytes[i] << 16;
-      chunk += B64_CHARS[n >> 18] + B64_CHARS[(n >> 12) & 63] + "==";
-    } else if (rem === 2) {
-      const n = (bytes[i] << 16) | (bytes[i + 1] << 8);
-      chunk += B64_CHARS[n >> 18] + B64_CHARS[(n >> 12) & 63] + B64_CHARS[(n >> 6) & 63] + "=";
-    }
-    parts.push(chunk);
-    return parts.join("");
-  }
+    setProgress("Reading index...");
+    const [vHeadBytes, aHeadBytes] = await Promise.all([
+      fetchRange(info.video.url, 0, info.video.indexEnd, info.ua, job),
+      fetchRange(info.audio.url, 0, info.audio.indexEnd, info.ua, job),
+    ]);
+    job.check();
 
-  function rd32(b, o) {
-    return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
-  }
+    const v = readStreamHead(vHeadBytes);
+    const a = readStreamHead(aHeadBytes);
+    const audioId = a.trackId === v.trackId ? v.trackId + 1 : a.trackId;
+    wr32(a.b, tkhdIdOffset(a.b, a.trak), audioId);
+    wr32(a.b, a.trex.start + a.trex.hdr + 4, audioId);
 
-  function wr32(b, o, v) {
-    b[o] = (v >>> 24) & 255;
-    b[o + 1] = (v >>> 16) & 255;
-    b[o + 2] = (v >>> 8) & 255;
-    b[o + 3] = v & 255;
-  }
+    const mvhd = v.b.slice(v.mvhd.start, v.mvhd.end);
+    wr32(mvhd, v.mvhd.hdr + (mvhd[v.mvhd.hdr] === 1 ? 108 : 96), Math.max(v.trackId, audioId) + 1);
 
-  function fourcc(b, o) {
-    return String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
-  }
-
-  function parseBoxes(b, start, end) {
-    const out = [];
-    let p = start;
-    while (p + 8 <= end) {
-      let size = rd32(b, p);
-      const type = fourcc(b, p + 4);
-      let hdr = 8;
-      if (size === 1) {
-        if (p + 16 > end) break;
-        size = rd32(b, p + 8) * 4294967296 + rd32(b, p + 12);
-        hdr = 16;
-      } else if (size === 0) {
-        size = end - p;
-      }
-      if (size < hdr || p + size > end) break;
-      out.push({ type, start: p, hdr, end: p + size });
-      p += size;
-    }
-    if (p !== end) throw new Error("MP4 truncated or corrupt");
-    return out;
-  }
-
-  function findBoxes(b, parent, type) {
-    return parseBoxes(b, parent.start + parent.hdr, parent.end).filter((x) => x.type === type);
-  }
-
-  function findBox(b, parent, type) {
-    return findBoxes(b, parent, type)[0] || null;
-  }
-
-  function makeBox(type, parts) {
-    let len = 8;
-    for (const p of parts) len += p.length;
-    const out = new Uint8Array(len);
-    wr32(out, 0, len);
-    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-    let o = 8;
-    for (const p of parts) {
-      out.set(p, o);
-      o += p.length;
-    }
-    return out;
-  }
-
-  function asciiBytes(s) {
-    const out = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-    return out;
-  }
-
-  function tkhdIdOffset(b, trak) {
-    const tkhd = findBox(b, trak, "tkhd");
-    if (!tkhd) throw new Error("MP4: tkhd missing");
-    const p = tkhd.start + tkhd.hdr;
-    return b[p] === 1 ? p + 20 : p + 12;
-  }
-
-  function readMdhdTimescale(b, trak) {
-    const mdia = findBox(b, trak, "mdia");
-    const mdhd = mdia && findBox(b, mdia, "mdhd");
-    if (!mdhd) throw new Error("MP4: mdhd missing");
-    const p = mdhd.start + mdhd.hdr;
-    return rd32(b, b[p] === 1 ? p + 20 : p + 12);
-  }
-
-  function readInit(b) {
-    const top = parseBoxes(b, 0, b.length);
-    const moov = top.find((x) => x.type === "moov");
-    if (!moov) throw new Error("MP4: moov missing");
-    const mvhd = findBox(b, moov, "mvhd");
-    const trak = findBox(b, moov, "trak");
-    const mvex = findBox(b, moov, "mvex");
-    if (!mvhd || !trak || !mvex) throw new Error("MP4: file is not fragmented");
-    const trackId = rd32(b, tkhdIdOffset(b, trak));
-    const trex = findBoxes(b, mvex, "trex").find((t) => rd32(b, t.start + t.hdr + 4) === trackId);
-    if (!trex) throw new Error("MP4: trex missing");
-    return { top, mvhd, trak, trex, trackId, timescale: readMdhdTimescale(b, trak) };
-  }
-
-  function readFragments(b, top, timescale) {
-    const frags = [];
-    for (let i = 0; i < top.length; i++) {
-      if (top[i].type !== "moof") continue;
-      let j = i + 1;
-      while (j < top.length && top[j].type !== "mdat") j++;
-      if (j >= top.length) throw new Error("MP4: mdat missing");
-      const moof = top[i];
-      const traf = findBox(b, moof, "traf");
-      const tfhd = traf && findBox(b, traf, "tfhd");
-      if (!tfhd) throw new Error("MP4: tfhd missing");
-      // base_data_offset explicite (ancien style, sans default-base-is-moof) : a reecrire apres deplacement.
-      const bases = [];
-      for (const tf of findBoxes(b, moof, "traf")) {
-        const th = findBox(b, tf, "tfhd");
-        const q = th.start + th.hdr;
-        if (rd32(b, q) & 1) bases.push({ off: q + 8, value: rd32(b, q + 8) * 4294967296 + rd32(b, q + 12) });
-      }
-      const tfdt = findBox(b, traf, "tfdt");
-      let base = 0;
-      if (tfdt) {
-        const p = tfdt.start + tfdt.hdr;
-        base = b[p] === 1 ? rd32(b, p + 4) * 4294967296 + rd32(b, p + 8) : rd32(b, p + 4);
-      }
-      // moof .. mdat restent contigus : les data_offset des trun (relatifs au moof) restent valides.
-      frags.push({ moof, bases, start: moof.start, end: top[j].end, time: base / timescale });
-      i = j;
-    }
-    return frags;
-  }
-
-  // Fusionne un MP4 fragmente video-seule et un MP4 fragmente audio-seul en un seul MP4 fragmente.
-  function muxFragmentedMp4(videoBytes, audioBytes) {
-    const v = readInit(videoBytes);
-    const a = readInit(audioBytes);
-
-    let audioId = a.trackId;
-    if (audioId === v.trackId) audioId = v.trackId + 1;
-    const nextId = Math.max(v.trackId, audioId) + 1;
-
-    const vFrags = readFragments(videoBytes, v.top, v.timescale);
-    const aFrags = readFragments(audioBytes, a.top, a.timescale);
-    if (!vFrags.length || !aFrags.length) throw new Error("MP4: no fragments");
-
-    // Renumerotation de la piste audio (en place dans le buffer audio, qu'on possede).
-    wr32(audioBytes, tkhdIdOffset(audioBytes, a.trak), audioId);
-    wr32(audioBytes, a.trex.start + a.trex.hdr + 4, audioId);
-    for (const f of aFrags) {
-      for (const traf of findBoxes(audioBytes, f.moof, "traf")) {
-        const tfhd = findBox(audioBytes, traf, "tfhd");
-        wr32(audioBytes, tfhd.start + tfhd.hdr + 4, audioId);
-      }
-    }
-
-    const mvhd = videoBytes.slice(v.mvhd.start, v.mvhd.end);
-    const mvhdPayload = v.mvhd.hdr;
-    wr32(mvhd, mvhdPayload + (mvhd[mvhdPayload] === 1 ? 108 : 96), nextId);
-
+    const cut = (s, box) => s.b.subarray(box.start, box.end);
+    const ftyp = makeBox("ftyp", [ascii("isom"), u32(512), ascii("isomiso5iso6avc1mp41")]);
     const moov = makeBox("moov", [
       mvhd,
-      videoBytes.subarray(v.trak.start, v.trak.end),
-      audioBytes.subarray(a.trak.start, a.trak.end),
-      makeBox("mvex", [
-        videoBytes.subarray(v.trex.start, v.trex.end),
-        audioBytes.subarray(a.trex.start, a.trex.end),
-      ]),
+      cut(v, v.trak),
+      cut(a, a.trak),
+      makeBox("mvex", [cut(v, v.trex), cut(a, a.trex)]),
     ]);
 
-    const u32 = (n) => new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
-    const ftyp = makeBox("ftyp", [
-      asciiBytes("isom"),
-      u32(512),
-      asciiBytes("isom"),
-      asciiBytes("iso5"),
-      asciiBytes("iso6"),
-      asciiBytes("avc1"),
-      asciiBytes("mp41"),
-    ]);
+    const list = [
+      ...v.segs.map((s) => ({ ...s, url: info.video.url, id: 0 })),
+      ...a.segs.map((s) => ({ ...s, url: info.audio.url, id: audioId })),
+    ].sort((x, y) => x.time - y.time || y.id - x.id);
 
-    const pieces = [ftyp, moov];
-    let pos = ftyp.length + moov.length;
-    const addFragment = (buf, f) => {
-      if (f.bases.length) {
-        const delta = pos - f.start;
-        for (const x of f.bases) {
-          const nv = x.value + delta;
-          wr32(buf, x.off, Math.floor(nv / 4294967296));
-          wr32(buf, x.off + 4, nv >>> 0);
-        }
-      }
-      pieces.push(buf.subarray(f.start, f.end));
-      pos += f.end - f.start;
-    };
-    let i = 0;
-    let j = 0;
-    while (i < vFrags.length || j < aFrags.length) {
-      const takeAudio = j < aFrags.length && (i >= vFrags.length || aFrags[j].time <= vFrags[i].time);
-      if (takeAudio) {
-        addFragment(audioBytes, aFrags[j]);
-        j++;
-      } else {
-        addFragment(videoBytes, vFrags[i]);
-        i++;
-      }
+    const total = ftyp.length + moov.length + list.reduce((n, s) => n + s.size, 0);
+    if (total > info.maxBytes) {
+      throw new Error(`File > ${labelMB} limit (HTTP 413)`);
     }
 
-    let total = 0;
-    for (const p of pieces) total += p.length;
-    const out = new Uint8Array(total);
-    let o = 0;
-    for (const p of pieces) {
-      out.set(p, o);
-      o += p.length;
-    }
-    return out;
-  }
-  // <MUX-END>
-
-  function xhrGetBytes(url, headers, job) {
-    return new Promise((resolve, reject) => {
-      job?.check();
-      const xhr = new XMLHttpRequest();
-      job?.xhrs.add(xhr);
-      xhr.onloadend = () => job?.xhrs.delete(xhr);
-      xhr.onabort = () => reject(new Error(CANCELLED));
-      xhr.open("GET", url);
-      xhr.responseType = "arraybuffer";
-      for (const k of Object.keys(headers || {})) {
-        try {
-          xhr.setRequestHeader(k, headers[k]);
-        } catch (_) {}
-      }
-      xhr.onload = () => {
-        if (xhr.status === 200 || xhr.status === 206) {
-          resolve({ bytes: new Uint8Array(xhr.response), status: xhr.status });
-        } else {
-          reject(new Error(`Download HTTP ${xhr.status}`));
-        }
-      };
-      xhr.onerror = () => reject(new Error("Network error during download"));
-      xhr.ontimeout = () => reject(new Error("Download timed out"));
-      xhr.send();
-    });
-  }
-
-  async function downloadRanged(url, totalSize, ua, onBytes, job) {
-    const CHUNK = 4 * MB;
-    const out = new Uint8Array(totalSize);
-    let pos = 0;
-    while (pos < totalSize) {
-      const end = Math.min(pos + CHUNK, totalSize) - 1;
-      const r = await xhrGetBytes(url, { Range: `bytes=${pos}-${end}`, "User-Agent": ua }, job);
-      if (r.status === 200 && pos === 0 && r.bytes.length === totalSize) {
-        onBytes?.(r.bytes.length);
-        return r.bytes;
-      }
-      if (!r.bytes.length) throw new Error("Empty download chunk");
-      out.set(r.bytes.subarray(0, totalSize - pos), pos);
-      pos += r.bytes.length;
-      onBytes?.(r.bytes.length);
-    }
-    return out;
-  }
-
-  const YT_CLIENTS = [
-    {
-      name: "ANDROID",
-      ua: "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
-      id: "3",
-      client: {
-        clientName: "ANDROID",
-        clientVersion: "20.10.38",
-        androidSdkVersion: 30,
-        osName: "Android",
-        osVersion: "11",
-        hl: "en",
-        gl: "US",
+    // 1. Demander l'URL d'upload resumable Discord
+    setProgress("Preparing upload...");
+    const attRes = await xhrRequest(
+      "POST",
+      `https://discord.com/api/v9/channels/${channelId}/attachments`,
+      {
+        headers: authHeaders,
+        body: JSON.stringify({ files: [{ filename: info.filename, file_size: total, id: "0" }] }),
       },
-    },
-    {
-      name: "IOS",
-      ua: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-      id: "5",
-      client: {
-        clientName: "IOS",
-        clientVersion: "20.10.4",
-        deviceMake: "Apple",
-        deviceModel: "iPhone16,2",
-        osName: "iPhone",
-        osVersion: "18.3.2.22D82",
-        hl: "en",
-        gl: "US",
-      },
-    },
-  ];
-
-  // YouTube ne donne plus de MP4 video+audio direct : on prend un flux H.264 + un flux AAC separes,
-  // qu'on fusionne ensuite localement (buildYouTubeFile).
-  async function resolveYouTube(videoUrl, maxBytes, errorsLog) {
-    const m = videoUrl.match(YOUTUBE_REGEX);
-    if (!m) return null;
-    const videoId = m[1];
-
-    for (const c of YT_CLIENTS) {
-      try {
-        const res = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
-          method: "POST",
-          headers: {
-            "User-Agent": c.ua,
-            "Content-Type": "application/json",
-            Origin: "https://www.youtube.com",
-            "X-YouTube-Client-Name": c.id,
-            "X-YouTube-Client-Version": c.client.clientVersion,
-          },
-          body: JSON.stringify({
-            context: { client: c.client },
-            videoId,
-            contentCheckOk: true,
-            racyCheckOk: true,
-          }),
-        });
-        if (!res.ok) {
-          errorsLog?.push(`YouTube ${c.name}: HTTP ${res.status}`);
-          continue;
-        }
-        const data = await res.json();
-        const status = data?.playabilityStatus?.status;
-        if (status !== "OK") {
-          errorsLog?.push(`YouTube ${c.name}: ${status} ${data?.playabilityStatus?.reason || ""}`.trim());
-          continue;
-        }
-
-        const adaptive = (data?.streamingData?.adaptiveFormats || []).filter(
-          (f) => f?.url && Number(f.contentLength) > 0
-        );
-        const audios = adaptive.filter((f) => /^audio\/mp4/i.test(f.mimeType || ""));
-        const videos = adaptive
-          .filter((f) => /^video\/mp4/i.test(f.mimeType || "") && /avc1/i.test(f.mimeType || ""))
-          .filter((f) => Number(f.height || 0) <= 1080)
-          .sort((x, y) => Number(y.height || 0) - Number(x.height || 0) || Number(y.bitrate || 0) - Number(x.bitrate || 0));
-
-        if (!audios.length || !videos.length) {
-          errorsLog?.push(`YouTube ${c.name}: no H.264/AAC mp4 streams`);
-          continue;
-        }
-
-        // Doublage auto YouTube : plusieurs pistes audio par video. On prend toujours la bande originale
-        // (displayName contient "original"), sinon la piste par defaut, en ignorant l'audiodescription.
-        let audioPool = audios.filter((f) => !/descriptive/i.test(f.audioTrack?.displayName || ""));
-        if (!audioPool.length) audioPool = audios;
-        if (audioPool.some((f) => f.audioTrack)) {
-          const original = audioPool.filter((f) => /original/i.test(f.audioTrack?.displayName || ""));
-          const defaults = audioPool.filter((f) => f.audioTrack?.audioIsDefault);
-          audioPool = original.length ? original : defaults.length ? defaults : audioPool;
-        }
-        const audio =
-          audioPool.find((f) => Number(f.itag) === 140) ||
-          audioPool.slice().sort((x, y) => Number(y.bitrate || 0) - Number(x.bitrate || 0))[0];
-        const audioSize = Number(audio.contentLength);
-        const budget = (maxBytes - audioSize) * 0.99;
-        const video = videos.find((f) => Number(f.contentLength) <= budget);
-        if (!video) {
-          errorsLog?.push("YouTube: video exceeds size limit");
-          return null;
-        }
-
-        return {
-          youtube: true,
-          ua: c.ua,
-          maxBytes,
-          video: { url: video.url, size: Number(video.contentLength), itag: video.itag },
-          audio: { url: audio.url, size: audioSize, itag: audio.itag },
-          quality: video.qualityLabel || `${video.height}p`,
-          filename: `youtube_${videoId}.mp4`,
-          mimeType: "video/mp4",
-          isImage: false,
-        };
-      } catch (e) {
-        errorsLog?.push(`YouTube ${c.name}: ${e?.message || String(e)}`);
-      }
+      job
+    );
+    if (attRes.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
+    if (attRes.status !== 200) {
+      throw new Error(`Attachments HTTP ${attRes.status}: ${String(attRes.responseText || "").slice(0, 160)}`);
     }
-    return null;
-  }
+    const att = JSON.parse(attRes.responseText).attachments[0];
 
-  // <FILE-BEGIN>
-  // Discord (nouvelle architecture RN) n'expose pas ses modules natifs dans NativeModules :
-  // on essaie plusieurs voies d'acces (nativeModuleProxy, TurboModule, NativeModules).
-  function getNativeModuleByName(RN, name) {
-    const tries = [
-      () => globalThis.nativeModuleProxy?.[name],
-      () => globalThis.__turboModuleProxy?.(name),
-      () => RN?.TurboModuleRegistry?.get?.(name),
-      () => RN?.NativeModules?.[name],
-    ];
-    for (const t of tries) {
-      try {
-        const m = t();
-        if (m) return m;
-      } catch (_) {}
-    }
-    return null;
-  }
+    // 2. Telecharger les segments en avance (AHEAD) et pousser par blocs de 8 Mo (Content-Range)
+    setProgress("Uploading 0%");
+    const buf = new Uint8Array(CHUNK);
+    let fill = 0;
+    let sent = 0;
+    let built = 0;
 
-  // Ecrit un fichier temporaire via le module natif de fichiers (le nom varie selon la version de l'app).
-  async function writeTempFile(RN, relName, base64, diag) {
-    const names = ["NativeFileModule", "DCDFileManager", "RTNFileManager", "RNFSManager"];
-
-    for (const name of names) {
-      const mod = getNativeModuleByName(RN, name);
-      if (!mod) {
-        diag.push(`${name}: absent`);
-        continue;
-      }
-      if (typeof mod.writeFile !== "function") {
-        diag.push(`${name}: present but no writeFile`);
-        continue;
-      }
-
-      // Style RNFS : writeFile(cheminAbsolu, base64, options)
-      if (name === "RNFSManager") {
-        const base = mod.RNFSCachesDirectoryPath || mod.CachesDirectoryPath || mod.RNFSDocumentDirectoryPath;
-        if (base) {
-          try {
-            await mod.writeFile(`${base}/${relName}`, base64, {});
-            return {
-              uri: `file://${base}/${relName}`,
-              remove: async () => {
-                try {
-                  await mod.unlink?.(`${base}/${relName}`);
-                } catch (_) {}
-              },
-            };
-          } catch (e) {
-            diag.push(`${name}.writeFile: ${e?.message || e}`);
-          }
-        }
-        continue;
-      }
-
-      // Style Discord : writeFile(dossier, chemin, donnees, encodage)
-      let consts = {};
-      try {
-        if (typeof mod.getConstants === "function") consts = mod.getConstants() || {};
-      } catch (e) {
-        diag.push(`${name}.getConstants: ${e?.message || e}`);
-      }
-      const constKeys = Object.keys(consts).join(",");
-
-      for (const dir of ["cache", "documents"]) {
-        try {
-          const ret = await mod.writeFile(dir, relName, base64, "base64");
-          const base =
-            dir === "documents"
-              ? consts.DocumentsDirPath || consts.DocumentDirectoryPath
-              : consts.CacheDirPath || consts.CachesDirPath || consts.CachesDirectoryPath || consts.CacheDirectoryPath;
-          const path =
-            typeof ret === "string" && ret.includes("/") ? ret : base ? `${base}/${relName}` : null;
-          if (!path) {
-            diag.push(`${name}.writeFile(${dir}) ok but no base path (constants: ${constKeys || "none"})`);
-            try {
-              await mod.removeFile?.(dir, relName);
-            } catch (_) {}
-            continue;
-          }
-          return {
-            uri: path.startsWith("file://") ? path : `file://${path}`,
-            remove: async () => {
-              try {
-                await mod.removeFile?.(dir, relName);
-              } catch (_) {}
+    const flush = async () => {
+      const part = buf.slice(0, fill);
+      const last = sent + fill - 1;
+      const final = last === total - 1;
+      const x = await retryAsync(async () => {
+        const res = await xhrRequest(
+          "PUT",
+          att.upload_url,
+          {
+            headers: {
+              "Content-Type": "video/mp4",
+              "Content-Range": `bytes ${sent}-${last}/${total}`,
             },
-          };
-        } catch (e) {
-          diag.push(`${name}.writeFile(${dir}): ${e?.message || e}`);
+            body: part,
+          },
+          job
+        );
+        if (res.status >= 500) throw new Error(`Upload HTTP ${res.status}`);
+        return res;
+      }, job);
+
+      if (final ? x.status !== 200 && x.status !== 201 : x.status !== 308) {
+        if (x.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
+        throw new Error(`Block upload HTTP ${x.status}: ${String(x.responseText || "").slice(0, 160)}`);
+      }
+      const got = x.getResponseHeader("Range");
+      if (!final && got && Number(got.split("-")[1]) !== last) {
+        throw new Error(`Incomplete block range (${got})`);
+      }
+
+      sent += fill;
+      fill = 0;
+      const pct = Math.min(100, Math.floor((sent * 100) / total));
+      setProgress(`Uploading ${pct}%`);
+    };
+
+    const push = async (data) => {
+      let o = 0;
+      while (o < data.length) {
+        const n = Math.min(CHUNK - fill, data.length - o);
+        buf.set(data.subarray(o, o + n), fill);
+        fill += n;
+        o += n;
+        if (fill === CHUNK || sent + fill === total) {
+          await flush();
         }
       }
-    }
-
-    throw new Error(`No usable file module (${diag.join(" / ")})`);
-  }
-  // Supprime les fichiers temporaires laisses par une fermeture de l'app pendant un envoi.
-  async function cleanupTempFiles(RN) {
-    for (const name of ["NativeFileModule", "DCDFileManager", "RTNFileManager", "RNFSManager"]) {
-      const mod = getNativeModuleByName(RN, name);
-      if (!mod) continue;
-      for (let i = 0; i < TEMP_SLOTS; i++) {
-        if (name === "RNFSManager") {
-          const base = mod.RNFSCachesDirectoryPath || mod.CachesDirectoryPath || mod.RNFSDocumentDirectoryPath;
-          try {
-            if (base) await mod.unlink?.(`${base}/${tempName(i)}`);
-          } catch (_) {}
-          continue;
-        }
-        for (const dir of ["cache", "documents"]) {
-          try {
-            await mod.removeFile?.(dir, tempName(i));
-          } catch (_) {}
-        }
-      }
-    }
-  }
-  // <FILE-END>
-
-  async function buildYouTubeFile(info, RN, errorsLog, job) {
-    const total = info.video.size + info.audio.size;
-    let done = 0;
-    const onBytes = (n) => {
-      done += n;
-      setProgress(`Downloading ${Math.min(100, Math.floor((done * 100) / total))}%`);
+      built += data.length;
     };
-    setProgress("Downloading 0%");
-    const [video, audio] = await Promise.all([
-      downloadRanged(info.video.url, info.video.size, info.ua, onBytes, job),
-      downloadRanged(info.audio.url, info.audio.size, info.ua, onBytes, job),
-    ]);
-    setProgress("Merging...");
-    await nextTick();
-    job.check();
-    const merged = muxFragmentedMp4(video, audio);
-    if (merged.length > info.maxBytes) {
-      throw new Error(`Merged file too large (${(merged.length / MB).toFixed(1)}MB)`);
-    }
-    setProgress("Preparing file...");
-    await nextTick();
-    job.check();
-    const b64 = base64FromBytes(merged);
-    const diag = [];
-    let slot = 0;
-    while (slot < TEMP_SLOTS && busySlots.has(slot)) slot++;
-    if (slot === TEMP_SLOTS) throw new Error("Too many uploads at once");
-    busySlots.add(slot);
-    let file;
-    try {
-      file = await writeTempFile(RN, tempName(slot), b64, diag);
-    } catch (e) {
-      busySlots.delete(slot);
-      errorsLog?.push(`YouTube write: ${e?.message || e}`);
-      throw e;
-    }
-    const remove = async () => {
-      await file.remove();
-      busySlots.delete(slot);
-    };
-    if (job.cancelled) {
-      await remove();
+
+    await push(ftyp);
+    await push(moov);
+
+    const queue = [];
+    let next = 0;
+    for (const s of list) {
       job.check();
+      while (next < list.length && queue.length < AHEAD) {
+        const n = list[next++];
+        const p = fetchRange(n.url, n.offset, n.offset + n.size - 1, info.ua, job);
+        p.catch(() => {});
+        queue.push(p);
+      }
+      const seg = await queue.shift();
+      patchSegment(seg, s.id, built - s.offset);
+      await push(seg);
     }
-    return {
-      streamUrl: file.uri,
-      mimeType: "video/mp4",
-      filename: info.filename,
-      sizeBytes: merged.length,
-      quality: info.quality,
-      isImage: false,
-      remove,
-    };
+
+    if (sent !== total) {
+      throw new Error(`Incomplete upload (${sent}/${total})`);
+    }
+
+    // 3. Poster le message final avec la piece jointe uploadee
+    const msgRes = await xhrRequest(
+      "POST",
+      `https://discord.com/api/v9/channels/${channelId}/messages`,
+      {
+        headers: authHeaders,
+        body: JSON.stringify({
+          content: extraText || "",
+          attachments: [{ id: "0", filename: info.filename, uploaded_filename: att.upload_filename }],
+          ...(replyPayload || {}),
+        }),
+      },
+      job
+    );
+    if (msgRes.status !== 200 && msgRes.status !== 201) {
+      throw new Error(`Message HTTP ${msgRes.status}: ${String(msgRes.responseText || "").slice(0, 160)}`);
+    }
   }
 
-  // Recupere le "reply" (message_reference) et allowed_mentions du message d'origine,
-  // fournis par Discord dans les arguments de sendMessage (params), pour les rejouer dans l'upload.
   function buildReplyPayload(channelId, message, extraArgs) {
     const out = {};
     try {
@@ -1435,8 +1443,6 @@
         } catch (_) {}
       }
 
-      // Renvoie le message tel quel : appel direct de la fonction d'origine avec TOUS ses arguments
-      // (waitForChannel, params de reponse, etc.), sans repasser par notre interception.
       async function sendNormally(channelId, originalMessage, extraArgs = []) {
         try {
           if (origSendMessage) {
@@ -1459,26 +1465,56 @@
         return false;
       }
 
-      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs = []) {
+      async function sendResolvedMedia(channelId, mediaOrList, remainingText, originalMessage, extraArgs, profile, job) {
+        const replyPayload = buildReplyPayload(channelId, originalMessage, extraArgs);
+        if (mediaOrList?.youtubeStream) {
+          await streamYouTubeToDiscord(
+            channelId,
+            mediaOrList,
+            remainingText || "",
+            TokenStore,
+            profile.labelMB,
+            replyPayload,
+            job
+          );
+          return {};
+        }
+
+        const files = Array.isArray(mediaOrList) ? mediaOrList : [mediaOrList];
+        await uploadToDiscord(
+          channelId,
+          files,
+          remainingText || "",
+          TokenStore,
+          profile.labelMB,
+          replyPayload,
+          job
+        );
+        return { skipped: mediaOrList?.skipped, truncated: mediaOrList?.truncated };
+      }
+
+      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs = [], preselectedMedia = null) {
         const jobKey = `${channelId}:${videoUrl}`;
         if (activeJobs.has(jobKey)) return;
         const job = createJob();
         activeJobs.set(jobKey, job);
 
-        const profile = getNitroUploadProfile(UserStore);
+        const profile = getUploadProfile(UserStore, channelId);
         const errorsLog = [];
-        let tempFile = null;
         setProgress("Preparing...");
         showSendingToast(job);
 
         try {
-          let result = await Promise.race([resolveBestMedia(videoUrl, profile, errorsLog), job.whenCancelled]);
-          job.check();
+          let result = preselectedMedia;
           if (!result) {
-            // Trop gros pour la limite d'upload : ce n'est pas une erreur, on propose d'envoyer le lien.
+            result = await Promise.race([resolveBestMedia(videoUrl, profile, errorsLog), job.whenCancelled]);
+          }
+          job.check();
+
+          if (!result) {
             if (errorsLog.some((e) => /size limit/i.test(e))) {
               hideSendingToast();
-              promptTooLarge(channelId, originalMessage, extraArgs, profile);
+              promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, null);
               return;
             }
             const detail = errorsLog.length
@@ -1493,27 +1529,27 @@
             return;
           }
 
-          if (result.youtube) {
-            await tempCleanup;
-            tempFile = await buildYouTubeFile(result, RN, errorsLog, job);
-            result = tempFile;
+          // Trop grand en qualite maximale mais des qualites plus basses tiennent sous la limite
+          if (result.tooLarge) {
+            hideSendingToast();
+            promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, result);
+            return;
           }
-          const files = Array.isArray(result) ? result : [result];
 
-          await uploadToDiscord(
+          const notesInfo = await sendResolvedMedia(
             channelId,
-            files,
-            remainingText || "",
-            TokenStore,
-            profile.labelMB,
-            buildReplyPayload(channelId, originalMessage, extraArgs),
+            result,
+            remainingText,
+            originalMessage,
+            extraArgs,
+            profile,
             job
           );
 
           hideSendingToast();
           const notes = [];
-          if (result.skipped) notes.push(`${result.skipped} too large`);
-          if (result.truncated) notes.push(`first ${MAX_FILES} only`);
+          if (notesInfo.skipped) notes.push(`${notesInfo.skipped} too large`);
+          if (notesInfo.truncated) notes.push(`first ${MAX_FILES} only`);
           showDoneToast(notes.length ? `Sent (${notes.join(", ")})` : "Sent", "success");
         } catch (err) {
           const msg = err?.message || String(err);
@@ -1524,7 +1560,7 @@
           }
           if (/HTTP 413/i.test(msg)) {
             hideSendingToast();
-            promptTooLarge(channelId, originalMessage, extraArgs, profile);
+            promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, null);
             return;
           }
           const extra = errorsLog.length ? ` (${errorsLog.join(" | ")})` : "";
@@ -1537,13 +1573,9 @@
           self.reportError?.(err);
         } finally {
           activeJobs.delete(jobKey);
-          try {
-            await tempFile?.remove?.();
-          } catch (_) {}
         }
       }
 
-      // Le meme lien est renvoye pendant que son upload tourne encore.
       function promptRunning(channelId, originalMessage, job, extraArgs) {
         const { AlertModal, AlertActionButton, Text: DText } = Design;
         const actions = valenced.discord?.actions?.AlertActionCreators;
@@ -1586,7 +1618,7 @@
         );
       }
 
-      function promptTooLarge(channelId, originalMessage, extraArgs, profile) {
+      function promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, qualityInfo) {
         const AlertModal = Design.AlertModal;
         const AlertActionButton = Design.AlertActionButton;
         const DText = Design.Text;
@@ -1598,44 +1630,76 @@
           } catch (_) {}
         };
 
+        const alternatives = Array.isArray(qualityInfo?.alternatives) ? qualityInfo.alternatives : [];
+
         if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
-          sendNormally(channelId, originalMessage, extraArgs);
-          showDoneToast("Too large - sent link instead", "default");
+          if (alternatives.length > 0) {
+            processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alternatives[0].media);
+          } else {
+            sendNormally(channelId, originalMessage, extraArgs);
+            showDoneToast("Too large - sent link instead", "default");
+          }
           return;
         }
+
+        const sizeNote =
+          qualityInfo?.bestLabel && qualityInfo?.bestSizeBytes
+            ? ` (${qualityInfo.bestLabel}: ~${formatMB(qualityInfo.bestSizeBytes)})`
+            : "";
+
+        const description =
+          alternatives.length > 0
+            ? `Best quality${sizeNote} exceeds your upload limit (${profile.labelMB}, ${profile.tierName}). Choose a lower quality that fits or send the link instead:`
+            : `This media${sizeNote} is bigger than your upload limit (${profile.labelMB}, ${profile.tierName}), so it can't be uploaded as a file. Send the link instead?`;
+
+        const actionButtons = [
+          ...alternatives.map((alt, idx) =>
+            jsx(
+              AlertActionButton,
+              {
+                text: `Upload ${alt.label}`,
+                variant: idx === 0 ? "primary" : "secondary",
+                onPress: () => {
+                  closeTooLarge();
+                  processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alt.media);
+                },
+              },
+              `too-large-alt-${idx}`
+            )
+          ),
+          jsx(
+            AlertActionButton,
+            {
+              text: "Send Link",
+              variant: alternatives.length > 0 ? "secondary" : "primary",
+              onPress: () => {
+                closeTooLarge();
+                sendNormally(channelId, originalMessage, extraArgs);
+              },
+            },
+            "too-large-send-link"
+          ),
+          jsx(
+            AlertActionButton,
+            {
+              text: "Cancel",
+              variant: "secondary",
+              onPress: closeTooLarge,
+            },
+            "too-large-cancel"
+          ),
+        ];
 
         AlertActionCreators.openAlert(
           "video-shrink-toolarge",
           jsx(AlertModal, {
-            title: "Media too large",
+            title: alternatives.length > 0 ? "Best quality too large" : "Media too large",
             extraContent: jsx(DText, {
               variant: "text-sm/normal",
-              children: `This media is bigger than your upload limit (${profile.labelMB}, ${profile.tierName}), so it can't be uploaded as a file. Send the link instead?`,
+              children: description,
             }),
             actions: jsx(Fragment, {
-              children: [
-                jsx(
-                  AlertActionButton,
-                  {
-                    text: "Send Link",
-                    variant: "primary",
-                    onPress: () => {
-                      closeTooLarge();
-                      sendNormally(channelId, originalMessage, extraArgs);
-                    },
-                  },
-                  "too-large-send-link"
-                ),
-                jsx(
-                  AlertActionButton,
-                  {
-                    text: "Cancel",
-                    variant: "secondary",
-                    onPress: closeTooLarge,
-                  },
-                  "too-large-cancel"
-                ),
-              ],
+              children: actionButtons,
             }),
           })
         );
@@ -1698,7 +1762,6 @@
         );
       }
 
-      const tempCleanup = cleanupTempFiles(RN).catch(() => {});
       cleanup(() => {
         for (const job of activeJobs.values()) job.cancel();
       });
