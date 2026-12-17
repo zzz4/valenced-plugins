@@ -59,13 +59,13 @@
         return false;
       };
 
-      // Pas d'entree inbox en MP (deja notifie par Discord).
+      // Pas d'entree inbox en MP (deja notifie par Discord), ni si c'est en sourdine.
       const wantsInboxEntry = (msg, fallbackChannelId) => {
         const cid = msg.channel_id ?? fallbackChannelId;
         const ch = Stores.ChannelStore?.getChannel?.(cid);
         const gid = msg.guild_id ?? ch?.guild_id ?? msg.message_reference?.guild_id ?? null;
         const isDM = ch ? ch.type === 1 || ch.type === 3 : !gid;
-        return !isDM;
+        return !isDM && !isSilenced(cid, gid);
       };
 
       const buildAvatarUrl = (author) => {
@@ -270,7 +270,7 @@
           bundle_id: `rph-${rawMsg.id}`,
           type: "reply_mention",
           body,
-          acked: forceAcked ?? (activeCid === cid || isSilenced(cid, gid)),
+          acked: forceAcked ?? activeCid === cid,
           deeplink,
           icon_url: buildAvatarUrl(author),
           other_user: {
