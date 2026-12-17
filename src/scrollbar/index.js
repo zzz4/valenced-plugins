@@ -147,6 +147,18 @@ function startPlugin() {
     };
   };
 
+  // langue de Discord, puis celle du systeme (comme les autres plugins)
+  const getLocale = () => {
+    try {
+      const loc =
+        Stores.LocaleStore?.locale ||
+        Stores.UserSettingsProtoStore?.settings?.localization?.locale?.value ||
+        Intl?.DateTimeFormat?.().resolvedOptions?.().locale;
+      if (loc) return String(loc).replace("_", "-");
+    } catch (e) {}
+    return "en-US";
+  };
+
   function Scrollable(compProps) {
     const sv = compProps.sv;
     const rawProps = sv.props || {};
@@ -670,7 +682,8 @@ function startPlugin() {
       const current = fn.list().find((m) => m.id === s.id);
       if (current) {
         const d = new Date(Number(current.timestamp));
-        date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+        const locale = getLocale();
+        date = d.toLocaleDateString(locale, { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
       }
     }
     const translate = [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [0, H - TH] }) }];
