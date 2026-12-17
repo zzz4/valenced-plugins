@@ -112,6 +112,41 @@ function startPlugin() {
   };
   findCommands(true);
 
+  // react-native-gesture-handler : une fois actif, le pan annule les autres gestes (liste, tiroir, etc.)
+  let gestureLib = null;
+  const findGestures = () => {
+    if (gestureLib) return gestureLib;
+    try {
+      for (const pair of finders.lookupModules(finders.filters.withProps("Gesture", "GestureDetector"))) {
+        const m = pair[0];
+        if (m && m.Gesture && typeof m.Gesture.Pan === "function" && m.GestureDetector) { gestureLib = m; break; }
+      }
+    } catch (e) {}
+    return gestureLib;
+  };
+
+  // t : { grant, move, end }. Sans gesture-handler, on retombe sur le PanResponder.
+  const useGrab = (t, panResponder) => {
+    const [lib] = React.useState(findGestures);
+    const gesture = React.useMemo(() => {
+      if (!lib) return null;
+      let active = false;
+      return lib.Gesture.Pan()
+        .runOnJS(true)
+        .minDistance(0)
+        .maxPointers(1)
+        .shouldCancelWhenOutside(false)
+        .hitSlop(HIT_SLOP)
+        .onBegin(() => { active = true; t.grant(); })
+        .onUpdate((e) => { if (active) t.move(e.translationY); })
+        .onFinalize(() => { if (active) { active = false; t.end(); } });
+    }, []);
+    return {
+      handlers: gesture ? {} : panResponder.panHandlers,
+      wrap: (child) => (gesture ? h(lib.GestureDetector, { gesture }, child) : child),
+    };
+  };
+
   function Scrollable(compProps) {
     const sv = compProps.sv;
     const rawProps = sv.props || {};
@@ -193,26 +228,28 @@ function startPlugin() {
         return s.target;
       };
       const release = () => { s.drag = false; setDrag(false); wake(); };
+      const grant = () => {
+        s.drag = true; s.start = s.y; s.awake = true;
+        clearTimeout(s.timer);
+        setDrag(true); animate(1);
+      };
+      const move = (gdy) => {
+        const dy = s.flipped ? -gdy : gdy;
+        const m = max();
+        const ratio = Math.max(0, Math.min(1, (s.start + (dy / travel()) * m) / m));
+        s.y = ratio <= 0.02 ? 0 : ratio >= 0.98 ? m : ratio * m;
+        place();
+        const t = scrollTarget();
+        if (t) t.scrollTo({ y: s.y, animated: false });
+      };
       const pan = RN.PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderTerminationRequest: () => false,
         onShouldBlockNativeResponder: () => true,
-        onPanResponderGrant: () => {
-          s.drag = true; s.start = s.y; s.awake = true;
-          clearTimeout(s.timer);
-          setDrag(true); animate(1);
-        },
-        onPanResponderMove: (_, g) => {
-          const dy = s.flipped ? -g.dy : g.dy;
-          const m = max();
-          const ratio = Math.max(0, Math.min(1, (s.start + (dy / travel()) * m) / m));
-          s.y = ratio <= 0.02 ? 0 : ratio >= 0.98 ? m : ratio * m;
-          place();
-          const t = scrollTarget();
-          if (t) t.scrollTo({ y: s.y, animated: false });
-        },
+        onPanResponderGrant: grant,
+        onPanResponderMove: (_, g) => move(g.dy),
         onPanResponderRelease: release,
         onPanResponderTerminate: release,
       });
@@ -241,16 +278,17 @@ function startPlugin() {
           update();
         },
       };
-      return { getBounds, pan, handlers };
+      return { getBounds, pan, handlers, touch: { grant, move, end: release } };
     }, []);
 
     React.useEffect(() => () => clearTimeout(s.timer), []);
+    const grab = useGrab(api.touch, api.pan);
 
     const list = orig.jsx.call(R, sv.type, Object.assign({}, props, api.handlers, {
       ref: setRef,
       scrollEventThrottle: 16,
       showsVerticalScrollIndicator: false,
-    }), "zeno-list");
+    }, drag ? { scrollEnabled: false } : null), "zeno-list");
 
     if (!box || !alive) return list;
 
@@ -263,7 +301,7 @@ function startPlugin() {
       style: guild
         ? { position: "absolute", left: 2, top: bounds.top, width: w, height: bounds.height, zIndex: 40, elevation: 40 }
         : { position: "absolute", right: 0, top: bounds.top, width: w, height: bounds.height, zIndex: 30, elevation: 30 },
-    }, h(RN.Animated.View, Object.assign({}, api.pan.panHandlers, {
+    }, grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
       collapsable: false,
       hitSlop: HIT_SLOP,
       style: {
@@ -282,7 +320,7 @@ function startPlugin() {
         borderRadius: 5,
         backgroundColor: thumbColor(),
       },
-    })));
+    }))));
 
     return h(React.Fragment, null, list, bar);
   }
@@ -444,70 +482,74 @@ function startPlugin() {
         }
       };
 
+      const grant = () => {
+        cancelSettle();
+        pending = null;
+        s.cid = Stores.SelectedChannelStore.getChannelId();
+        const l = list();
+        s.row = (s.first != null) ? s.first : Math.round(s.ratio * Math.max(0, total() - 1));
+        s.oldest = (l[0] && l[0].id) ? l[0].id : null;
+        s.id = null;
+        s.base = s.ratio;
+        s.baseDy = 0;
+        s.drag = true;
+        setDrag(true);
+        animate(1);
+      };
+      const move = (dy) => {
+        const l = list();
+        if (l.length < 2 || s.H <= 1) return;
+        if (s.edge) {
+          s.peak = s.edge < 0 ? Math.min(s.peak, dy) : Math.max(s.peak, dy);
+          if ((dy - s.peak) * -s.edge < 10) return;
+          stopAuto();
+          s.base = Math.max(0.05, Math.min(0.95, ((s.row != null) ? s.row : 0) / Math.max(1, total() - 1)));
+          s.baseDy = dy;
+        }
+        const raw = s.base + (dy - s.baseDy) / s.H;
+        if (raw <= 0.03 && dy <= s.baseDy) return auto(-1, dy);
+        if (raw >= 0.97 && dy >= s.baseDy) return auto(1, dy);
+        thumb(raw);
+        go(Math.round(s.ratio * Math.max(0, total() - 1)));
+      };
+      const release = () => {
+        const l = list();
+        const edgeDir = s.edge;
+        stopAuto();
+        s.drag = false;
+        s.id = null;
+        if (l.length > 0) {
+          s.last = 0;
+          if (edgeDir < 0 || s.ratio <= 0.04) { thumb(0); go(0, "top"); }
+          else if (edgeDir > 0 || s.ratio >= 0.96) { thumb(1); go(total() - 1, "bottom"); }
+          else if (l.length > 1) { s.row = null; go(Math.round(s.ratio * Math.max(0, total() - 1))); }
+        }
+        settle();
+        setDrag(false);
+        animate(CFG.chatIdleOpacity);
+      };
+      const terminate = () => {
+        stopAuto();
+        s.drag = false;
+        s.id = null;
+        settle();
+        setDrag(false);
+        animate(CFG.chatIdleOpacity);
+      };
       const pan = RN.PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderTerminationRequest: () => false,
         onShouldBlockNativeResponder: () => true,
-        onPanResponderGrant: () => {
-          cancelSettle();
-          pending = null;
-          s.cid = Stores.SelectedChannelStore.getChannelId();
-          const l = list();
-          s.row = (s.first != null) ? s.first : Math.round(s.ratio * Math.max(0, total() - 1));
-          s.oldest = (l[0] && l[0].id) ? l[0].id : null;
-          s.id = null;
-          s.base = s.ratio;
-          s.baseDy = 0;
-          s.drag = true;
-          setDrag(true);
-          animate(1);
-        },
-        onPanResponderMove: (_, g) => {
-          const l = list();
-          if (l.length < 2 || s.H <= 1) return;
-          const dy = g.dy;
-          if (s.edge) {
-            s.peak = s.edge < 0 ? Math.min(s.peak, dy) : Math.max(s.peak, dy);
-            if ((dy - s.peak) * -s.edge < 10) return;
-            stopAuto();
-            s.base = Math.max(0.05, Math.min(0.95, ((s.row != null) ? s.row : 0) / Math.max(1, total() - 1)));
-            s.baseDy = dy;
-          }
-          const raw = s.base + (dy - s.baseDy) / s.H;
-          if (raw <= 0.03 && dy <= s.baseDy) return auto(-1, dy);
-          if (raw >= 0.97 && dy >= s.baseDy) return auto(1, dy);
-          thumb(raw);
-          go(Math.round(s.ratio * Math.max(0, total() - 1)));
-        },
-        onPanResponderRelease: () => {
-          const l = list();
-          const edgeDir = s.edge;
-          stopAuto();
-          s.drag = false;
-          s.id = null;
-          if (l.length > 0) {
-            s.last = 0;
-            if (edgeDir < 0 || s.ratio <= 0.04) { thumb(0); go(0, "top"); }
-            else if (edgeDir > 0 || s.ratio >= 0.96) { thumb(1); go(total() - 1, "bottom"); }
-            else if (l.length > 1) { s.row = null; go(Math.round(s.ratio * Math.max(0, total() - 1))); }
-          }
-          settle();
-          setDrag(false);
-          animate(CFG.chatIdleOpacity);
-        },
-        onPanResponderTerminate: () => {
-          stopAuto();
-          s.drag = false;
-          s.id = null;
-          settle();
-          setDrag(false);
-          animate(CFG.chatIdleOpacity);
-        },
+        onPanResponderGrant: grant,
+        onPanResponderMove: (_, g) => move(g.dy),
+        onPanResponderRelease: release,
+        onPanResponderTerminate: terminate,
       });
 
-      return { list, thumb, total, stopAuto, pan };
+      // gesture-handler signale aussi les annulations par end : release gere les deux
+      return { list, thumb, total, stopAuto, pan, touch: { grant, move, end: release } };
     }, []);
 
     React.useEffect(() => {
@@ -594,6 +636,7 @@ function startPlugin() {
       if (i >= 0 && l.length > 1) fn.thumb(i / (l.length - 1));
     }, [count]);
 
+    const grab = useGrab(fn.touch, fn.pan);
     const anchor = React.useRef(null);
     const [bottom, setBottom] = React.useState(0);
     const measure = React.useCallback(() => {
@@ -634,14 +677,14 @@ function startPlugin() {
 
     return h(RN.View, { ref: anchor, collapsable: false, onLayout: measure, pointerEvents: "box-none", style: { height: 0, zIndex: 20, overflow: "visible" } },
       h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", right: 0, bottom: 28, height: H, width: 220 } },
-        h(RN.Animated.View, Object.assign({}, fn.pan.panHandlers, {
+        grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
           collapsable: false,
           hitSlop: HIT_SLOP,
           style: { position: "absolute", right: 0, top: 0, height: TH, width: 58, alignItems: "flex-end", justifyContent: "center", transform: translate },
         }), h(RN.Animated.View, {
           pointerEvents: "none",
           style: { opacity: fade, marginRight: 3, height: 60, width: drag ? 11 : 7, borderRadius: 6, backgroundColor: thumbColor() },
-        })),
+        }))),
         date ? h(RN.Animated.View, {
           pointerEvents: "none",
           style: { position: "absolute", right: 60, top: 20, transform: translate, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, elevation: 4, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
@@ -768,6 +811,7 @@ function startPlugin() {
       ref: (chatRef && chatRef.__nativeTag) ? chatRef.__nativeTag : null,
       actions: Boolean(actions),
       ecouteurs: listeners.size,
+      gestes: Boolean(findGestures()),
       cible: CFG.target,
     }),
     probe: () => JSON.stringify(events, null, 1),
