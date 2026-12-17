@@ -9,13 +9,13 @@
       "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.4.1"
+        "latest": "1.4.2"
       },
       "versions": {
-        "1.4.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.4.1.zip",
-          "sha256": "1a8f40a0ad0a4af6b172b99e8d8f9032547f67e8b0226f50b8c1db24c91ee76f",
-          "size": 4937,
+        "1.4.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.4.2.zip",
+          "sha256": "57577402f8c2c0540d34e82c3e2be6f3122b662ae12ae72f13d19f5598671ed7",
+          "size": 4933,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -33,13 +33,13 @@
       "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers lower qualities or the link instead when it's too big.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.11.6"
+        "latest": "1.11.7"
       },
       "versions": {
-        "1.11.6": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.6.zip",
-          "sha256": "89d3cf52c13cacf0327a6fea27b37f877f82f75ca4f631f30d2245bb98c0e215",
-          "size": 17691,
+        "1.11.7": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.7.zip",
+          "sha256": "ad12d732794685efeb58a0e2a1efb670ca5079e9c1188ac42a7d36bf246f6183",
+          "size": 17690,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

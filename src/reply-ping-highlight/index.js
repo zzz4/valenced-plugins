@@ -256,7 +256,7 @@
 
         const serverPart = guild?.name ? `**${guild.name}** - ` : "";
         const channelPart = ch?.name ? `**#${ch.name}**` : "**DM**";
-        const body = `**${displayName}** t'a rÃ©pondu dans ${serverPart}${channelPart}\u00a0:`;
+        const body = t.repliedBody(displayName, serverPart, channelPart);
 
         const deeplink = gid
           ? `https://discord.com/channels/${gid}/${cid}/${rawMsg.id}`

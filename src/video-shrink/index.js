@@ -56,45 +56,45 @@
   };
 
   const t = {
-    preparing: () => (isFrench() ? "PrÃ©paration..." : "Preparing..."),
+    preparing: () => (isFrench() ? "Pr\u00e9paration..." : "Preparing..."),
     readingIndex: () => (isFrench() ? "Lecture de l'index..." : "Reading index..."),
     preparingUpload: () => (isFrench() ? "PrÃ©paration de l'envoi..." : "Preparing upload..."),
-    downloading: (p) => (isFrench() ? `TÃ©lÃ©chargement ${p}%` : `Downloading ${p}%`),
+    downloading: (p) => (isFrench() ? `T\u00e9l\u00e9chargement ${p}%` : `Downloading ${p}%`),
     uploading: (p) => (isFrench() ? `Envoi ${p}%` : `Uploading ${p}%`),
     uploadingDots: () => (isFrench() ? "Envoi..." : "Uploading..."),
     cancel: () => (isFrench() ? "Annuler" : "Cancel"),
-    cancelled: () => (isFrench() ? "AnnulÃ©" : "Cancelled"),
-    sent: () => (isFrench() ? "EnvoyÃ©" : "Sent"),
-    sentWithNotes: (n) => (isFrench() ? `EnvoyÃ© (${n})` : `Sent (${n})`),
-    sentLink: () => (isFrench() ? "Lien envoyÃ©" : "Sent link"),
-    sentLinkCopied: () => (isFrench() ? "Lien envoyÃ© (erreur copiÃ©e)" : "Sent link (error copied)"),
-    sendFailed: () => (isFrench() ? "Ã‰chec de l'envoi" : "Send failed"),
-    sendFailedCopied: () => (isFrench() ? "Ã‰chec de l'envoi (erreur copiÃ©e)" : "Send failed (error copied)"),
+    cancelled: () => (isFrench() ? "Annul\u00e9" : "Cancelled"),
+    sent: () => (isFrench() ? "Envoy\u00e9" : "Sent"),
+    sentWithNotes: (n) => (isFrench() ? `Envoy\u00e9 (${n})` : `Sent (${n})`),
+    sentLink: () => (isFrench() ? "Lien envoy\u00e9" : "Sent link"),
+    sentLinkCopied: () => (isFrench() ? "Lien envoy\u00e9 (erreur copi\u00e9e)" : "Sent link (error copied)"),
+    sendFailed: () => (isFrench() ? "\u00c9chec de l'envoi" : "Send failed"),
+    sendFailedCopied: () => (isFrench() ? "\u00c9chec de l'envoi (erreur copi\u00e9e)" : "Send failed (error copied)"),
     tooLarge: (n) => (isFrench() ? `${n} trop lourd(s)` : `${n} too large`),
     firstOnly: (n) => (isFrench() ? `${n} premiers seulement` : `first ${n} only`),
-    tooLargeSentLink: () => (isFrench() ? "Trop lourd - lien envoyÃ©" : "Too large - sent link instead"),
+    tooLargeSentLink: () => (isFrench() ? "Trop lourd - lien envoy\u00e9" : "Too large - sent link instead"),
     runningTitle: () => (isFrench() ? "Envoi dÃ©jÃ  en cours" : "Already uploading"),
     runningBody: () => (isFrench() ? "Ce lien est dÃ©jÃ  en cours d'envoi dans ce salon." : "This link is still being uploaded in this channel."),
     cancelUpload: () => (isFrench() ? "Annuler l'envoi" : "Cancel Upload"),
     sendLink: () => (isFrench() ? "Envoyer le lien" : "Send Link"),
     keepUploading: () => (isFrench() ? "Continuer" : "Keep Uploading"),
-    bestTooLargeTitle: () => (isFrench() ? "Meilleure qualitÃ© trop lourde" : "Best quality too large"),
-    mediaTooLargeTitle: () => (isFrench() ? "MÃ©dia trop lourd" : "Media too large"),
+    bestTooLargeTitle: () => (isFrench() ? "Meilleure qualit\u00e9 trop lourde" : "Best quality too large"),
+    mediaTooLargeTitle: () => (isFrench() ? "M\u00e9dia trop lourd" : "Media too large"),
     bestTooLargeBody: (s, l, tier) =>
       isFrench()
-        ? `La meilleure qualitÃ©${s} dÃ©passe votre limite d'envoi (${l}, ${tier}). Choisissez une qualitÃ© infÃ©rieure ou envoyez le lien :`
+        ? `La meilleure qualit\u00e9${s} d\u00e9passe votre limite d'envoi (${l}, ${tier}). Choisissez une qualit\u00e9 inf\u00e9rieure ou envoyez le lien :`
         : `Best quality${s} exceeds your upload limit (${l}, ${tier}). Choose a lower quality that fits or send the link instead:`,
     mediaTooLargeBody: (s, l, tier) =>
       isFrench()
-        ? `Ce mÃ©dia${s} dÃ©passe votre limite d'envoi (${l}, ${tier}) et ne peut pas Ãªtre envoyÃ© en fichier. Envoyer le lien ?`
+        ? `Ce m\u00e9dia${s} d\u00e9passe votre limite d'envoi (${l}, ${tier}) et ne peut pas \u00eatre envoy\u00e9 en fichier. Envoyer le lien ?`
         : `This media${s} is bigger than your upload limit (${l}, ${tier}), so it can't be uploaded as a file. Send the link instead?`,
     uploadAlt: (lbl) => (isFrench() ? `Envoyer ${lbl}` : `Upload ${lbl}`),
-    detectTitle: () => (isFrench() ? "Lien mÃ©dia dÃ©tectÃ©" : "Media Link Detected"),
+    detectTitle: () => (isFrench() ? "Lien m\u00e9dia d\u00e9tect\u00e9" : "Media Link Detected"),
     detectBody: () =>
       isFrench()
-        ? "Envoyer cette vidÃ©o/photo directement en fichier, ou envoyer le lien normalement ?"
+        ? "Envoyer cette vid\u00e9o/photo directement en fichier, ou envoyer le lien normalement ?"
         : "Upload this video/photo directly as a file, or send the link normally?",
-    uploadMedia: () => (isFrench() ? "Envoyer le mÃ©dia" : "Upload Media"),
+    uploadMedia: () => (isFrench() ? "Envoyer le m\u00e9dia" : "Upload Media"),
     sendLinkNormally: () => (isFrench() ? "Envoyer le lien" : "Send Link Normally"),
   };
 
