@@ -1,80 +1,80 @@
-{
-  "format": 1,
-  "name": "Zeno's Plugins",
-  "description": "Custom plugins for Valenced.",
-  "icon": "SlashIcon",
-  "plugins": {
-    "zeno.chat-scrollbar": {
-      "name": "Chat Scrollbar",
-      "description": "Draggable scrollbar overlay for ScrollView lists, guild list, and chat channels.",
-      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-scrollbar@1.0.0.zip",
-          "sha256": "f0f4e704fb409745586c0efd8069bbf26e508b916594149151127d29475dcbf6",
-          "size": 8859,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "SlashIcon"
-    },
-    "zeno.reply-ping-highlight": {
-      "name": "Always Ping Replies",
-      "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
-      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.5.0"
-      },
-      "versions": {
-        "1.5.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.5.0.zip",
-          "sha256": "74b95e86e5c7728d4d55d25a92e21959e48d99d6831447888ac9720509f34a90",
-          "size": 5829,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "AtIcon"
-    },
-    "zeno.video-shrink": {
-      "name": "Video Shrink",
-      "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers lower qualities or the link instead when it's too big.",
-      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.11.8"
-      },
-      "versions": {
-        "1.11.8": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.8.zip",
-          "sha256": "ee6ea8fb438489e9d885d3217ceca549bdada919c420c9ef1bac7278a7105a22",
-          "size": 22817,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "DownloadIcon"
-    }
-  }
+﻿{
+    "format":  1,
+    "name":  "Zeno\u0027s Plugins",
+    "description":  "Custom plugins for Valenced.",
+    "icon":  "SlashIcon",
+    "plugins":  {
+                    "zeno.reply-ping-highlight":  {
+                                                      "name":  "Always Ping Replies",
+                                                      "description":  "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
+                                                      "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
+                                                      "channels":  {
+                                                                       "latest":  "1.5.0"
+                                                                   },
+                                                      "versions":  {
+                                                                       "1.5.0":  {
+                                                                                     "url":  "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.5.0.zip",
+                                                                                     "sha256":  "74b95e86e5c7728d4d55d25a92e21959e48d99d6831447888ac9720509f34a90",
+                                                                                     "size":  5829,
+                                                                                     "dependencies":  {
+                                                                                                          "valenced.api":  {
+                                                                                                                               "version":  "\u003e=1 \u003c2"
+                                                                                                                           },
+                                                                                                          "discord":  {
+                                                                                                                          "version":  "*"
+                                                                                                                      }
+                                                                                                      }
+                                                                                 }
+                                                                   },
+                                                      "icon":  "AtIcon"
+                                                  },
+                    "zeno.video-shrink":  {
+                                              "name":  "Video Shrink",
+                                              "description":  "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers lower qualities or the link instead when it\u0027s too big.",
+                                              "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
+                                              "channels":  {
+                                                               "latest":  "1.11.8"
+                                                           },
+                                              "versions":  {
+                                                               "1.11.8":  {
+                                                                              "url":  "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.8.zip",
+                                                                              "sha256":  "ee6ea8fb438489e9d885d3217ceca549bdada919c420c9ef1bac7278a7105a22",
+                                                                              "size":  22817,
+                                                                              "dependencies":  {
+                                                                                                   "valenced.api":  {
+                                                                                                                        "version":  "\u003e=1 \u003c2"
+                                                                                                                    },
+                                                                                                   "discord":  {
+                                                                                                                   "version":  "*"
+                                                                                                               }
+                                                                                               }
+                                                                          }
+                                                           },
+                                              "icon":  "DownloadIcon"
+                                          },
+                    "zeno.scrollbar":  {
+                                           "name":  "Scrollbar",
+                                           "description":  "Draggable scrollbar overlay across ScrollView lists, guild list, and chat channels.",
+                                           "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
+                                           "channels":  {
+                                                            "latest":  "1.0.0"
+                                                        },
+                                           "versions":  {
+                                                            "1.0.0":  {
+                                                                          "url":  "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.0.0.zip",
+                                                                          "sha256":  "64dfc2fbd1942fb5287f41e49d2487178733ef2d151fd3fb7a0b827505054c68",
+                                                                          "size":  8853,
+                                                                          "dependencies":  {
+                                                                                               "valenced.api":  {
+                                                                                                                    "version":  "\u003e=1 \u003c2"
+                                                                                                                },
+                                                                                               "discord":  {
+                                                                                                               "version":  "*"
+                                                                                                           }
+                                                                                           }
+                                                                      }
+                                                        },
+                                           "icon":  "SlashIcon"
+                                       }
+                }
 }

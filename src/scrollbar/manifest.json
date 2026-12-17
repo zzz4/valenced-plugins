@@ -1,0 +1,9 @@
+﻿{
+  "id": "zeno.scrollbar",
+  "name": "Scrollbar",
+  "version": "1.0.0",
+  "description": "Draggable scrollbar overlay across ScrollView lists, guild list, and chat channels.",
+  "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+  "main": "index.js",
+  "icon": "SlashIcon"
+}

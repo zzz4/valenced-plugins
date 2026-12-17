@@ -1,9 +1,0 @@
-﻿{
-  "id": "zeno.chat-scrollbar",
-  "name": "Chat Scrollbar",
-  "version": "1.0.0",
-  "description": "Draggable scrollbar overlay for ScrollView lists, guild list, and chat channels.",
-  "author": "zeno (https://github.com/zzz4 \"GitHub\")",
-  "main": "index.js",
-  "icon": "SlashIcon"
-}
