@@ -9,13 +9,13 @@
       "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.4.0"
+        "latest": "1.4.1"
       },
       "versions": {
-        "1.4.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.4.0.zip",
-          "sha256": "2d0cd77bf1fc093b79a9008e3ffa48cafe4fa6b39a5e00e9af01cd59a47801c8",
-          "size": 4651,
+        "1.4.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.4.1.zip",
+          "sha256": "1a8f40a0ad0a4af6b172b99e8d8f9032547f67e8b0226f50b8c1db24c91ee76f",
+          "size": 4937,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

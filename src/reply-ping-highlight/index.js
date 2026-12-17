@@ -17,6 +17,27 @@
 
       const syntheticInbox = new Map(); // messageId -> notification-center-item
 
+      const isFrench = () => {
+        try {
+          const loc =
+            Stores.LocaleStore?.locale ||
+            Stores.UserSettingsProtoStore?.settings?.localization?.locale?.value ||
+            Intl?.DateTimeFormat?.().resolvedOptions?.().locale ||
+            "en";
+          return String(loc).toLowerCase().startsWith("fr");
+        } catch (_) {
+          return false;
+        }
+      };
+
+      const t = {
+        unknownUser: () => (isFrench() ? "Utilisateur" : "User"),
+        repliedBody: (name, serverPart, channelPart) =>
+          isFrench()
+            ? `**${name}** t'a répondu dans ${serverPart}${channelPart}\u00a0:`
+            : `**${name}** replied to you in ${serverPart}${channelPart}:`,
+      };
+
       // Ids Discord (BigInt) : du plus recent au plus ancien.
       const compareIdsDesc = (a, b) => {
         const x = BigInt(a);
@@ -75,7 +96,7 @@
           embeds: [],
           author: {
             id: compact.uid,
-            username: compact.uname || "Utilisateur",
+            username: compact.uname || t.unknownUser(),
             globalName: compact.gname ?? null,
             avatar: compact.av ?? null,
             discriminator: "0",
@@ -86,13 +107,13 @@
           id: compact.id,
           bundle_id: `rph-${compact.id}`,
           type: "reply_mention",
-          body: compact.body,
+          body: isFrench() ? String(compact.body || "").replace(" replied to you in ", " t'a répondu dans ") : String(compact.body || "").replace(" t'a répondu dans ", " replied to you in ").replace("\u00a0:", ":"),
           acked: Boolean(compact.acked),
           deeplink: compact.link,
           icon_url: buildAvatarUrl({ id: compact.uid, avatar: compact.av }),
           other_user: {
             id: compact.uid,
-            username: compact.uname || "Utilisateur",
+            username: compact.uname || t.unknownUser(),
             avatar: compact.av ?? null,
             discriminator: "0",
             globalName: compact.gname ?? null,
@@ -126,7 +147,7 @@
         cid: item.message_channel_id,
         gid: item.guild_id ?? null,
         uid: item.other_user?.id || "",
-        uname: item.other_user?.username || "Utilisateur",
+        uname: item.other_user?.username || t.unknownUser(),
         gname: item.other_user?.globalName ?? null,
         av: item.other_user?.avatar ?? null,
         body: item.body,
@@ -231,12 +252,11 @@
           rawMsg.member?.nick ||
           author.global_name ||
           author.globalName ||
-          author.username ||
-          "Utilisateur";
+          author.username || t.unknownUser();
 
         const serverPart = guild?.name ? `**${guild.name}** - ` : "";
         const channelPart = ch?.name ? `**#${ch.name}**` : "**DM**";
-        const body = `**${displayName}** t'a répondu dans ${serverPart}${channelPart}\u00a0:`;
+        const body = `**${displayName}** t'a rÃ©pondu dans ${serverPart}${channelPart}\u00a0:`;
 
         const deeplink = gid
           ? `https://discord.com/channels/${gid}/${cid}/${rawMsg.id}`
