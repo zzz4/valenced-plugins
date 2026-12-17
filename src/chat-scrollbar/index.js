@@ -1,0 +1,790 @@
+﻿const CFG = {
+  debug: false,
+  animated: false,
+  target: "ChatInputGuardWrapper",
+  thumbH: 56,
+  idleOpacity: 0.88,
+  chatIdleOpacity: 0.82,
+  fadeDelay: 1400,
+  minView: 140,
+  guildTopPx: 135 + 72,
+  guildBottomPx: 2286 + 72,
+};
+
+let alive = false;
+let cleanupFn = null;
+
+function startPlugin() {
+  if (alive) return;
+  const prevInst = globalThis.__zenoSB;
+  if (prevInst && typeof prevInst.off === "function") {
+    try { prevInst.off(); } catch (e) {}
+  }
+
+  const reactMod = valenced.react;
+  const React = reactMod.React;
+  const RN = reactMod.ReactNative;
+  const R = reactMod.ReactJSXRuntime;
+  const Stores = valenced.discord.flux.Stores;
+  const finders = valenced.modules.finders;
+  const h = React.createElement;
+
+  alive = true;
+  const seen = new Set();
+  const events = {};
+  const HIT_SLOP = { top: 10, bottom: 10, left: 16, right: 16 };
+
+  let actions = null;
+  const unsub = finders.getModules(
+    finders.filters.withProps("jumpToPresent", "jumpToMessage"),
+    (m) => { actions = m; },
+    { max: 1 }
+  );
+
+  const colorCache = new Map();
+  let cacheTheme;
+  const color = (names, fallback) => {
+    let theme = null;
+    try { theme = Stores.ThemeStore.theme; } catch (e) {}
+    if (theme !== cacheTheme) { colorCache.clear(); cacheTheme = theme; }
+    const key = names.join(",");
+    if (colorCache.has(key)) return colorCache.get(key);
+    let out = fallback;
+    try {
+      const T = valenced.discord.common.tokens.Tokens.default;
+      for (let i = 0; i < names.length; i++) {
+        if (T.colors[names[i]]) { out = T.internal.resolveSemanticColor(theme, T.colors[names[i]]); break; }
+      }
+    } catch (e) {}
+    colorCache.set(key, out);
+    return out;
+  };
+  const thumbColor = () => color(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_ICON_DEFAULT", "INTERACTIVE_NORMAL"], "#E5E7EB");
+
+  const listeners = new Set();
+  let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
+  const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
+  const send = (row) => {
+    if (!commands || !chatRef) return;
+    mine = true;
+    try { commands.scrollTo(chatRef, Math.max(0, Math.round(row)), CFG.animated, false, 0); } finally { mine = false; }
+  };
+
+  const hooks = [];
+  const findCommands = (force) => {
+    if (commands) return;
+    const now = Date.now();
+    if (!force && now - lastLookup < 2000) return;
+    lastLookup = now;
+    for (const pair of finders.lookupModules(finders.filters.withProps("Commands"))) {
+      const m = pair[0];
+      const c = m && m.Commands;
+      if (!c || !c.scrollTo || !c.scrollIntoView || !c.updateRows) continue;
+      commands = c;
+      ["scrollTo", "scrollIntoView", "scrollToBottom"].forEach((key) => {
+        if (typeof c[key] !== "function") return;
+        hooks.push(valenced.patcher.instead(c, key, (args, original) => {
+          if (args[0]) chatRef = args[0];
+          if (alive && !mine) {
+            if (key === "scrollToBottom") cancelSettle();
+            else if (Date.now() < quietUntil) {
+              if (pending != null) {
+                const row = pending;
+                pending = null;
+                setTimeout(() => send(row), 0);
+              }
+              return;
+            }
+          }
+          return original.apply(c, args);
+        }));
+      });
+      ["updateRows", "clearRows"].forEach((key) => {
+        if (typeof c[key] !== "function") return;
+        hooks.push(valenced.patcher.instead(c, key, (args, original) => {
+          if (args[0]) chatRef = args[0];
+          return original.apply(c, args);
+        }));
+      });
+      return;
+    }
+  };
+  findCommands(true);
+
+  function Scrollable(compProps) {
+    const sv = compProps.sv;
+    const rawProps = sv.props || {};
+    const userRef = rawProps.ref;
+    const props = Object.assign({}, rawProps);
+    delete props.ref;
+
+    const TH = CFG.thumbH;
+    const [box, setBox] = React.useState(null);
+    const [drag, setDrag] = React.useState(false);
+    const top = React.useRef(new RN.Animated.Value(0)).current;
+    const fade = React.useRef(new RN.Animated.Value(CFG.idleOpacity)).current;
+    const node = React.useRef(null);
+    const propsRef = React.useRef(props);
+    propsRef.current = props;
+    const s = React.useRef({
+      y: 0, content: 0, view: 0, start: 0, drag: false, box: null, shown: null,
+      timer: null, awake: false, flipped: false, guild: false, target: null,
+    }).current;
+
+    const setRef = React.useCallback((n) => {
+      node.current = n;
+      s.target = null;
+      if (typeof userRef === "function") return userRef(n);
+      if (userRef && typeof userRef === "object") userRef.current = n;
+    }, [userRef]);
+
+    const flatStyle = RN.StyleSheet.flatten(props.style);
+    const transforms = (flatStyle && Array.isArray(flatStyle.transform)) ? flatStyle.transform : [];
+    s.flipped = Boolean(props.isInvertedVirtualizedList) || transforms.some((t) => t && (t.scaleY === -1 || t.scale === -1));
+    s.guild = Boolean(s.box && s.box.x < 40 && s.box.width > 40 && s.box.width < 110);
+
+    const api = React.useMemo(() => {
+      const getBounds = () => {
+        const b = s.box;
+        if (!b) return { top: 4, height: 200 };
+        const dim = RN.Dimensions.get("window");
+        const winH = dim.height || 904;
+        if (s.guild) {
+          const px = dim.scale || 3;
+          const topC = Math.max(48, Math.min(winH * 0.25, CFG.guildTopPx / px));
+          const botC = Math.max(topC + 120, Math.min(winH * 0.88, CFG.guildBottomPx / px));
+          const t = Math.round(topC - CFG.thumbH / 2);
+          return { top: t, height: Math.max(80, Math.round(botC + CFG.thumbH / 2) - t) };
+        }
+        const guard = Math.round(winH * 0.122);
+        const maxBottom = Math.min(b.y + b.height - 4, winH - guard);
+        const startY = b.y + 4;
+        return { top: startY, height: Math.max(80, maxBottom - startY) };
+      };
+      const max = () => Math.max(1, s.content - s.view);
+      const travel = () => Math.max(1, getBounds().height - CFG.thumbH);
+      const place = () => {
+        const r = Math.max(0, Math.min(1, s.y / max()));
+        top.setValue((s.flipped ? 1 - r : r) * travel());
+      };
+      const animate = (v) => RN.Animated.timing(fade, { toValue: v, duration: 150, useNativeDriver: true }).start();
+      const wake = () => {
+        if (!s.awake) { s.awake = true; animate(1); }
+        clearTimeout(s.timer);
+        s.timer = setTimeout(() => {
+          if (!s.drag) { s.awake = false; animate(CFG.idleOpacity); }
+        }, CFG.fadeDelay);
+      };
+      const same = (a, b) => a === b || (a && b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
+      const update = () => {
+        const b = s.box;
+        const next = (b && s.view > CFG.minView && s.content > s.view * 1.02) ? b : null;
+        if (!same(s.shown, next)) { s.shown = next; setBox(next); }
+        place();
+      };
+      const scrollTarget = () => {
+        if (s.target) return s.target;
+        const cur = node.current;
+        let t = null;
+        if (cur && typeof cur.scrollTo === "function") t = cur;
+        else if (cur && typeof cur.getScrollResponder === "function") t = cur.getScrollResponder();
+        if (t && typeof t.scrollTo === "function") s.target = t;
+        return s.target;
+      };
+      const release = () => { s.drag = false; setDrag(false); wake(); };
+      const pan = RN.PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: () => {
+          s.drag = true; s.start = s.y; s.awake = true;
+          clearTimeout(s.timer);
+          setDrag(true); animate(1);
+        },
+        onPanResponderMove: (_, g) => {
+          const dy = s.flipped ? -g.dy : g.dy;
+          const m = max();
+          const ratio = Math.max(0, Math.min(1, (s.start + (dy / travel()) * m) / m));
+          s.y = ratio <= 0.02 ? 0 : ratio >= 0.98 ? m : ratio * m;
+          place();
+          const t = scrollTarget();
+          if (t) t.scrollTo({ y: s.y, animated: false });
+        },
+        onPanResponderRelease: release,
+        onPanResponderTerminate: release,
+      });
+      const handlers = {
+        onScroll: (e) => {
+          const p = propsRef.current;
+          if (typeof p.onScroll === "function") p.onScroll(e);
+          const n = e && e.nativeEvent;
+          if (!n || !n.contentSize || !n.layoutMeasurement) return;
+          s.content = n.contentSize.height;
+          s.view = n.layoutMeasurement.height;
+          if (!s.drag) { s.y = n.contentOffset.y; wake(); }
+          update();
+        },
+        onLayout: (e) => {
+          const p = propsRef.current;
+          if (typeof p.onLayout === "function") p.onLayout(e);
+          s.box = Object.assign({}, e.nativeEvent.layout);
+          s.view = s.box.height;
+          update();
+        },
+        onContentSizeChange: (w, height) => {
+          const p = propsRef.current;
+          if (typeof p.onContentSizeChange === "function") p.onContentSizeChange(w, height);
+          s.content = height;
+          update();
+        },
+      };
+      return { getBounds, pan, handlers };
+    }, []);
+
+    React.useEffect(() => () => clearTimeout(s.timer), []);
+
+    const list = orig.jsx.call(R, sv.type, Object.assign({}, props, api.handlers, {
+      ref: setRef,
+      scrollEventThrottle: 16,
+      showsVerticalScrollIndicator: false,
+    }), "zeno-list");
+
+    if (!box || !alive) return list;
+
+    const bounds = api.getBounds();
+    const guild = s.guild;
+    const w = guild ? 32 : 56;
+    const bar = h(RN.View, {
+      key: "zeno-bar",
+      pointerEvents: "box-none",
+      style: guild
+        ? { position: "absolute", left: 2, top: bounds.top, width: w, height: bounds.height, zIndex: 40, elevation: 40 }
+        : { position: "absolute", right: 0, top: bounds.top, width: w, height: bounds.height, zIndex: 30, elevation: 30 },
+    }, h(RN.Animated.View, Object.assign({}, api.pan.panHandlers, {
+      collapsable: false,
+      hitSlop: HIT_SLOP,
+      style: {
+        height: TH, width: w,
+        alignItems: guild ? "flex-start" : "flex-end",
+        justifyContent: "center",
+        transform: [{ translateY: top }],
+      },
+    }), h(RN.Animated.View, {
+      pointerEvents: "none",
+      style: {
+        opacity: fade,
+        marginRight: guild ? 0 : 3,
+        height: Math.min(46, TH - 8),
+        width: drag ? 9 : 6,
+        borderRadius: 5,
+        backgroundColor: thumbColor(),
+      },
+    })));
+
+    return h(React.Fragment, null, list, bar);
+  }
+
+  const storeSig = () => {
+    const c = Stores.SelectedChannelStore.getChannelId();
+    const m = c ? Stores.MessageStore.getMessages(c) : null;
+    const n = (m && m._array) ? m._array.length : 0;
+    let th = "";
+    try { th = String(Stores.ThemeStore.theme); } catch (e) {}
+    return c + "|" + n + "|" + (m && m.hasMoreBefore ? 1 : 0) + (m && m.hasMoreAfter ? 1 : 0) + "|" + th;
+  };
+
+  function Bar() {
+    const TH = CFG.thumbH;
+    const [, refresh] = React.useReducer((x) => x + 1, 0);
+    const [drag, setDrag] = React.useState(false);
+    const pos = React.useRef(new RN.Animated.Value(1)).current;
+    const fade = React.useRef(new RN.Animated.Value(CFG.chatIdleOpacity)).current;
+    const s = React.useRef({
+      ratio: 1, base: 1, baseDy: 0, peak: 0, edge: 0,
+      id: null, cid: null, row: null, rows: 0, rowsFor: 0,
+      first: null, oldest: null, inverted: false,
+      timer: null, fetching: false, drag: false, last: 0, H: 300, sig: "",
+    }).current;
+
+    const cid = Stores.SelectedChannelStore.getChannelId();
+    const messages = cid ? Stores.MessageStore.getMessages(cid) : null;
+    const count = (messages && messages._array) ? messages._array.length : 0;
+    const canScroll = Boolean(messages) && (messages.hasMoreBefore || messages.hasMoreAfter || count > 6);
+
+    const fn = React.useMemo(() => {
+      const msgs = () => (s.cid ? Stores.MessageStore.getMessages(s.cid) : null);
+      const list = () => {
+        const m = msgs();
+        return (m && m._array) ? m._array : [];
+      };
+      const thumb = (r) => { s.ratio = Math.max(0, Math.min(1, r)); pos.setValue(s.ratio); };
+      const animate = (v) => RN.Animated.timing(fade, { toValue: v, duration: 160, useNativeDriver: true }).start();
+
+      const load = (l, i) => {
+        const m = msgs();
+        if (s.fetching || !m || m.loadingMore || !actions || typeof actions.fetchMessages !== "function" || !l.length) return;
+        let query = null;
+        if (i <= 14 && m.hasMoreBefore) query = { before: l[0].id };
+        else if (i >= l.length - 15 && m.hasMoreAfter) query = { after: l[l.length - 1].id };
+        if (!query) return;
+        s.fetching = true;
+        const done = () => { s.fetching = false; };
+        const fallback = setTimeout(done, 1500);
+        Promise.resolve()
+          .then(() => actions.fetchMessages(Object.assign({ channelId: s.cid, limit: 60 }, query)))
+          .catch(() => {})
+          .then(() => { clearTimeout(fallback); done(); });
+      };
+
+      const total = () => {
+        const l = list();
+        if (s.rows && s.rowsFor > 0) return Math.max(1, s.rows + (l.length - s.rowsFor));
+        const m = msgs();
+        const more = Boolean(m && m.hasMoreBefore);
+        const days = new Set(l.map((x) => new Date(Number(x.timestamp)).toDateString())).size;
+        return Math.max(1, l.length + days + (more ? 0 : 1));
+      };
+
+      const go = (wanted, forceExtreme) => {
+        const l = list();
+        if (!l.length || !s.cid) return;
+        if (s.oldest && l[0].id !== s.oldest) {
+          const added = l.findIndex((x) => x.id === s.oldest);
+          if (added > 0) {
+            if (s.row != null) s.row += added;
+            wanted += added;
+          }
+        }
+        s.oldest = l[0].id;
+        const rows = total();
+        let row = Math.max(0, Math.min(rows - 1, Math.round(wanted)));
+        if (forceExtreme === "top") row = 0;
+        if (forceExtreme === "bottom") row = rows - 1;
+
+        let idx = Math.max(0, Math.min(l.length - 1, Math.round((row / Math.max(1, rows - 1)) * (l.length - 1))));
+        if (forceExtreme === "top") idx = 0;
+        else if (forceExtreme === "bottom") idx = l.length - 1;
+
+        load(l, idx);
+
+        const message = l[idx];
+        if (row === s.row && s.id === message.id && forceExtreme == null) return;
+        quietUntil = Date.now() + 1800;
+        findCommands();
+
+        if (commands && chatRef) {
+          pending = null;
+          if (forceExtreme === "bottom" && typeof commands.scrollToBottom === "function") {
+            mine = true;
+            try { commands.scrollToBottom(chatRef, CFG.animated); } finally { mine = false; }
+          } else {
+            send(s.inverted ? Math.max(0, rows - 1 - row) : row);
+          }
+        } else {
+          pending = row;
+          if (Date.now() - s.last > 250) {
+            s.last = Date.now();
+            if (actions && typeof actions.jumpToMessage === "function") {
+              actions.jumpToMessage({ channelId: s.cid, messageId: message.id, flash: false, jumpType: "INSTANT" });
+            }
+          }
+        }
+
+        s.row = row;
+        if (s.id !== message.id) {
+          s.id = message.id;
+          refresh();
+        }
+      };
+
+      const stopAuto = () => {
+        if (s.timer) { clearInterval(s.timer); s.timer = null; }
+        s.edge = 0;
+      };
+
+      const auto = (dir, dy) => {
+        if (s.edge === dir && s.timer) return;
+        stopAuto();
+        s.edge = dir;
+        s.peak = dy;
+        thumb(dir < 0 ? 0 : 1);
+        const stepOnce = () => {
+          const rows = total();
+          const cur = (s.row != null) ? s.row : (dir < 0 ? rows - 1 : 0);
+          const span = Math.max(1, Math.round(rows / 16));
+          const next = dir < 0 ? Math.max(0, cur - span) : Math.min(rows - 1, cur + span);
+          if (next === cur) {
+            const m = msgs();
+            const more = m && (dir < 0 ? m.hasMoreBefore : m.hasMoreAfter);
+            if (!more || s.fetching) return;
+          }
+          go(next, next === 0 ? "top" : next === rows - 1 ? "bottom" : null);
+        };
+        stepOnce();
+        s.timer = setInterval(stepOnce, 35);
+      };
+
+      const settle = () => {
+        quietUntil = Date.now() + 2000;
+        const row = pending;
+        const curFirst = list()[0];
+        const oldest = curFirst ? curFirst.id : null;
+        cancelSettle();
+        if (row != null && row >= 0) {
+          timers = [140, 420].map((ms) => setTimeout(() => {
+            if (!alive || !commands || !chatRef || s.drag) return;
+            const added = oldest ? Math.max(0, list().findIndex((x) => x.id === oldest)) : 0;
+            const target = row + added;
+            pending = null;
+            send(s.inverted ? Math.max(0, total() - 1 - target) : target);
+          }, ms));
+        }
+      };
+
+      const pan = RN.PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: () => {
+          cancelSettle();
+          pending = null;
+          s.cid = Stores.SelectedChannelStore.getChannelId();
+          const l = list();
+          s.row = (s.first != null) ? s.first : Math.round(s.ratio * Math.max(0, total() - 1));
+          s.oldest = (l[0] && l[0].id) ? l[0].id : null;
+          s.id = null;
+          s.base = s.ratio;
+          s.baseDy = 0;
+          s.drag = true;
+          setDrag(true);
+          animate(1);
+        },
+        onPanResponderMove: (_, g) => {
+          const l = list();
+          if (l.length < 2 || s.H <= 1) return;
+          const dy = g.dy;
+          if (s.edge) {
+            s.peak = s.edge < 0 ? Math.min(s.peak, dy) : Math.max(s.peak, dy);
+            if ((dy - s.peak) * -s.edge < 10) return;
+            stopAuto();
+            s.base = Math.max(0.05, Math.min(0.95, ((s.row != null) ? s.row : 0) / Math.max(1, total() - 1)));
+            s.baseDy = dy;
+          }
+          const raw = s.base + (dy - s.baseDy) / s.H;
+          if (raw <= 0.03 && dy <= s.baseDy) return auto(-1, dy);
+          if (raw >= 0.97 && dy >= s.baseDy) return auto(1, dy);
+          thumb(raw);
+          go(Math.round(s.ratio * Math.max(0, total() - 1)));
+        },
+        onPanResponderRelease: () => {
+          const l = list();
+          const edgeDir = s.edge;
+          stopAuto();
+          s.drag = false;
+          s.id = null;
+          if (l.length > 0) {
+            s.last = 0;
+            if (edgeDir < 0 || s.ratio <= 0.04) { thumb(0); go(0, "top"); }
+            else if (edgeDir > 0 || s.ratio >= 0.96) { thumb(1); go(total() - 1, "bottom"); }
+            else if (l.length > 1) { s.row = null; go(Math.round(s.ratio * Math.max(0, total() - 1))); }
+          }
+          settle();
+          setDrag(false);
+          animate(CFG.chatIdleOpacity);
+        },
+        onPanResponderTerminate: () => {
+          stopAuto();
+          s.drag = false;
+          s.id = null;
+          settle();
+          setDrag(false);
+          animate(CFG.chatIdleOpacity);
+        },
+      });
+
+      return { list, thumb, total, stopAuto, pan };
+    }, []);
+
+    React.useEffect(() => {
+      const follow = (e) => {
+        const currentCid = Stores.SelectedChannelStore.getChannelId();
+        if (!currentCid || currentCid !== s.cid) return;
+        const l = fn.list();
+        const msgObj = Stores.MessageStore.getMessages(s.cid);
+        const more = Boolean(msgObj && msgObj.hasMoreBefore);
+        let first = e.firstVisibleMessageIndex;
+        let last = e.lastVisibleMessageIndex;
+        if (!l.length || !(first >= 0) || !(last >= 0)) return;
+        let pf = (e.firstVisibleMessagePercentVisible != null) ? e.firstVisibleMessagePercentVisible : 1;
+        let pl = (e.lastVisibleMessagePercentVisible != null) ? e.lastVisibleMessagePercentVisible : 1;
+        if (pf > 1 || pl > 1) { pf /= 100; pl /= 100; }
+        if (e.isAtBottom && Math.min(first, last) === 0 && l.length > 10) s.inverted = true;
+
+        let rows;
+        if (s.rows && s.rowsFor > 0) rows = s.rows + (l.length - s.rowsFor);
+        else {
+          const days = new Set(l.map((m) => new Date(Number(m.timestamp)).toDateString())).size;
+          rows = l.length + days + (more ? 0 : 1);
+        }
+        if (e.isAtBottom && !s.inverted) {
+          s.rows = rows = Math.max(first, last) + 1;
+          s.rowsFor = l.length;
+        }
+        rows = Math.max(rows, first + 1, last + 1);
+        if (s.inverted) {
+          const nf = rows - 1 - last;
+          last = rows - 1 - first;
+          first = nf;
+          const t = pf; pf = pl; pl = t;
+        }
+        if (first > last) {
+          const ti = first; first = last; last = ti;
+          const tp = pf; pf = pl; pl = tp;
+        }
+        s.first = first;
+        if (!s.drag) s.row = first;
+
+        if (e.dragging && !s.drag) cancelSettle();
+        if (s.drag) return;
+
+        const above = Math.max(0, first + 1 - pf);
+        const below = Math.max(0, rows - last - pl);
+        s.id = null;
+        if (e.isAtBottom) return fn.thumb(1);
+        if (e.isFirstMessageVisible && !more && above < 1) return fn.thumb(0);
+        fn.thumb(above / Math.max(0.001, above + below));
+      };
+      listeners.add(follow);
+      return () => listeners.delete(follow);
+    }, []);
+
+    React.useEffect(() => {
+      s.sig = storeSig();
+      const onChange = () => {
+        if (!alive) return;
+        const next = storeSig();
+        if (next !== s.sig) { s.sig = next; refresh(); }
+      };
+      const stores = [Stores.SelectedChannelStore, Stores.MessageStore, Stores.ThemeStore];
+      stores.forEach((st) => { if (st && typeof st.addChangeListener === "function") st.addChangeListener(onChange); });
+      return () => {
+        fn.stopAuto();
+        cancelSettle();
+        stores.forEach((st) => { if (st && typeof st.removeChangeListener === "function") st.removeChangeListener(onChange); });
+      };
+    }, []);
+
+    React.useEffect(() => {
+      fn.stopAuto();
+      cancelSettle();
+      pending = null;
+      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: false, fetching: false });
+      fn.thumb(1);
+    }, [cid]);
+
+    React.useEffect(() => {
+      if (s.drag || !s.id) return;
+      const l = fn.list();
+      const i = s.id ? l.findIndex((m) => m.id === s.id) : -1;
+      if (i >= 0 && l.length > 1) fn.thumb(i / (l.length - 1));
+    }, [count]);
+
+    const anchor = React.useRef(null);
+    const [bottom, setBottom] = React.useState(0);
+    const measure = React.useCallback(() => {
+      const a = anchor.current;
+      if (a && typeof a.measureInWindow === "function") {
+        a.measureInWindow((_x, y) => {
+          if (y > 0) setBottom((prev) => (Math.abs(prev - y) > 2 ? y : prev));
+        });
+      }
+    }, []);
+    React.useEffect(() => { measure(); });
+    React.useEffect(() => {
+      const subs = ["keyboardDidShow", "keyboardDidHide"].map((n) =>
+        (RN.Keyboard && typeof RN.Keyboard.addListener === "function")
+          ? RN.Keyboard.addListener(n, () => setTimeout(measure, 100))
+          : null);
+      return () => subs.forEach((x) => { if (x && typeof x.remove === "function") x.remove(); });
+    }, []);
+
+    const sbH = (RN.StatusBar && RN.StatusBar.currentHeight != null) ? RN.StatusBar.currentHeight : 40;
+    const topY = sbH + 64;
+    const winH = RN.Dimensions.get("window").height;
+    const baseBottom = bottom ? (bottom - 52) : (winH - 150);
+    const H = Math.max(140, Math.round(baseBottom - 12 - topY));
+    s.H = Math.max(40, H - TH);
+
+    if (!canScroll || !alive) return null;
+
+    let date = "";
+    if (drag && s.id) {
+      const current = fn.list().find((m) => m.id === s.id);
+      if (current) {
+        const d = new Date(Number(current.timestamp));
+        date = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+    const translate = [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [0, H - TH] }) }];
+
+    return h(RN.View, { ref: anchor, collapsable: false, onLayout: measure, pointerEvents: "box-none", style: { height: 0, zIndex: 20, overflow: "visible" } },
+      h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", right: 0, bottom: 28, height: H, width: 220 } },
+        h(RN.Animated.View, Object.assign({}, fn.pan.panHandlers, {
+          collapsable: false,
+          hitSlop: HIT_SLOP,
+          style: { position: "absolute", right: 0, top: 0, height: TH, width: 58, alignItems: "flex-end", justifyContent: "center", transform: translate },
+        }), h(RN.Animated.View, {
+          pointerEvents: "none",
+          style: { opacity: fade, marginRight: 3, height: 60, width: drag ? 11 : 7, borderRadius: 6, backgroundColor: thumbColor() },
+        })),
+        date ? h(RN.Animated.View, {
+          pointerEvents: "none",
+          style: { position: "absolute", right: 60, top: 20, transform: translate, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, elevation: 4, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
+        }, h(RN.Text, { style: { fontSize: 12, fontWeight: "600", color: color(["TEXT_DEFAULT", "TEXT_NORMAL"], "#F2F3F5") } }, date)) : null));
+  }
+
+  const wrapped = new WeakMap();
+  let lastEvt = null;
+  const wrapScroll = (f) => {
+    if (f.__zeno) return f;
+    let w = wrapped.get(f);
+    if (!w) {
+      w = function () {
+        const e = arguments[0] && arguments[0].nativeEvent;
+        if (e && alive && e !== lastEvt) {
+          lastEvt = e;
+          listeners.forEach((l) => { try { l(e); } catch (err) {} });
+        }
+        return f.apply(this, arguments);
+      };
+      w.__zeno = true;
+      wrapped.set(f, w);
+    }
+    return w;
+  };
+  const wrapDebug = (name, prop, f) => {
+    if (f.__zenoDbg) return f;
+    let w = wrapped.get(f);
+    if (!w) {
+      w = function () {
+        const e = arguments[0] && arguments[0].nativeEvent;
+        if (e) events[name + "." + prop] = Object.keys(e).join("/");
+        return f.apply(this, arguments);
+      };
+      w.__zenoDbg = true;
+      wrapped.set(f, w);
+    }
+    return w;
+  };
+
+  const getCompName = (t) => {
+    if (t.displayName) return t.displayName;
+    if (t.name) return t.name;
+    if (t.type && (t.type.displayName || t.type.name)) return t.type.displayName || t.type.name;
+    if (t.render && (t.render.displayName || t.render.name)) return t.render.displayName || t.render.name;
+    return null;
+  };
+  const typeInfo = new WeakMap();
+  const infoFor = (t) => {
+    if (!t || (typeof t !== "function" && typeof t !== "object")) return null;
+    let i = typeInfo.get(t);
+    if (i) return i;
+    const name = getCompName(t);
+    i = {
+      name,
+      spy: Boolean(name) && /DCD|chat|^messages/i.test(name),
+      seen: Boolean(name) && /chat|message|scroll/i.test(name),
+    };
+    typeInfo.set(t, i);
+    return i;
+  };
+
+  const orig = {};
+  const hook = (key) => (args, original) => {
+    if (!orig[key]) orig[key] = original;
+    if (!orig.jsx) orig.jsx = original;
+    if (!alive) return Reflect.apply(original, R, args);
+
+    const t = args[0];
+    let p = args[1];
+    const info = infoFor(t);
+
+    if (p) {
+      let copy = null;
+      if (typeof p.onChatScrollPosition === "function" && !p.onChatScrollPosition.__zeno) {
+        copy = Object.assign({}, p, { onChatScrollPosition: wrapScroll(p.onChatScrollPosition) });
+      }
+      if (CFG.debug && info && info.spy) {
+        for (const k in p) {
+          if (k !== "onChatScrollPosition" && /^on[A-Z]/.test(k) && typeof p[k] === "function") {
+            if (!copy) copy = Object.assign({}, p);
+            copy[k] = wrapDebug(info.name, k, p[k]);
+          }
+        }
+      }
+      if (copy) { p = copy; args = [t, p].concat(Array.prototype.slice.call(args, 2)); }
+    }
+
+    if (t === RN.ScrollView && p && !p.horizontal && p.scrollEnabled !== false &&
+        (p.onScroll == null || typeof p.onScroll === "function")) {
+      return original.call(R, Scrollable, { sv: { type: t, props: p } }, args[2]);
+    }
+
+    if (CFG.debug && info && info.seen) seen.add(info.name);
+    const el = Reflect.apply(original, R, args);
+    if (!info || info.name !== CFG.target) return el;
+    return original.call(R, React.Fragment, { children: [original.call(R, Bar, {}, "zeno-sb"), el] }, args[2]);
+  };
+
+  const unpatch = [
+    valenced.patcher.instead(R, "jsx", hook("jsx")),
+    valenced.patcher.instead(R, "jsxs", hook("jsxs")),
+  ];
+
+  const stop = () => {
+    alive = false;
+    unpatch.forEach((u) => { try { u(); } catch (e) {} });
+    hooks.forEach((u) => { try { u(); } catch (e) {} });
+    try { unsub(); } catch (e) {}
+    cancelSettle();
+    listeners.clear();
+    if (globalThis.__zenoSB) delete globalThis.__zenoSB;
+  };
+
+  globalThis.__zenoSB = {
+    off: stop,
+    config: CFG,
+    debug: (v) => { CFG.debug = Boolean(v); return CFG.debug; },
+    seen: () => Array.from(seen).join(", ") || "(active debug(true) puis navigue)",
+    target: (n) => { CFG.target = n; },
+    anime: (v) => { CFG.animated = Boolean(v); },
+    etat: () => JSON.stringify({
+      commandes: Boolean(commands),
+      ref: (chatRef && chatRef.__nativeTag) ? chatRef.__nativeTag : null,
+      actions: Boolean(actions),
+      ecouteurs: listeners.size,
+      cible: CFG.target,
+    }),
+    probe: () => JSON.stringify(events, null, 1),
+  };
+
+  cleanupFn = stop;
+}
+
+function onLoad() {
+  startPlugin();
+}
+
+function onUnload() {
+  if (typeof cleanupFn === "function") {
+    try { cleanupFn(); } catch (e) {}
+  }
+  cleanupFn = null;
+  alive = false;
+}
+
+module.exports = { onLoad, onUnload };
