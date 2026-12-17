@@ -318,13 +318,13 @@ function startPlugin() {
       showsVerticalScrollIndicator: false,
     }, drag ? { scrollEnabled: false } : null), "zeno-list");
 
-    if (!box || !alive) return list;
-
-    const bounds = api.getBounds();
+    const showBar = Boolean(box && alive);
+    const bounds = showBar ? api.getBounds() : { top: 0, height: 0 };
     const guild = s.guild;
     const w = guild ? 32 : 44;
     const bar = h(RN.View, {
       key: "zeno-bar",
+      collapsable: false,
       pointerEvents: "box-none",
       style: guild
         ? { position: "absolute", left: 2, top: bounds.top, width: w, height: bounds.height, zIndex: 40, elevation: 40 }
@@ -350,7 +350,7 @@ function startPlugin() {
       },
     }))));
 
-    return h(React.Fragment, null, list, bar);
+    return h(React.Fragment, null, list, showBar ? bar : null);
   }
 
   const storeSig = () => {
@@ -813,7 +813,7 @@ function startPlugin() {
     if (CFG.debug && info && info.seen) seen.add(info.name);
     const el = Reflect.apply(original, R, args);
     if (!info || info.name !== CFG.target) return el;
-    return original.call(R, React.Fragment, { children: [original.call(R, Bar, {}, "zeno-sb"), el] }, args[2]);
+    return original.call(R, React.Fragment, { children: [el, original.call(R, Bar, {}, "zeno-sb")] }, args[2]);
   };
 
   const unpatch = [
