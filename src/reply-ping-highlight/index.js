@@ -424,6 +424,15 @@
           }
           return payload;
         }),
+        onFluxEventDispatched("LOAD_NOTIFICATION_CENTER_ITEMS_SUCCESS", (payload) => {
+          try {
+            if (syntheticInbox.size > 0) {
+              setTimeout(emitInboxChange, 50);
+              setTimeout(emitInboxChange, 250);
+            }
+          } catch (_) {}
+          return payload;
+        }),
         onFluxEventDispatched("LOAD_MESSAGES_SUCCESS", (payload) => {
           let addedFromHistory = false;
           const now = Date.now();
