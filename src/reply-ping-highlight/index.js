@@ -204,7 +204,11 @@
 
       const emitInboxChange = () => {
         try {
-          Stores.NotificationCenterItemsStore?.emitChange?.();
+          const store = Stores.NotificationCenterItemsStore;
+          store?.emitChange?.();
+          // emitChange peut attendre le prochain dispatch : on previent aussi l'onglet ouvert directement.
+          store?._changeCallbacks?.invokeAll?.();
+          store?._reactChangeCallbacks?.invokeAll?.();
         } catch (_) {}
       };
 
