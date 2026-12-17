@@ -788,8 +788,14 @@ function onUnload() {
   alive = false;
 }
 
-exports.onLoad = function onLoad() { try { startPlugin(); } catch (e) { console.error('[Scrollbar] onLoad error:', e); } };
-exports.onUnload = function onUnload() { try { if (typeof cleanupFn === 'function') cleanupFn(); } catch (e) {} cleanupFn = null; alive = false; };
+Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+
+exports.default = plugin({
+  start({ cleanup }) {
+    startPlugin();
+    cleanup(onUnload);
+  },
+});
 
 return exports;
 })({});
