@@ -17,25 +17,41 @@
 
       const syntheticInbox = new Map(); // messageId -> notification-center-item
 
-      const isFrench = () => {
+      const getLang = () => {
         try {
           const loc =
             Stores.LocaleStore?.locale ||
             Stores.UserSettingsProtoStore?.settings?.localization?.locale?.value ||
             Intl?.DateTimeFormat?.().resolvedOptions?.().locale ||
             "en";
-          return String(loc).toLowerCase().startsWith("fr");
+          return String(loc).toLowerCase().split(/[-_]/)[0];
         } catch (_) {
-          return false;
+          return "en";
         }
       };
 
+      const I18N = {
+        en: { user: "User", replied: (n, s, c) => `**${n}** replied to you in ${s}${c}:` },
+        fr: { user: "Utilisateur", replied: (n, s, c) => `**${n}** t'a répondu dans ${s}${c}\u00a0:` },
+        es: { user: "Usuario", replied: (n, s, c) => `**${n}** te respondió en ${s}${c}:` },
+        de: { user: "Benutzer", replied: (n, s, c) => `**${n}** hat dir in ${s}${c} geantwortet:` },
+        pt: { user: "Usuário", replied: (n, s, c) => `**${n}** respondeu a você em ${s}${c}:` },
+        it: { user: "Utente", replied: (n, s, c) => `**${n}** ti ha risposto in ${s}${c}:` },
+        nl: { user: "Gebruiker", replied: (n, s, c) => `**${n}** heeft op je gereageerd in ${s}${c}:` },
+        ru: { user: "Пользователь", replied: (n, s, c) => `**${n}** ответил(а) вам в ${s}${c}:` },
+        pl: { user: "Użytkownik", replied: (n, s, c) => `**${n}** odpowiedział(a) ci w ${s}${c}:` },
+        tr: { user: "Kullanıcı", replied: (n, s, c) => `**${n}** sana ${s}${c} kanalında yanıt verdi:` },
+        ja: { user: "ユーザー", replied: (n, s, c) => `**${n}** が ${s}${c} であなたに返信しました:` },
+        ko: { user: "사용자", replied: (n, s, c) => `**${n}**님이 ${s}${c}에서 회원님에게 답장했습니다:` },
+        zh: { user: "用户", replied: (n, s, c) => `**${n}** 在 ${s}${c} 回复了你:` },
+      };
+
+      const getDict = () => I18N[getLang()] || I18N.en;
+
       const t = {
-        unknownUser: () => (isFrench() ? "Utilisateur" : "User"),
+        unknownUser: () => getDict().user,
         repliedBody: (name, serverPart, channelPart) =>
-          isFrench()
-            ? `**${name}** t'a répondu dans ${serverPart}${channelPart}\u00a0:`
-            : `**${name}** replied to you in ${serverPart}${channelPart}:`,
+          getDict().replied(name, serverPart, channelPart),
       };
 
       // Ids Discord (BigInt) : du plus recent au plus ancien.
@@ -107,7 +123,7 @@
           id: compact.id,
           bundle_id: String(compact.id).padStart(64, "0").slice(-64),
           type: "reply_mention",
-          body: isFrench() ? String(compact.body || "").replace(" replied to you in ", " t'a répondu dans ") : String(compact.body || "").replace(" t'a répondu dans ", " replied to you in ").replace("\u00a0:", ":"),
+          body: (() => { const m = String(compact.body || "").match(/^\*\*(.+?)\*\* .+ (?:in|dans|en|em) (.+?):?\s*$/); return m ? getDict().replied(m[1], "", m[2].replace(/\u00a0$/, "")) : String(compact.body || ""); })(),
           acked: Boolean(compact.acked),
           deeplink: compact.link,
           icon_url: buildAvatarUrl({ id: compact.uid, avatar: compact.av }),
