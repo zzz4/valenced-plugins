@@ -33,13 +33,13 @@
       "description": "Draggable scrollbar overlay across ScrollView lists, guild list, and chat channels.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.6"
+        "latest": "1.0.7"
       },
       "versions": {
-        "1.0.6": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.0.6.zip",
-          "sha256": "264ee45e98db5a01f6f423f891b4a5240b97b34d0830d0a0a8c2346be885f48d",
-          "size": 10287,
+        "1.0.7": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.0.7.zip",
+          "sha256": "572bc6b0e47a7748e1ac3436d27ca34b203b1414e20e57aa2161b978d189e381",
+          "size": 10314,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
