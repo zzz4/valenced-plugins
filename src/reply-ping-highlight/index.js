@@ -307,6 +307,22 @@
         };
       };
 
+      let cachedMsgRecordCtor = null;
+      const toMessageRecord = (msg, baseList) => {
+        if (!msg || msg.constructor?.name === "MessageRecord") return msg;
+        if (!cachedMsgRecordCtor) {
+          const list = Array.isArray(baseList) ? baseList : [];
+          const nat = list.find((x) => x?.message?.constructor?.name === "MessageRecord");
+          if (nat?.message?.constructor) cachedMsgRecordCtor = nat.message.constructor;
+        }
+        if (cachedMsgRecordCtor) {
+          try {
+            return new cachedMsgRecordCtor(msg);
+          } catch (_) {}
+        }
+        return msg;
+      };
+
       const mergeInboxItems = (baseItems) => {
         const list = Array.isArray(baseItems) ? baseItems : [];
         if (syntheticInbox.size === 0) return list;
@@ -323,7 +339,7 @@
         for (const [mid, item] of syntheticInbox) {
           if (existingIds.has(String(mid)) || existingIds.has(String(item.id))) continue;
           const liveMsg = Stores.MessageStore?.getMessage?.(item.message_channel_id, mid);
-          const clean = { ...item, message: liveMsg || item.message };
+          const clean = { ...item, message: toMessageRecord(liveMsg || item.message, list) };
           delete clean._savedAt;
           extras.push(clean);
         }

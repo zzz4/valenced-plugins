@@ -5,7 +5,7 @@
     "description":  "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
     "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
     "icon":  "AtIcon",
-    "version":  "1.4.8",
+    "version":  "1.4.9",
     "dependencies":  {
                          "valenced.api":  {
                                               "version":  "\u003e=1 \u003c2"
