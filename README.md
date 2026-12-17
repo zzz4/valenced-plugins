@@ -40,7 +40,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 - Works in chats, the server list and most scrollable lists (not the DM list).
 - Drag the thumb to move fast. The touch stays on the bar until you let go.
-- Shows the message date and time while dragging in a chat, in your language.
+- Shows the message date and time while dragging in a chat.
 - **Smooth scroll** setting: glides on slow drags in chats. Off by default for instant scrolling.
 
 </details>
