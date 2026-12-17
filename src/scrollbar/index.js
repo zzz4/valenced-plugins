@@ -1,7 +1,8 @@
 (function (exports) {
 const CFG = {
   debug: false,
-  animated: false,
+  animated: false,         // pilote par le reglage "Smooth scroll"
+  smoothRows: 2,           // smooth : au-dela de ce nombre de lignes, saut immediat
   target: "ChatInputGuardWrapper",
   thumbH: 56,
   idleOpacity: 0.88,
@@ -65,10 +66,25 @@ function startPlugin() {
   const listeners = new Set();
   let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
+  // Smooth scroll desactive : commande immediate.
+  // Active : une commande par image ; petit pas = glisse native, grand pas = immediat
+  let frame = null, nextRow = 0, lastRow = null;
+  const scrollRow = (row, smooth) => {
+    mine = true;
+    try { commands.scrollTo(chatRef, row, smooth, false, 0); } finally { mine = false; }
+  };
+  const flush = () => {
+    frame = null;
+    if (!alive || !commands || !chatRef || nextRow === lastRow) return;
+    const smooth = CFG.animated && lastRow != null && Math.abs(nextRow - lastRow) <= CFG.smoothRows;
+    lastRow = nextRow;
+    scrollRow(nextRow, smooth);
+  };
   const send = (row) => {
     if (!commands || !chatRef) return;
-    mine = true;
-    try { commands.scrollTo(chatRef, Math.max(0, Math.round(row)), CFG.animated, false, 0); } finally { mine = false; }
+    nextRow = Math.max(0, Math.round(row));
+    if (!CFG.animated) return scrollRow(nextRow, false);
+    if (frame == null) frame = requestAnimationFrame(flush);
   };
 
   const hooks = [];
@@ -430,6 +446,7 @@ function startPlugin() {
           if (forceExtreme === "bottom" && typeof commands.scrollToBottom === "function") {
             mine = true;
             try { commands.scrollToBottom(chatRef, CFG.animated); } finally { mine = false; }
+            lastRow = null;
           } else {
             send(s.inverted ? Math.max(0, rows - 1 - row) : row);
           }
@@ -489,12 +506,14 @@ function startPlugin() {
             const added = oldest ? Math.max(0, list().findIndex((x) => x.id === oldest)) : 0;
             const target = row + added;
             pending = null;
+            lastRow = null;
             send(s.inverted ? Math.max(0, total() - 1 - target) : target);
           }, ms));
         }
       };
 
       const grant = () => {
+        lastRow = null;
         cancelSettle();
         pending = null;
         s.cid = Stores.SelectedChannelStore.getChannelId();
@@ -847,8 +866,31 @@ function onUnload() {
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
+function Settings({ api }) {
+  const h = valenced.react.React.createElement;
+  const { ScrollView } = valenced.react.ReactNative;
+  const { TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
+  api.jsonStorage.use();
+  const enabled = Boolean(api.jsonStorage.cache?.smoothScroll);
+
+  return h(ScrollView, { contentContainerStyle: { padding: 16 } },
+    h(TableRowGroup, { title: "Chat" },
+      h(TableSwitchRow, {
+        label: "Smooth scroll",
+        subLabel: "Glide on slow drags. Turn off for the fastest, instant scrolling.",
+        value: enabled,
+        onValueChange: (value) => api.jsonStorage.set({ smoothScroll: value }),
+      })));
+}
+
 exports.default = plugin({
-  start({ cleanup }) {
+  jsonStorage: { load: true, default: { smoothScroll: false } },
+  SettingsComponent: Settings,
+  start({ cleanup, jsonStorage }) {
+    const apply = () => { CFG.animated = Boolean(jsonStorage.cache?.smoothScroll); };
+    apply();
+    cleanup(jsonStorage.subscribe(apply));
+    jsonStorage.get().then(apply).catch(() => {});
     startPlugin();
     cleanup(onUnload);
   },
