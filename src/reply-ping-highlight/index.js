@@ -106,7 +106,7 @@
         return {
           id: compact.id,
           bundle_id: `rph-${compact.id}`,
-          type: "recent_mention",
+          type: "reply_mention",
           body: isFrench() ? String(compact.body || "").replace(" replied to you in ", " t'a répondu dans ") : String(compact.body || "").replace(" t'a répondu dans ", " replied to you in ").replace("\u00a0:", ":"),
           acked: Boolean(compact.acked),
           deeplink: compact.link,
@@ -268,7 +268,7 @@
         return {
           id: rawMsg.id,
           bundle_id: `rph-${rawMsg.id}`,
-          type: "recent_mention",
+          type: "reply_mention",
           body,
           acked: forceAcked ?? false,
           deeplink,
