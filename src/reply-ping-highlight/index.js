@@ -202,13 +202,15 @@
         }, 600);
       };
 
+      let inboxVersion = 0;
+      let lastBaseRef = null;
+      let lastMergedVersion = -1;
+      let lastMergedResult = null;
+
       const emitInboxChange = () => {
+        inboxVersion++;
         try {
-          const store = Stores.NotificationCenterItemsStore;
-          store?.emitChange?.();
-          // emitChange peut attendre le prochain dispatch : on previent aussi l'onglet ouvert directement.
-          store?._changeCallbacks?.invokeAll?.();
-          store?._reactChangeCallbacks?.invokeAll?.();
+          Stores.NotificationCenterItemsStore?.emitChange?.();
         } catch (_) {}
       };
 
@@ -216,10 +218,7 @@
         if (!FileModule?.readFile) return;
         let raw = null;
         try {
-          const exists = FileModule.fileExists
-            ? await FileModule.fileExists("documents", CACHE_FILE)
-            : true;
-          if (exists) raw = await FileModule.readFile("documents", CACHE_FILE, "utf8");
+          raw = await FileModule.readFile("documents", CACHE_FILE, "utf8");
         } catch (_) {}
 
         if (!raw) {
@@ -311,6 +310,9 @@
       const mergeInboxItems = (baseItems) => {
         const list = Array.isArray(baseItems) ? baseItems : [];
         if (syntheticInbox.size === 0) return list;
+        if (baseItems === lastBaseRef && lastMergedVersion === inboxVersion && lastMergedResult) {
+          return lastMergedResult;
+        }
 
         const existingIds = new Set(list.map((it) => it?.message_id || it?.id));
         const extras = [];
@@ -320,10 +322,14 @@
           if (liveMsg) item.message = liveMsg;
           extras.push(item);
         }
-        if (extras.length === 0) return list;
+        const result = extras.length === 0
+          ? list
+          : [...extras.sort((a, b) => compareIdsDesc(a.id, b.id)), ...list];
 
-        extras.sort((a, b) => compareIdsDesc(a.id, b.id));
-        return [...extras, ...list];
+        lastBaseRef = baseItems;
+        lastMergedVersion = inboxVersion;
+        lastMergedResult = result;
+        return result;
       };
 
       const promote = (msg) => {
@@ -428,15 +434,7 @@
           }
           return payload;
         }),
-        onFluxEventDispatched("LOAD_NOTIFICATION_CENTER_ITEMS_SUCCESS", (payload) => {
-          try {
-            if (syntheticInbox.size > 0) {
-              setTimeout(emitInboxChange, 50);
-              setTimeout(emitInboxChange, 250);
-            }
-          } catch (_) {}
-          return payload;
-        }),
+
         onFluxEventDispatched("LOAD_MESSAGES_SUCCESS", (payload) => {
           let addedFromHistory = false;
           const now = Date.now();
