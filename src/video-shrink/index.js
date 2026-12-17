@@ -41,7 +41,64 @@
     return job;
   }
 
-  let progressText = "Preparing...";
+    const isFrench = () => {
+    try {
+      const stores = valenced.discord?.flux?.Stores;
+      const loc =
+        stores?.LocaleStore?.locale ||
+        stores?.UserSettingsProtoStore?.settings?.localization?.locale?.value ||
+        Intl?.DateTimeFormat?.().resolvedOptions?.().locale ||
+        "en";
+      return String(loc).toLowerCase().startsWith("fr");
+    } catch (_) {
+      return false;
+    }
+  };
+
+  const t = {
+    preparing: () => (isFrench() ? "Préparation..." : "Preparing..."),
+    readingIndex: () => (isFrench() ? "Lecture de l'index..." : "Reading index..."),
+    preparingUpload: () => (isFrench() ? "Préparation de l'envoi..." : "Preparing upload..."),
+    downloading: (p) => (isFrench() ? `Téléchargement ${p}%` : `Downloading ${p}%`),
+    uploading: (p) => (isFrench() ? `Envoi ${p}%` : `Uploading ${p}%`),
+    uploadingDots: () => (isFrench() ? "Envoi..." : "Uploading..."),
+    cancel: () => (isFrench() ? "Annuler" : "Cancel"),
+    cancelled: () => (isFrench() ? "Annulé" : "Cancelled"),
+    sent: () => (isFrench() ? "Envoyé" : "Sent"),
+    sentWithNotes: (n) => (isFrench() ? `Envoyé (${n})` : `Sent (${n})`),
+    sentLink: () => (isFrench() ? "Lien envoyé" : "Sent link"),
+    sentLinkCopied: () => (isFrench() ? "Lien envoyé (erreur copiée)" : "Sent link (error copied)"),
+    sendFailed: () => (isFrench() ? "Échec de l'envoi" : "Send failed"),
+    sendFailedCopied: () => (isFrench() ? "Échec de l'envoi (erreur copiée)" : "Send failed (error copied)"),
+    tooLarge: (n) => (isFrench() ? `${n} trop lourd(s)` : `${n} too large`),
+    firstOnly: (n) => (isFrench() ? `${n} premiers seulement` : `first ${n} only`),
+    tooLargeSentLink: () => (isFrench() ? "Trop lourd - lien envoyé" : "Too large - sent link instead"),
+    runningTitle: () => (isFrench() ? "Envoi déjà en cours" : "Already uploading"),
+    runningBody: () => (isFrench() ? "Ce lien est déjà en cours d'envoi dans ce salon." : "This link is still being uploaded in this channel."),
+    cancelUpload: () => (isFrench() ? "Annuler l'envoi" : "Cancel Upload"),
+    sendLink: () => (isFrench() ? "Envoyer le lien" : "Send Link"),
+    keepUploading: () => (isFrench() ? "Continuer" : "Keep Uploading"),
+    bestTooLargeTitle: () => (isFrench() ? "Meilleure qualité trop lourde" : "Best quality too large"),
+    mediaTooLargeTitle: () => (isFrench() ? "Média trop lourd" : "Media too large"),
+    bestTooLargeBody: (s, l, tier) =>
+      isFrench()
+        ? `La meilleure qualité${s} dépasse votre limite d'envoi (${l}, ${tier}). Choisissez une qualité inférieure ou envoyez le lien :`
+        : `Best quality${s} exceeds your upload limit (${l}, ${tier}). Choose a lower quality that fits or send the link instead:`,
+    mediaTooLargeBody: (s, l, tier) =>
+      isFrench()
+        ? `Ce média${s} dépasse votre limite d'envoi (${l}, ${tier}) et ne peut pas être envoyé en fichier. Envoyer le lien ?`
+        : `This media${s} is bigger than your upload limit (${l}, ${tier}), so it can't be uploaded as a file. Send the link instead?`,
+    uploadAlt: (lbl) => (isFrench() ? `Envoyer ${lbl}` : `Upload ${lbl}`),
+    detectTitle: () => (isFrench() ? "Lien média détecté" : "Media Link Detected"),
+    detectBody: () =>
+      isFrench()
+        ? "Envoyer cette vidéo/photo directement en fichier, ou envoyer le lien normalement ?"
+        : "Upload this video/photo directly as a file, or send the link normally?",
+    uploadMedia: () => (isFrench() ? "Envoyer le média" : "Upload Media"),
+    sendLinkNormally: () => (isFrench() ? "Envoyer le lien" : "Send Link Normally"),
+  };
+
+  let progressText = t.preparing();
   const progressSubs = new Set();
   function setProgress(text) {
     if (text === progressText) return;
@@ -1012,7 +1069,7 @@
     if (!token) throw new Error("Missing Discord auth token");
     const authHeaders = { Authorization: token, "Content-Type": "application/json" };
 
-    setProgress("Reading index...");
+    setProgress(t.readingIndex());
     const [vHeadBytes, aHeadBytes] = await Promise.all([
       fetchRange(info.video.url, 0, info.video.indexEnd, info.ua, job),
       fetchRange(info.audio.url, 0, info.audio.indexEnd, info.ua, job),
@@ -1048,7 +1105,7 @@
     }
 
     // 1. Demander l'URL d'upload resumable Discord
-    setProgress("Preparing upload...");
+    setProgress(t.preparingUpload());
     const attRes = await xhrRequest(
       "POST",
       `https://discord.com/api/v9/channels/${channelId}/attachments`,
@@ -1087,11 +1144,11 @@
 
       if (maxUploaded < splitBytes) {
         const dlPct = Math.min(99, Math.floor((maxUploaded * 100) / Math.max(1, splitBytes)));
-        setProgress(`Downloading ${dlPct}%`);
+        setProgress(t.downloading(dlPct));
       } else {
         const upSpan = Math.max(1, total - splitBytes);
         const upPct = Math.min(100, Math.floor(((maxUploaded - splitBytes) * 100) / upSpan));
-        setProgress(`Uploading ${upPct}%`);
+        setProgress(t.uploading(upPct));
       }
     };
 
@@ -1286,12 +1343,12 @@
         if (xhr.upload) {
           xhr.upload.onprogress = (e) => {
             if (e && e.lengthComputable && e.total > 0) {
-              setProgress(`Uploading ${Math.min(100, Math.floor((e.loaded * 100) / e.total))}%`);
+              setProgress(t.uploading(Math.min(100, Math.floor((e.loaded * 100) / e.total))));
             }
           };
         }
       } catch (_) {}
-      setProgress("Uploading...");
+      setProgress(t.uploadingDots());
 
       xhr.onerror = () => reject(new Error("Network error during upload"));
       xhr.ontimeout = () => reject(new Error("Upload timed out"));
@@ -1446,7 +1503,7 @@
             jsx(Pressable, {
               onPress: () => job.cancel(),
               hitSlop: 12,
-              children: jsx(Text, { style: styles.cancel, children: "Cancel" }),
+              children: jsx(Text, { style: styles.cancel, children: t.cancel() }),
             }),
           ],
         });
@@ -1498,7 +1555,7 @@
           }
         } catch (err) {
           const copied = await copyToClipboard(`[Video Shrink] send link failed: ${err?.message || String(err)}`);
-          showDoneToast(copied ? "Send failed (error copied)" : "Send failed", "critical");
+          showDoneToast(copied ? t.sendFailedCopied() : t.sendFailed(), "critical");
           return false;
         }
         return false;
@@ -1540,7 +1597,7 @@
 
         const profile = getUploadProfile(UserStore, channelId);
         const errorsLog = [];
-        setProgress("Preparing...");
+        setProgress(t.preparing());
         showSendingToast(job);
 
         try {
@@ -1564,7 +1621,7 @@
             if (originalMessage) {
               sendNormally(channelId, originalMessage, extraArgs);
             }
-            showDoneToast(copied ? "Sent link (error copied)" : "Sent link", "default");
+            showDoneToast(copied ? t.sentLinkCopied() : t.sentLink(), "default");
             return;
           }
 
@@ -1587,14 +1644,14 @@
 
           hideSendingToast();
           const notes = [];
-          if (notesInfo.skipped) notes.push(`${notesInfo.skipped} too large`);
-          if (notesInfo.truncated) notes.push(`first ${MAX_FILES} only`);
-          showDoneToast(notes.length ? `Sent (${notes.join(", ")})` : "Sent", "success");
+          if (notesInfo.skipped) notes.push(t.tooLarge(notesInfo.skipped));
+          if (notesInfo.truncated) notes.push(t.firstOnly(MAX_FILES));
+          showDoneToast(notes.length ? t.sentWithNotes(notes.join(", ")) : t.sent(), "success");
         } catch (err) {
           const msg = err?.message || String(err);
           if (job.cancelled) {
             hideSendingToast();
-            showDoneToast("Cancelled", "default");
+            showDoneToast(t.cancelled(), "default");
             return;
           }
           if (/HTTP 413/i.test(msg)) {
@@ -1608,7 +1665,7 @@
           if (originalMessage) {
             sendNormally(channelId, originalMessage, extraArgs);
           }
-          showDoneToast(copied ? "Sent link (error copied)" : "Sent link", "critical");
+          showDoneToast(copied ? t.sentLinkCopied() : t.sentLink(), "critical");
           self.reportError?.(err);
         } finally {
           activeJobs.delete(jobKey);
@@ -1641,16 +1698,16 @@
         actions.openAlert(
           key,
           jsx(AlertModal, {
-            title: "Already uploading",
+            title: t.runningTitle(),
             extraContent: jsx(DText, {
               variant: "text-sm/normal",
-              children: "This link is still being uploaded in this channel.",
+              children: t.runningBody(),
             }),
             actions: jsx(Fragment, {
               children: [
-                button("Cancel Upload", "primary", () => job.cancel()),
-                button("Send Link", "secondary", () => sendNormally(channelId, originalMessage, extraArgs)),
-                button("Keep Uploading", "secondary"),
+                button(t.cancelUpload(), "primary", () => job.cancel()),
+                button(t.sendLink(), "secondary", () => sendNormally(channelId, originalMessage, extraArgs)),
+                button(t.keepUploading(), "secondary"),
               ],
             }),
           })
@@ -1676,7 +1733,7 @@
             processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alternatives[0].media);
           } else {
             sendNormally(channelId, originalMessage, extraArgs);
-            showDoneToast("Too large - sent link instead", "default");
+            showDoneToast(t.tooLargeSentLink(), "default");
           }
           return;
         }
@@ -1688,15 +1745,15 @@
 
         const description =
           alternatives.length > 0
-            ? `Best quality${sizeNote} exceeds your upload limit (${profile.labelMB}, ${profile.tierName}). Choose a lower quality that fits or send the link instead:`
-            : `This media${sizeNote} is bigger than your upload limit (${profile.labelMB}, ${profile.tierName}), so it can't be uploaded as a file. Send the link instead?`;
+            ? t.bestTooLargeBody(sizeNote, profile.labelMB, profile.tierName)
+            : t.mediaTooLargeBody(sizeNote, profile.labelMB, profile.tierName);
 
         const actionButtons = [
           ...alternatives.map((alt, idx) =>
             jsx(
               AlertActionButton,
               {
-                text: `Upload ${alt.label}`,
+                text: t.uploadAlt(alt.label),
                 variant: idx === 0 ? "primary" : "secondary",
                 onPress: () => {
                   closeTooLarge();
@@ -1709,7 +1766,7 @@
           jsx(
             AlertActionButton,
             {
-              text: "Send Link",
+              text: t.sendLink(),
               variant: alternatives.length > 0 ? "secondary" : "primary",
               onPress: () => {
                 closeTooLarge();
@@ -1721,7 +1778,7 @@
           jsx(
             AlertActionButton,
             {
-              text: "Cancel",
+              text: t.cancel(),
               variant: "secondary",
               onPress: closeTooLarge,
             },
@@ -1732,7 +1789,7 @@
         AlertActionCreators.openAlert(
           "video-shrink-toolarge",
           jsx(AlertModal, {
-            title: alternatives.length > 0 ? "Best quality too large" : "Media too large",
+            title: alternatives.length > 0 ? t.bestTooLargeTitle() : t.mediaTooLargeTitle(),
             extraContent: jsx(DText, {
               variant: "text-sm/normal",
               children: description,
@@ -1764,17 +1821,17 @@
         AlertActionCreators.openAlert(
           "video-shrink-prompt",
           jsx(AlertModal, {
-            title: "Media Link Detected",
+            title: t.detectTitle(),
             extraContent: jsx(Text, {
               variant: "text-sm/normal",
-              children: "Upload this video/photo directly as a file, or send the link normally?",
+              children: t.detectBody(),
             }),
             actions: jsx(Fragment, {
               children: [
                 jsx(
                   AlertActionButton,
                   {
-                    text: "Upload Media",
+                    text: t.uploadMedia(),
                     variant: "primary",
                     onPress: () => {
                       closePrompt();
@@ -1786,7 +1843,7 @@
                 jsx(
                   AlertActionButton,
                   {
-                    text: "Send Link Normally",
+                    text: t.sendLinkNormally(),
                     variant: "secondary",
                     onPress: () => {
                       closePrompt();

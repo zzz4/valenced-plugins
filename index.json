@@ -33,13 +33,13 @@
       "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers lower qualities or the link instead when it's too big.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.11.4"
+        "latest": "1.11.5"
       },
       "versions": {
-        "1.11.4": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.4.zip",
-          "sha256": "012c9318ddf188281e8ffb62e7fbbbed993b26251171be2d2b653ff7cd56a4f5",
-          "size": 16779,
+        "1.11.5": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.5.zip",
+          "sha256": "62c28a24c052f83a7f35b198e84b7d9f1d6478ee4c159995825f20a63da2ad2b",
+          "size": 17685,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
