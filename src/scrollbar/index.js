@@ -33,7 +33,7 @@ function startPlugin() {
   alive = true;
   const seen = new Set();
   const events = {};
-  const HIT_SLOP = { top: 10, bottom: 10, left: 16, right: 16 };
+  const HIT_SLOP = { top: 4, bottom: 4, left: 8, right: 8 };
 
   let actions = null;
   const unsub = finders.getModules(
@@ -306,7 +306,7 @@ function startPlugin() {
 
     const bounds = api.getBounds();
     const guild = s.guild;
-    const w = guild ? 32 : 56;
+    const w = guild ? 32 : 44;
     const bar = h(RN.View, {
       key: "zeno-bar",
       pointerEvents: "box-none",
@@ -693,7 +693,7 @@ function startPlugin() {
         grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
           collapsable: false,
           hitSlop: HIT_SLOP,
-          style: { position: "absolute", right: 0, top: 0, height: TH, width: 58, alignItems: "flex-end", justifyContent: "center", transform: translate },
+          style: { position: "absolute", right: 0, top: 0, height: TH, width: 46, alignItems: "flex-end", justifyContent: "center", transform: translate },
         }), h(RN.Animated.View, {
           pointerEvents: "none",
           style: { opacity: fade, marginRight: 3, height: 60, width: drag ? 11 : 7, borderRadius: 6, backgroundColor: thumbColor() },
