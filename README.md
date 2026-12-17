@@ -34,3 +34,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 - Does not change push notifications.
 
 </details>
+
+<details>
+<summary><b>Scrollbar</b> : a draggable scrollbar on chats and lists</summary>
+
+- Works in chats, the server list and most scrollable lists (not the DM list).
+- Drag the thumb to move fast. The touch stays on the bar until you let go.
+- Shows the message date and time while dragging in a chat, in your language.
+- **Smooth scroll** setting: glides on slow drags in chats. Off by default for instant scrolling.
+
+</details>
