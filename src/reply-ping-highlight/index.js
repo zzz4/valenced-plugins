@@ -105,7 +105,7 @@
 
         return {
           id: compact.id,
-          bundle_id: `rph-${compact.id}`,
+          bundle_id: String(compact.id).padStart(64, "0").slice(-64),
           type: "reply_mention",
           body: isFrench() ? String(compact.body || "").replace(" replied to you in ", " t'a répondu dans ") : String(compact.body || "").replace(" t'a répondu dans ", " replied to you in ").replace("\u00a0:", ":"),
           acked: Boolean(compact.acked),
@@ -258,7 +258,7 @@
           author.username || t.unknownUser();
 
         const serverPart = guild?.name ? `**${guild.name}** - ` : "";
-        const channelPart = ch?.name ? `**#${ch.name}**` : "**DM**";
+        const channelPart = ch?.name ? `**${ch.name}**` : "**DM**";
         const body = t.repliedBody(displayName, serverPart, channelPart);
 
         const deeplink = gid
@@ -270,7 +270,7 @@
 
         return {
           id: rawMsg.id,
-          bundle_id: `rph-${rawMsg.id}`,
+          bundle_id: String(rawMsg.id).padStart(64, "0").slice(-64),
           type: "reply_mention",
           body,
           acked: forceAcked ?? false,
@@ -314,13 +314,18 @@
           return lastMergedResult;
         }
 
-        const existingIds = new Set(list.map((it) => it?.message_id || it?.id));
+        const existingIds = new Set();
+        for (const it of list) {
+          if (it?.id) existingIds.add(String(it.id));
+          if (it?.message_id) existingIds.add(String(it.message_id));
+        }
         const extras = [];
         for (const [mid, item] of syntheticInbox) {
-          if (existingIds.has(mid)) continue;
+          if (existingIds.has(String(mid)) || existingIds.has(String(item.id))) continue;
           const liveMsg = Stores.MessageStore?.getMessage?.(item.message_channel_id, mid);
-          if (liveMsg) item.message = liveMsg;
-          extras.push(item);
+          const clean = { ...item, message: liveMsg || item.message };
+          delete clean._savedAt;
+          extras.push(clean);
         }
         const result = extras.length === 0
           ? list
