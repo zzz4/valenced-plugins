@@ -1,4 +1,4 @@
-﻿const CFG = {
+const CFG = {
   debug: false,
   animated: false,
   target: "ChatInputGuardWrapper",
