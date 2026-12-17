@@ -1,3 +1,4 @@
+(function (exports) {
 const CFG = {
   debug: false,
   animated: false,
@@ -787,4 +788,8 @@ function onUnload() {
   alive = false;
 }
 
-module.exports = { onLoad, onUnload };
+exports.onLoad = function onLoad() { try { startPlugin(); } catch (e) { console.error('[Scrollbar] onLoad error:', e); } };
+exports.onUnload = function onUnload() { try { if (typeof cleanupFn === 'function') cleanupFn(); } catch (e) {} cleanupFn = null; alive = false; };
+
+return exports;
+})({});
