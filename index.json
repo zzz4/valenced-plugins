@@ -14,8 +14,8 @@
       "versions": {
         "1.4.3": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.4.3.zip",
-          "sha256": "39df66e015c9e488a949bf32737272151a586eae58784173aa42a27dd3dbae9c",
-          "size": 4959,
+          "sha256": "ab83e99bc2ddd7aae6f31e61288d1cf395b2c62d9b657f7bcbbb6eac98114298",
+          "size": 4954,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
