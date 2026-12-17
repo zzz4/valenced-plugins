@@ -38,8 +38,8 @@
                                            "versions":  {
                                                             "1.0.0":  {
                                                                           "url":  "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.0.0.zip",
-                                                                          "sha256":  null,
-                                                                          "size":  0,
+                                                                          "sha256":  "09862693fcc947151f7b49e2b874f6aec4c5c2cb2087668492c9e5078c04436a",
+                                                                          "size":  8932,
                                                                           "dependencies":  {
                                                                                                "valenced.api":  {
                                                                                                                     "version":  ">=1 <2"
