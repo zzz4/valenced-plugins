@@ -2,43 +2,57 @@
 let un = [];
 let alive = false;
 
+const ICON_ON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAB/klEQVR42u3c262EIBCAYQuxEQuhEBuhEAqhEQvh+GBO3KwXhBlW4J9knjbZXT/RGRQdQggDmZ4gAAgggACSAAIIIIAkgAB2B2jWdGv6UF/47b+b0oDjmja0F3bbNlXAObQfswbguA33XsLFjsZYvCX0F0sMYgxgj3h7xCxAFwiXCmiw+w+TArjgdn8o99yuiLQ3Z4Aer8OZSxTgiNVpjDGAksXjbIRrnKOm3fdPSudwEwNoKwNcChZCGwPoKgOcLn5n0u4JtfdaCcC7yYDqaP/VxtUKGFoELHkI3wKaCgFLFpGvSiwBKH2f4c1tzC2grRSwZNgrQAfgs1ZGYg7cG6C/AgwAPtvmXgCli8whoNHcUz8cZRptjukJUKPRPgS0jQJqnDLsEaAD8Hkro30Zv9VD2B8BhkYBtebK3QBqzZU/ALmJnliJARQC5Eb685j3gCwiSmxlABQCJBIrMYACgBMO6bMcWpjMVoYWJrOVoQJnVmIABQBLTeYfP0aVkcWebRkaxCuKODSKVwxRc0H5r/FKIHqtIvIWPG1Ep9FIvw1PE9FIr6N7K54G4hKEr0i/HU8a8eOKdO65sBY8KcTD+8KpiL4yvD2iz8ELJ4vMn1xcsBXC5azK/Xrg8GrvzCcj0m2fjQ3gZW8vL8/hzUUAAgggCSCAAAJIAggggL3lH39/jQaYUmXYAAAAAElFTkSuQmCC";
+const ICON_OFF = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAACq0lEQVR42u3c0ZGEIAwAUAuhEQqhEBuxEAuhEQrJOTfuzrrgGiBANGGGX0/fBROD6wQAk87yqQgKqICcp9nmss11m7MC5k23zQDHsSogHu9szApYjhdFoYLl4cF+T1TAQrywJxYFLMSzmkTK8ZyWMWV4kIo8KkC3ZyUPvEZ0r2qBVwr4qs65DgyepcArAZyB96CKvIDBywE0+1KVgucomwkm8UwoPvJyAKXgQS4eBlDSsjVA3A90umwPt7FswKCRd+gLZgHOQvBcxnGyOtJel210HI8FNDfHw9x6bOE/wWAAKZPH2QlyLlV+HcdhABdmgCOX7c9u9BngyghwVMJA7YecAQYmgD27Ki7jnC4BgQEgp2X785o4AlJFHmXiQQO6wYC9nzBKhqMGHP26RU+8S8CFMeDoyEuWMhQljCS8qJSheAaWhBc9E1NkYEl40TVzBqTu59mvMihQA7boQGd3eHs2QysQ3WjAnsvWEjwKogAXBoAt7nlXf7OqlGm9A8chYbQAXFOAfiBgy2zbYgn7FCAMAmxdqrRIItADMDCq86jLmAjQNcCj2AAaUSRnZeIWJ8G9n9cEcO4ceXfHg91soixhMO1z+xC8dylDBSgp8pKArSPvaXjvTFwLKDHyIkCreMXDlp6clFLlspQpKWE08j5KmZIMjClVggC8/0ycA6iRdwLIrUim+lhEl3e8J2aRdzvEiSDysF0VC31fA+mCeNWJpno/zwzA64Hoz5LIsN+e3QxxTUFQJQxggtcS0X3vDdw1YYxADN8d6bsnjN6Ih4709PDIo0ZM7gtLwftE9DV4WMAn4pW+0hL94FA63mc0zicl3evbgclrVLxGX7BUvApAxasANEDTDBULuCheHeCqeHWAs+LVJ5FV8erLmFdRuSiefslcARXwwfMPn0R3uou96BMAAAAASUVORK5CYII=";
+
 function startPlugin() {
   const v = valenced, f = v.modules.finders, React = v.react.React, RN = v.react.ReactNative, R = v.react.ReactJSXRuntime;
   const Stores = v.discord.flux.Stores, h = React.createElement;
   const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
-  const toast = (text, variant) => safe(() => v.discord.actions.ToastActionCreators.open("gat", { text, variant: variant || "default", duration: 1800 }));
+  const toast = (text, variant) => safe(() => v.discord.actions.ToastActionCreators.open("gat", { text, variant: variant || "default", duration: 2200 }));
   const nameOf = (t) => t && (t.displayName || t.name || t.type?.displayName || t.type?.name || t.render?.displayName || t.render?.name);
 
   const CFG = { target: "YouBarNotificationsButton", side: "left", size: 32, margin: 4, marginTop: 0, last: null };
   const showing = () => Stores.UserSettingsProtoStore?.settings?.status?.showCurrentGame?.value !== false;
 
   let M = null;
+  const resolveMod = (m) => {
+    if (!M && typeof m?.PreloadedUserSettingsActionCreators?.updateAsync === "function") M = m;
+  };
   const getMod = () => {
-    if (!M) {
-      f.getModules(f.filters.withProps("PreloadedUserSettingsActionCreators"), (m) => {
-        if (!M && m?.PreloadedUserSettingsActionCreators) M = m;
-      });
-    }
+    if (M) return M;
+    safe(() => {
+      for (const pair of f.lookupModules(f.filters.withProps("PreloadedUserSettingsActionCreators"))) {
+        resolveMod(pair[0]);
+        if (M) break;
+      }
+    });
     return M;
   };
 
   let SVG = null;
+  const resolveSvg = (m) => {
+    if (SVG?.Svg) return;
+    const cand = m?.Svg ? m : m?.default;
+    if (cand?.Svg && cand?.Path) SVG = cand;
+  };
   const getSvg = () => {
     if (SVG?.Svg) return SVG;
-    safe(() => f.getModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"), (m) => {
-      if (SVG?.Svg) return;
-      const cand = m?.Svg ? m : m?.default;
-      if (cand?.Svg && cand?.Path) SVG = cand;
-    }));
-    if (!SVG?.Svg) {
-      safe(() => f.getModules(f.filters.withProps("Svg", "Path"), (m) => {
-        if (SVG?.Svg) return;
-        const cand = m?.Svg ? m : m?.default;
-        if (cand?.Svg && cand?.Path) SVG = cand;
-      }));
-    }
+    safe(() => {
+      for (const pair of f.lookupModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"))) {
+        resolveSvg(pair[0]);
+        if (SVG?.Svg) break;
+      }
+    });
     return SVG;
   };
+
+  getMod();
+  getSvg();
+  const unMod = safe(() => f.getModules(f.filters.withProps("PreloadedUserSettingsActionCreators"), resolveMod, { max: 1 }));
+  const unSvg = safe(() => f.getModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"), resolveSvg, { max: 1 }));
+  if (typeof unMod === "function") un.push(unMod);
+  if (typeof unSvg === "function") un.push(unSvg);
 
   const upd = (next) => (s) => { if (s.showCurrentGame) s.showCurrentGame.value = next; else s.showCurrentGame = { value: next }; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -46,14 +60,18 @@ function startPlugin() {
 
   const setShowing = async (next) => {
     const mod = getMod();
-    if (!mod) throw new Error("module not found");
+    if (!mod) throw new Error("settings module not found");
     const delay = mod.UserSettingsDelay?.INFREQUENT_USER_ACTION ?? 0;
     const paths = [
       ["Preloaded.updateAsync", () => mod.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), delay)],
       ["Preloaded.updateAsync(0)", () => mod.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), 0)],
-      ["Proto.updateAsync", () => mod.UserSettingsProtoActionCreators.updateAsync("status", upd(next), 0)],
-      ["ByType.status.updateAsync", () => mod.UserSettingsActionCreatorsByType.status.updateAsync("status", upd(next), 0)],
     ];
+    if (typeof mod.UserSettingsProtoActionCreators?.updateAsync === "function") {
+      paths.push(["Proto.updateAsync", () => mod.UserSettingsProtoActionCreators.updateAsync("status", upd(next), 0)]);
+    }
+    if (typeof mod.UserSettingsActionCreatorsByType?.status?.updateAsync === "function") {
+      paths.push(["ByType.status.updateAsync", () => mod.UserSettingsActionCreatorsByType.status.updateAsync("status", upd(next), 0)]);
+    }
     const ordered = goodPath ? paths.filter((p) => p[0] === goodPath).concat(paths) : paths;
     for (const [label, run] of ordered) {
       try { await run(); } catch (e) { CFG.last = label + " -> " + String(e).slice(0, 120); continue; }
@@ -61,13 +79,13 @@ function startPlugin() {
       if (showing() === next) { goodPath = label; CFG.last = "OK " + label; return; }
       CFG.last = label + " -> no effect";
     }
-    throw new Error("no working path found");
+    throw new Error(CFG.last || "no working path found");
   };
 
   const toggle = async () => {
     const next = !showing();
     try { await setShowing(next); }
-    catch (e) { toast("Game Activity: error", "error"); }
+    catch (e) { toast("Game Activity: " + (e?.message || "error"), "error"); }
   };
 
   const color = (names, fb) => safe(() => {
@@ -82,16 +100,22 @@ function startPlugin() {
 
   function Icon({ on, tint, red }) {
     const svgMod = getSvg();
-    if (!svgMod?.Svg) return h(RN.Text, { style: { color: on ? tint : red, fontSize: 18 } }, "\uD83C\uDFAE");
-    const { Svg, Path, Mask, Rect } = svgMod;
-    return h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24" },
-      h(Path, { d: GAME, fill: on ? tint : red, mask: !on && Mask ? "url(#gameActivityMask)" : undefined }),
-      on ? null : [
-        h(Path, { key: "l", d: RED_LINE, fill: red }),
-        Mask ? h(Mask, { key: "m", id: "gameActivityMask" },
-          h(Rect, { fill: "white", x: 0, y: 0, width: 24, height: 24 }),
-          h(Path, { fill: "black", d: MASK_BLACK })) : null,
-      ]);
+    if (svgMod?.Svg) {
+      const { Svg, Path, Mask, Rect } = svgMod;
+      return h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24" },
+        h(Path, { d: GAME, fill: on ? tint : red, mask: !on && Mask ? "url(#gameActivityMask)" : undefined }),
+        on ? null : [
+          h(Path, { key: "l", d: RED_LINE, fill: red }),
+          Mask ? h(Mask, { key: "m", id: "gameActivityMask" },
+            h(Rect, { fill: "white", x: 0, y: 0, width: 24, height: 24 }),
+            h(Path, { fill: "black", d: MASK_BLACK })) : null,
+        ]);
+    }
+    return h(RN.Image, {
+      source: { uri: on ? ICON_ON : ICON_OFF },
+      resizeMode: "contain",
+      style: { width: 20, height: 20, tintColor: on ? tint : red },
+    });
   }
 
   class Safe extends React.Component {
@@ -105,18 +129,7 @@ function startPlugin() {
     React.useEffect(() => {
       const s = Stores.UserSettingsProtoStore;
       s.addChangeListener(rerender);
-      let tries = 0;
-      const timer = getSvg()?.Svg ? null : setInterval(() => {
-        tries++;
-        if (getSvg()?.Svg || tries >= 20) {
-          clearInterval(timer);
-          if (SVG?.Svg) rerender();
-        }
-      }, 300);
-      return () => {
-        s.removeChangeListener(rerender);
-        if (timer) clearInterval(timer);
-      };
+      return () => s.removeChangeListener(rerender);
     }, []);
     const on = showing(), S = CFG.size;
     const tint = color(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_NORMAL"], "#fff");
@@ -142,7 +155,7 @@ function startPlugin() {
     const btn = orig.call(R, Safe, { children: orig.call(R, Btn, {}, "gat") }, "gat-safe");
     return orig.call(R, React.Fragment, { children: CFG.side === "left" ? [btn, el] : [el, btn] }, args[2]);
   };
-  un = [v.patcher.instead(R, "jsx", hook), v.patcher.instead(R, "jsxs", hook)];
+  un.push(v.patcher.instead(R, "jsx", hook), v.patcher.instead(R, "jsxs", hook));
 }
 
 function onUnload() {
