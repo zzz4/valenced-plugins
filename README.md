@@ -58,9 +58,10 @@ https://zzz4.github.io/valenced-plugins/index.json
 <details>
 <summary><b>QuickMessages</b> : quick message shortcuts docked in the chat input bar</summary>
 
-- Adds a `✦` button in the chat input bar to insert saved shortcuts straight into the message box.
-- Create shortcuts manually or import them from a Discord message link (edit or delete anytime).
-- Settings with a live preview: hold and drag to reorder the button (including after the Voice button) and adjust spacing (`0–24 px`, `10 px` native default), plus reset.
+- Adds a `✦` button in the chat input bar to create, edit, and send saved shortcuts (text, emojis, GIF URLs, and stickers).
+- Create shortcuts manually (with multi-part editing) or import them from a Discord message link (edit or delete anytime).
+- Instant send enabled by default (`autoSend`), with native sticker sending (up to 3 per message; required to attach stickers) and toast feedback when finished.
+- Settings with a live preview: hold and drag to reorder the button (including after the Voice button), adjust spacing (`0–24 px`, `10 px` native default) with reset, and toggle **Send immediately**, **Attach stickers**, and **Send parts separately**.
 - Auto-translates the UI to match your Discord language (13 languages, English fallback).
 
 </details>
