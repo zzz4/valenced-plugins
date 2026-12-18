@@ -2,7 +2,7 @@
 let un = [];
 let alive = false;
 
-exports.onLoad = () => {
+function startPlugin() {
   const v = valenced, f = v.modules.finders, React = v.react.React, RN = v.react.ReactNative, R = v.react.ReactJSXRuntime;
   const Stores = v.discord.flux.Stores, h = React.createElement;
   const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
@@ -106,13 +106,22 @@ exports.onLoad = () => {
     return orig.call(R, React.Fragment, { children: CFG.side === "left" ? [btn, el] : [el, btn] }, args[2]);
   };
   un = [v.patcher.instead(R, "jsx", hook), v.patcher.instead(R, "jsxs", hook)];
-};
+}
 
-exports.onUnload = () => {
+function onUnload() {
   alive = false;
   un.forEach((u) => { try { u(); } catch (e) {} });
   un = [];
-};
+}
+
+Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+
+exports.default = plugin({
+  start({ cleanup }) {
+    startPlugin();
+    cleanup(onUnload);
+  },
+});
 
 return exports;
 })({});
