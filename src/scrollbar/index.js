@@ -9,6 +9,8 @@ const CFG = {
   chatIdleOpacity: 0.5,
   thumbMin: 48,            // hauteur mini de la barre
   thumbMaxShare: 0.5,      // hauteur maxi (part de la piste)
+  memberTop: 20,           // liste des membres : marge en haut de la piste (devant "Inviter")
+  memberBottom: 36,        // liste des membres : marge en bas (s'arrete devant le dernier membre)
   thumbMax: 88,            // hauteur maxi absolue (px)
   fadeDelay: 1400,
   minView: 140,
@@ -480,7 +482,8 @@ function startPlugin() {
     }).current;
 
     const api = React.useMemo(() => {
-      const range = () => Math.max(1, m.view - m.th);
+      const track = () => m.view - CFG.memberTop - CFG.memberBottom;
+      const range = () => Math.max(1, track() - m.th);
       const animate = (v) => RN.Animated.timing(fade, { toValue: v, duration: 150, useNativeDriver: true }).start();
       const wake = () => {
         if (!m.awake) { m.awake = true; animate(1); }
@@ -493,7 +496,7 @@ function startPlugin() {
       };
       const update = () => {
         const scrollable = m.content - m.view > 1 && m.view > CFG.minView;
-        const nt = fitThumb(m.view / Math.max(1, m.content), m.view);
+        const nt = fitThumb(m.view / Math.max(1, m.content), track());
         if (nt !== m.th) { m.th = nt; setTh(nt); }
         const sig = scrollable + "|" + m.y + "|" + m.view;
         if (sig !== m.shown) { m.shown = sig; setInfo(scrollable ? { y: m.y, view: m.view } : null); }
@@ -603,7 +606,7 @@ function startPlugin() {
       : null;
     if (!info || !alive) return h(React.Fragment, null, list, reader);
 
-    const range = Math.max(1, info.view - th);
+    const range = Math.max(1, info.view - CFG.memberTop - CFG.memberBottom - th);
     const bar = h(RN.View, {
       key: "zeno-members-bar",
       collapsable: false,
@@ -613,11 +616,11 @@ function startPlugin() {
       grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
         collapsable: false,
         hitSlop: HIT_SLOP,
-        style: { position: "absolute", right: 0, top: 0, height: th, width: 46, alignItems: "flex-end", justifyContent: "center", transform: [{ translateY: top }] },
+        style: { position: "absolute", right: 0, top: CFG.memberTop, height: th, width: 46, alignItems: "flex-end", justifyContent: "center", transform: [{ translateY: top }] },
       }), barView(fade, grow, th, false))),
       bubble ? h(RN.Animated.View, {
         pointerEvents: "none",
-        style: { position: "absolute", right: 56, top: 0, height: 30, justifyContent: "center", transform: [{ translateY: top.interpolate({ inputRange: [0, range], outputRange: [Math.round(th / 2 - 15), Math.round(th / 2 - 15) + range], extrapolate: "clamp" }) }], paddingHorizontal: 12, borderRadius: 15, elevation: 4, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
+        style: { position: "absolute", right: 56, top: CFG.memberTop, height: 30, justifyContent: "center", transform: [{ translateY: top.interpolate({ inputRange: [0, range], outputRange: [Math.round(th / 2 - 15), Math.round(th / 2 - 15) + range], extrapolate: "clamp" }) }], paddingHorizontal: 12, borderRadius: 15, elevation: 4, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
       }, h(RN.Text, { style: { fontSize: 12, fontWeight: "600", color: color(["TEXT_DEFAULT", "TEXT_NORMAL"], "#F2F3F5") } }, bubble)) : null);
     return h(React.Fragment, null, list, reader, h(SafeBoundary, { key: "zeno-members-safe" }, bar));
   }
