@@ -6,7 +6,7 @@
   "plugins": {
     "zeno.game-activity-toggle": {
       "name": "Game Activity Toggle",
-      "description": "Ajoute un bouton dans la YouBar pour activer/désactiver l'activité de jeu (style Vencord).",
+      "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.0.0"
@@ -14,8 +14,8 @@
       "versions": {
         "1.0.0": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.0.zip",
-          "sha256": "970dfb4eeaba9452d8989da7deb03bcf7cf89d52fc7548bf9fd6a48217e836a9",
-          "size": 3084,
+          "sha256": "1073a843c52c7aace823b601932a3804b00f5bfd9b5d43c2d85aa8a7dbea12bd",
+          "size": 3042,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

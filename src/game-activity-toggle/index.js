@@ -22,7 +22,7 @@ export default {
     let goodPath = null;
 
     const setShowing = async (next) => {
-      if (!M) throw new Error("module introuvable");
+      if (!M) throw new Error("module not found");
       const delay = M.UserSettingsDelay?.INFREQUENT_USER_ACTION ?? 0;
       const paths = [
         ["Preloaded.updateAsync", () => M.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), delay)],
@@ -35,15 +35,15 @@ export default {
         try { await run(); } catch (e) { CFG.last = label + " -> " + String(e).slice(0, 120); continue; }
         await wait(500);
         if (showing() === next) { goodPath = label; CFG.last = "OK " + label; return; }
-        CFG.last = label + " -> aucun effet";
+        CFG.last = label + " -> no effect";
       }
-      throw new Error("aucun chemin n'a marche");
+      throw new Error("no working path found");
     };
 
     const toggle = async () => {
       const next = !showing();
-      try { await setShowing(next); toast(next ? "Enable Game Activity: ON" : "Game Activity: OFF", next ? "success" : "default"); }
-      catch (e) { toast("Game Activity: erreur", "error"); }
+      try { await setShowing(next); toast(next ? "Game Activity: ON" : "Game Activity: OFF", next ? "success" : "default"); }
+      catch (e) { toast("Game Activity: error", "error"); }
     };
 
     const color = (names, fb) => safe(() => {
