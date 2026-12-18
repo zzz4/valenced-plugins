@@ -9,13 +9,13 @@
       "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.5.0"
+        "latest": "1.5.1"
       },
       "versions": {
-        "1.5.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.5.0.zip",
-          "sha256": "74b95e86e5c7728d4d55d25a92e21959e48d99d6831447888ac9720509f34a90",
-          "size": 5829,
+        "1.5.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.5.1.zip",
+          "sha256": "72a97530e0f2bc918b827d9930eafb32e5608e974b2802cd9de15e71377fc9f7",
+          "size": 5901,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -33,13 +33,13 @@
       "description": "Draggable scrollbar overlay across ScrollView lists, guild list, and chat channels.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.7"
+        "latest": "1.0.8"
       },
       "versions": {
-        "1.0.7": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.0.7.zip",
-          "sha256": "572bc6b0e47a7748e1ac3436d27ca34b203b1414e20e57aa2161b978d189e381",
-          "size": 10314,
+        "1.0.8": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.0.8.zip",
+          "sha256": "43debdc19d96449460e83475ec71ee74ded245eb34b9421d2b6708e0a1325920",
+          "size": 10423,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -57,13 +57,13 @@
       "description": "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit and YouTube links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers lower qualities or the link instead when it's too big.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.11.8"
+        "latest": "1.11.9"
       },
       "versions": {
-        "1.11.8": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.8.zip",
-          "sha256": "ee6ea8fb438489e9d885d3217ceca549bdada919c420c9ef1bac7278a7105a22",
-          "size": 22817,
+        "1.11.9": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.11.9.zip",
+          "sha256": "6cc7b907efc6ef0f9cdc148498540e40655a1d8c0bb567b800bf367125023103",
+          "size": 22879,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
