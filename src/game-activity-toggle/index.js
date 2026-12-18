@@ -2,11 +2,17 @@
 const ICON_ON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAB/klEQVR42u3c262EIBCAYQuxEQuhEBuhEAqhEQvh+GBO3KwXhBlW4J9knjbZXT/RGRQdQggDmZ4gAAgggACSAAIIIIAkgAB2B2jWdGv6UF/47b+b0oDjmja0F3bbNlXAObQfswbguA33XsLFjsZYvCX0F0sMYgxgj3h7xCxAFwiXCmiw+w+TArjgdn8o99yuiLQ3Z4Aer8OZSxTgiNVpjDGAksXjbIRrnKOm3fdPSudwEwNoKwNcChZCGwPoKgOcLn5n0u4JtfdaCcC7yYDqaP/VxtUKGFoELHkI3wKaCgFLFpGvSiwBKH2f4c1tzC2grRSwZNgrQAfgs1ZGYg7cG6C/AgwAPtvmXgCli8whoNHcUz8cZRptjukJUKPRPgS0jQJqnDLsEaAD8Hkro30Zv9VD2B8BhkYBtebK3QBqzZU/ALmJnliJARQC5Eb685j3gCwiSmxlABQCJBIrMYACgBMO6bMcWpjMVoYWJrOVoQJnVmIABQBLTeYfP0aVkcWebRkaxCuKODSKVwxRc0H5r/FKIHqtIvIWPG1Ep9FIvw1PE9FIr6N7K54G4hKEr0i/HU8a8eOKdO65sBY8KcTD+8KpiL4yvD2iz8ELJ4vMn1xcsBXC5azK/Xrg8GrvzCcj0m2fjQ3gZW8vL8/hzUUAAgggCSCAAAJIAggggL3lH39/jQaYUmXYAAAAAElFTkSuQmCC";
 const ICON_OFF = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAACq0lEQVR42u3c0ZGEIAwAUAuhEQqhEBuxEAuhEQrJOTfuzrrgGiBANGGGX0/fBROD6wQAk87yqQgKqICcp9nmss11m7MC5k23zQDHsSogHu9szApYjhdFoYLl4cF+T1TAQrywJxYFLMSzmkTK8ZyWMWV4kIo8KkC3ZyUPvEZ0r2qBVwr4qs65DgyepcArAZyB96CKvIDBywE0+1KVgucomwkm8UwoPvJyAKXgQS4eBlDSsjVA3A90umwPt7FswKCRd+gLZgHOQvBcxnGyOtJel210HI8FNDfHw9x6bOE/wWAAKZPH2QlyLlV+HcdhABdmgCOX7c9u9BngyghwVMJA7YecAQYmgD27Ki7jnC4BgQEgp2X785o4AlJFHmXiQQO6wYC9nzBKhqMGHP26RU+8S8CFMeDoyEuWMhQljCS8qJSheAaWhBc9E1NkYEl40TVzBqTu59mvMihQA7boQGd3eHs2QysQ3WjAnsvWEjwKogAXBoAt7nlXf7OqlGm9A8chYbQAXFOAfiBgy2zbYgn7FCAMAmxdqrRIItADMDCq86jLmAjQNcCj2AAaUSRnZeIWJ8G9n9cEcO4ceXfHg91soixhMO1z+xC8dylDBSgp8pKArSPvaXjvTFwLKDHyIkCreMXDlp6clFLlspQpKWE08j5KmZIMjClVggC8/0ycA6iRdwLIrUim+lhEl3e8J2aRdzvEiSDysF0VC31fA+mCeNWJpno/zwzA64Hoz5LIsN+e3QxxTUFQJQxggtcS0X3vDdw1YYxADN8d6bsnjN6Ih4709PDIo0ZM7gtLwftE9DV4WMAn4pW+0hL94FA63mc0zicl3evbgclrVLxGX7BUvApAxasANEDTDBULuCheHeCqeHWAs+LVJ5FV8erLmFdRuSiefslcARXwwfMPn0R3uou96BMAAAAASUVORK5CYII=";
 
+const MIN_SPACING = 0;
+const MAX_SPACING = 24;
+const NATIVE_GAP = 12;
+const BTN_SIZE = 32;
+const HOLD_MS = 180;
+
 const DEFAULT_CFG = {
   anchor: "__start__",
   side: "before",
   index: 0,
-  nativeSpacing: true,
+  spacing: NATIVE_GAP,
 };
 
 let alive = false;
@@ -16,8 +22,25 @@ let detectedButtons = [];
 let detectedStructSig = "";
 const uiListeners = new Set();
 
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
 const emitUi = () => { uiListeners.forEach((fn) => safe(fn)); };
+
+const normalizeCfg = (raw) => {
+  const r = raw && typeof raw === "object" ? raw : {};
+  let spacing = NATIVE_GAP;
+  if (typeof r.spacing === "number" && Number.isFinite(r.spacing)) {
+    spacing = clamp(Math.round(r.spacing), MIN_SPACING, MAX_SPACING);
+  } else if (r.nativeSpacing === false) {
+    spacing = 16;
+  }
+  return {
+    anchor: typeof r.anchor === "string" ? r.anchor : "__start__",
+    side: r.side === "after" ? "after" : "before",
+    index: (typeof r.index === "number" && Number.isFinite(r.index)) ? Math.max(0, Math.round(r.index)) : 0,
+    spacing,
+  };
+};
 
 const nameOf = (t) => {
   if (!t) return null;
@@ -46,9 +69,9 @@ const getInsertIndex = (ids, cfg) => {
   if (anchor === "__start__") return 0;
   if (anchor === "__end__") return n;
   const idx = ids.indexOf(anchor);
-  if (idx >= 0) return Math.min(n, Math.max(0, idx + (side === "after" ? 1 : 0)));
+  if (idx >= 0) return clamp(idx + (side === "after" ? 1 : 0), 0, n);
   if (typeof cfg?.index === "number" && Number.isFinite(cfg.index)) {
-    return Math.min(n, Math.max(0, Math.round(cfg.index)));
+    return clamp(Math.round(cfg.index), 0, n);
   }
   return 0;
 };
@@ -66,6 +89,18 @@ const describeSlot = (list, k) => {
   if (k >= list.length) return "After " + list[list.length - 1].label;
   return "Between " + list[k - 1].label + " and " + list[k].label;
 };
+
+const computeLayout = (n, k, spacing) => {
+  const xs = new Array(n + 1);
+  xs[n] = -BTN_SIZE;
+  for (let i = n - 1; i >= 0; i--) {
+    const g = (i === k || i + 1 === k) ? spacing : NATIVE_GAP;
+    xs[i] = xs[i + 1] - g - BTN_SIZE;
+  }
+  return xs;
+};
+
+const arrIdx = (bi, k) => (bi < k ? bi : bi + 1);
 
 const getSafeComponent = () => {
   const React = valenced.react.React;
@@ -114,7 +149,7 @@ function startPlugin() {
   const Stores = v.discord.flux.Stores, h = React.createElement;
   const toast = (text, variant) => safe(() => v.discord.actions.ToastActionCreators.open("gat", { text, variant: variant || "default", duration: 2200 }));
 
-  const CFG = { target: "YouBarNotificationsButton", size: 32, last: null };
+  const CFG = { target: "YouBarNotificationsButton", size: BTN_SIZE, last: null };
   SharedSafe = getSafeComponent();
 
   let M = null;
@@ -243,7 +278,7 @@ function startPlugin() {
     }
   };
 
-  function Btn() {
+  function Btn({ pos, total }) {
     const [, rerender] = React.useReducer((x) => x + 1, 0);
     React.useEffect(() => {
       const s = Stores.UserSettingsProtoStore;
@@ -252,7 +287,9 @@ function startPlugin() {
     }, []);
     const on = isShowingGame();
     const S = CFG.size;
-    const mx = placeCfg.nativeSpacing === false ? 4 : 0;
+    const delta = placeCfg.spacing - NATIVE_GAP;
+    const hasLeft = pos > 0;
+    const hasRight = pos < total;
     const tint = getColor(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_NORMAL"], "#fff");
     const red = getColor(["STATUS_DANGER", "TEXT_DANGER"], "#f23f43");
     return h(RN.Pressable, {
@@ -264,7 +301,9 @@ function startPlugin() {
       style: ({ pressed }) => ({
         minWidth: 0, width: S, height: S, borderRadius: S / 2,
         alignItems: "center", justifyContent: "center",
-        marginHorizontal: mx, marginTop: 0,
+        marginLeft: hasLeft ? delta : 0,
+        marginRight: hasRight ? delta : 0,
+        marginTop: 0,
         backgroundColor: "transparent",
         borderWidth: 0,
         opacity: pressed ? 0.6 : 1,
@@ -295,14 +334,14 @@ function startPlugin() {
         const out = [];
         for (let i = 0; i < items.length; i++) {
           if (i === pos) {
-            out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat" })));
+            out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat", pos, total: items.length })));
           }
           const el = items[i];
           const k = (el.key != null && String(el.key) !== "") ? el.key : ("gat-yb-" + meta[i].id);
           out.push(React.cloneElement(el, { key: k }));
         }
         if (pos >= items.length) {
-          out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat" })));
+          out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat", pos, total: items.length })));
         }
         return h(Fragment, null, out);
       }, res);
@@ -337,7 +376,7 @@ function startPlugin() {
         return Reflect.apply(orig, R, next);
       }
       const el = Reflect.apply(orig, R, args);
-      const btn = orig.call(R, SafeBox, { children: orig.call(R, Btn, {}, "gat") }, "gat-safe");
+      const btn = orig.call(R, SafeBox, { children: orig.call(R, Btn, { pos: placeCfg.anchor === "__end__" ? 1 : 0, total: 1 }, "gat") }, "gat-safe");
       return orig.call(R, Fragment, { children: placeCfg.anchor === "__end__" ? [el, btn] : [btn, el] }, args[2]);
     }
     return Reflect.apply(orig, R, args);
@@ -362,7 +401,7 @@ function FallbackGlyph({ item, tint }) {
   else if (/notif|bell/.test(key)) glyph = "\uD83D\uDD14";
   else if (/shop|boutique|store/.test(key)) glyph = "\uD83D\uDED2";
   else if (/quest|qu/.test(key)) glyph = "\uD83C\uDFAF";
-  return h(RN.View, { style: { width: 32, height: 32, alignItems: "center", justifyContent: "center" } },
+  return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
     h(RN.Text, { style: { color: tint, fontSize: 16 } }, glyph));
 }
 
@@ -370,7 +409,7 @@ function PreviewNativeBtn({ item, tint }) {
   const h = valenced.react.React.createElement;
   const RN = valenced.react.ReactNative;
   if (item.iconComp && item.icon !== undefined) {
-    return h(RN.View, { pointerEvents: "none", style: { width: 32, height: 32, alignItems: "center", justifyContent: "center" } },
+    return h(RN.View, { pointerEvents: "none", style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
       h(SafeBox, { fallback: h(FallbackGlyph, { item, tint }) },
         h(item.iconComp, {
           icon: item.icon,
@@ -381,23 +420,151 @@ function PreviewNativeBtn({ item, tint }) {
         })));
   }
   if (typeof item.icon === "number") {
-    return h(RN.View, { style: { width: 32, height: 32, alignItems: "center", justifyContent: "center" } },
+    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
       h(RN.Image, { source: item.icon, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } }));
   }
   return h(FallbackGlyph, { item, tint });
+}
+
+function SpacingSlider({ value, min, max, nativeVal, onChange, onCommit, onDragChange, brand, trackBg, thumbBg, textPrimary, textMuted }) {
+  const React = valenced.react.React;
+  const RN = valenced.react.ReactNative;
+  const h = React.createElement;
+  const { View, Text, Pressable, PanResponder } = RN;
+
+  const [dragging, setDragging] = React.useState(false);
+  const trackWRef = React.useRef(260);
+  const stateRef = React.useRef({ startX: 0, lastVal: value });
+  const latestRef = React.useRef({ value, min, max, onChange, onCommit, onDragChange });
+  latestRef.current = { value, min, max, onChange, onCommit, onDragChange };
+
+  const xToVal = (x) => {
+    const cur = latestRef.current;
+    const w = Math.max(1, trackWRef.current);
+    const ratio = clamp(x / w, 0, 1);
+    return Math.round(cur.min + ratio * (cur.max - cur.min));
+  };
+
+  const pan = React.useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponderCapture: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
+    onPanResponderGrant: (e) => {
+      const cur = latestRef.current;
+      const w = Math.max(1, trackWRef.current);
+      const lx = clamp(e?.nativeEvent?.locationX ?? 0, 0, w);
+      const next = xToVal(lx);
+      stateRef.current = { startX: lx, lastVal: next };
+      setDragging(true);
+      cur.onDragChange(true);
+      cur.onChange(next);
+    },
+    onPanResponderMove: (_, g) => {
+      const cur = latestRef.current;
+      const w = Math.max(1, trackWRef.current);
+      const x = clamp(stateRef.current.startX + g.dx, 0, w);
+      const next = xToVal(x);
+      if (next !== stateRef.current.lastVal) {
+        stateRef.current.lastVal = next;
+        cur.onChange(next);
+      }
+    },
+    onPanResponderRelease: () => {
+      const cur = latestRef.current;
+      setDragging(false);
+      cur.onDragChange(false);
+      cur.onCommit(stateRef.current.lastVal);
+    },
+    onPanResponderTerminate: () => {
+      const cur = latestRef.current;
+      setDragging(false);
+      cur.onDragChange(false);
+      cur.onCommit(stateRef.current.lastVal);
+    },
+  }), []);
+
+  const pct = clamp(((value - min) / Math.max(1, max - min)) * 100, 0, 100);
+  const nativePct = clamp(((nativeVal - min) / Math.max(1, max - min)) * 100, 0, 100);
+  const thumbSize = dragging ? 26 : 22;
+
+  return h(View, { style: { gap: 4 } },
+    h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
+      h(Text, { style: { color: textPrimary, fontSize: 14, fontWeight: "600" } }, "Spacing"),
+      h(Text, { style: { color: value === nativeVal ? textMuted : brand, fontSize: 13, fontWeight: "700" } },
+        value === nativeVal ? (value + " px (native)") : (value + " px"))),
+
+    h(View, Object.assign({
+      collapsable: false,
+      onLayout: (e) => {
+        const w = e?.nativeEvent?.layout?.width;
+        if (typeof w === "number" && w > 0) trackWRef.current = w;
+      },
+      style: { height: 40, justifyContent: "center" },
+    }, pan.panHandlers),
+      h(View, {
+        pointerEvents: "none",
+        style: { height: 6, borderRadius: 3, backgroundColor: trackBg, width: "100%", overflow: "hidden" },
+      },
+        h(View, { style: { height: 6, width: pct + "%", backgroundColor: brand, borderRadius: 3 } })),
+      h(View, {
+        pointerEvents: "none",
+        style: {
+          position: "absolute",
+          left: nativePct + "%",
+          marginLeft: -1,
+          width: 2,
+          height: 14,
+          borderRadius: 1,
+          backgroundColor: value >= nativeVal ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.3)",
+        },
+      }),
+      h(View, {
+        pointerEvents: "none",
+        style: {
+          position: "absolute",
+          left: pct + "%",
+          marginLeft: -(thumbSize / 2),
+          width: thumbSize,
+          height: thumbSize,
+          borderRadius: thumbSize / 2,
+          backgroundColor: thumbBg,
+          borderWidth: 2,
+          borderColor: brand,
+          elevation: dragging ? 6 : 3,
+          shadowColor: "#000",
+          shadowOpacity: dragging ? 0.35 : 0.22,
+          shadowRadius: dragging ? 5 : 3,
+          shadowOffset: { width: 0, height: 2 },
+        },
+      })),
+
+    h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
+      h(Text, { style: { color: textMuted, fontSize: 11 } }, min + " px"),
+      h(Pressable, {
+        hitSlop: 8,
+        onPress: () => { onChange(nativeVal); onCommit(nativeVal); },
+      }, h(Text, { style: { color: value === nativeVal ? textMuted : brand, fontSize: 11, fontWeight: "600" } },
+        nativeVal + " px \u00B7 native")),
+      h(Text, { style: { color: textMuted, fontSize: 11 } }, max + " px")));
 }
 
 function Settings({ api }) {
   const React = valenced.react.React;
   const RN = valenced.react.ReactNative;
   const Stores = valenced.discord.flux.Stores;
-  const Design = valenced.discord.design.Design;
   const h = React.createElement;
-  const { ScrollView, View, Text, Image, Pressable } = RN;
-  const { TableRowGroup, TableSwitchRow } = Design;
+  const { ScrollView, View, Text, Image, Pressable, Animated, PanResponder } = RN;
 
   api.jsonStorage.use();
   const [, rerender] = React.useReducer((x) => x + 1, 0);
+  const [sliderLock, setSliderLock] = React.useState(false);
+  const [dragLock, setDragLock] = React.useState(false);
+  const [dragSlot, setDragSlot] = React.useState(null);
+  const [dragSpacing, setDragSpacing] = React.useState(null);
+
   React.useEffect(() => {
     uiListeners.add(rerender);
     const s = Stores.UserSettingsProtoStore;
@@ -408,9 +575,11 @@ function Settings({ api }) {
     };
   }, []);
 
-  const cfg = Object.assign({}, DEFAULT_CFG, api.jsonStorage.cache || {});
+  const cfg = normalizeCfg(api.jsonStorage.cache);
+  const spacing = dragSpacing !== null ? dragSpacing : cfg.spacing;
+
   const updateCfg = (patch) => {
-    const next = Object.assign({}, DEFAULT_CFG, api.jsonStorage.cache || {}, patch);
+    const next = normalizeCfg(Object.assign({}, cfg, patch));
     placeCfg = next;
     api.jsonStorage.set(next);
     emitUi();
@@ -423,13 +592,150 @@ function Settings({ api }) {
         { id: "youbar-showSettingsButton", label: "User Settings", placeholder: true },
         { id: "youbar-notifications", label: "Notification", placeholder: true },
       ];
+  const n = list.length;
   const ids = list.map((b) => b.id);
   const pos = getInsertIndex(ids, cfg);
   const on = isShowingGame();
 
+  const panX = React.useRef(new Animated.Value(0)).current;
+  const scaleAnim = React.useRef(new Animated.Value(1)).current;
+  const nativeAnimsRef = React.useRef([]);
+  if (nativeAnimsRef.current.length !== n) {
+    nativeAnimsRef.current = list.map(() => new Animated.Value(0));
+  }
+
+  const holdTimerRef = React.useRef(null);
+  const dragBtnRef = React.useRef({
+    active: false, startSlot: pos, hoverSlot: pos, originDx: 0, lastDx: 0,
+    baseXs: [], minDx: 0, maxDx: 0, spacing,
+  });
+
+  React.useEffect(() => () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (!dragBtnRef.current.active) {
+      panX.stopAnimation();
+      panX.setValue(0);
+      nativeAnimsRef.current.forEach((a) => {
+        a.stopAnimation();
+        a.setValue(0);
+      });
+    }
+  }, [pos, ids.join("|")]);
+
+  const latestRef = React.useRef({ pos, spacing, ids, n, updateCfg });
+  latestRef.current = { pos, spacing, ids, n, updateCfg };
+
+  const dragPan = React.useMemo(() => {
+    const clearHold = () => {
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+    const finish = () => {
+      clearHold();
+      const st = dragBtnRef.current;
+      if (!st.active) return;
+      const cur = latestRef.current;
+      st.active = false;
+      setDragLock(false);
+      setDragSlot(null);
+      Animated.timing(scaleAnim, { toValue: 1, duration: 110, useNativeDriver: true }).start();
+      if (st.hoverSlot !== st.startSlot) {
+        panX.stopAnimation();
+        panX.setValue(0);
+        nativeAnimsRef.current.forEach((a) => {
+          a.stopAnimation();
+          a.setValue(0);
+        });
+        cur.updateCfg(slotToConfig(cur.ids, st.hoverSlot));
+      } else {
+        Animated.timing(panX, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+        nativeAnimsRef.current.forEach((a) => {
+          Animated.timing(a, { toValue: 0, duration: 120, useNativeDriver: true }).start();
+        });
+      }
+    };
+
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => dragBtnRef.current.active,
+      onPanResponderTerminationRequest: () => !dragBtnRef.current.active,
+      onShouldBlockNativeResponder: () => dragBtnRef.current.active,
+      onPanResponderGrant: () => {
+        clearHold();
+        dragBtnRef.current.active = false;
+        dragBtnRef.current.lastDx = 0;
+        holdTimerRef.current = setTimeout(() => {
+          holdTimerRef.current = null;
+          const cur = latestRef.current;
+          const baseXs = computeLayout(cur.n, cur.pos, cur.spacing);
+          const minDx = computeLayout(cur.n, 0, cur.spacing)[0] - baseXs[cur.pos];
+          const maxDx = computeLayout(cur.n, cur.n, cur.spacing)[cur.n] - baseXs[cur.pos];
+          dragBtnRef.current = {
+            active: true,
+            startSlot: cur.pos,
+            hoverSlot: cur.pos,
+            originDx: dragBtnRef.current.lastDx,
+            lastDx: dragBtnRef.current.lastDx,
+            baseXs,
+            minDx,
+            maxDx,
+            spacing: cur.spacing,
+          };
+          setDragSlot(cur.pos);
+          setDragLock(true);
+          safe(() => RN.Vibration?.vibrate?.(18));
+          Animated.timing(scaleAnim, { toValue: 1.18, duration: 110, useNativeDriver: true }).start();
+        }, HOLD_MS);
+      },
+      onPanResponderMove: (_, g) => {
+        const st = dragBtnRef.current;
+        st.lastDx = g.dx;
+        if (!st.active) {
+          if (Math.abs(g.dy) > 10 || Math.abs(g.dx) > 14) clearHold();
+          return;
+        }
+        const cur = latestRef.current;
+        const dx = clamp(g.dx - st.originDx, st.minDx - 8, st.maxDx + 8);
+        panX.setValue(dx);
+
+        const liveCtrlX = st.baseXs[st.startSlot] + dx;
+        let bestSlot = st.hoverSlot;
+        let bestDist = Math.abs(liveCtrlX - computeLayout(cur.n, bestSlot, st.spacing)[bestSlot]);
+        for (let k = 0; k <= cur.n; k++) {
+          if (k === st.hoverSlot) continue;
+          const d = Math.abs(liveCtrlX - computeLayout(cur.n, k, st.spacing)[k]);
+          if (d + 2 < bestDist) {
+            bestDist = d;
+            bestSlot = k;
+          }
+        }
+        if (bestSlot !== st.hoverSlot) {
+          st.hoverSlot = bestSlot;
+          setDragSlot(bestSlot);
+          safe(() => RN.Vibration?.vibrate?.(8));
+          const targetXs = computeLayout(cur.n, bestSlot, st.spacing);
+          for (let bi = 0; bi < cur.n; bi++) {
+            const anim = nativeAnimsRef.current[bi];
+            if (!anim) continue;
+            const off = targetXs[arrIdx(bi, bestSlot)] - st.baseXs[arrIdx(bi, st.startSlot)];
+            Animated.timing(anim, { toValue: off, duration: 110, useNativeDriver: true }).start();
+          }
+        }
+      },
+      onPanResponderRelease: finish,
+      onPanResponderTerminate: finish,
+    });
+  }, []);
+
   const cardBg = getColor(["CARD_PRIMARY_BG", "BACKGROUND_SECONDARY", "BACKGROUND_SURFACE_HIGH"], "#1E1F22");
   const pillBg = getColor(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_FLOATING", "BACKGROUND_TERTIARY"], "#2B2D31");
   const pillBorder = getColor(["BORDER_SUBTLE", "BACKGROUND_MODIFIER_ACCENT"], "rgba(255,255,255,0.08)");
+  const trackBg = getColor(["BACKGROUND_MODIFIER_ACCENT", "BORDER_STRONG"], "rgba(255,255,255,0.16)");
   const textPrimary = getColor(["TEXT_DEFAULT", "TEXT_NORMAL", "HEADER_PRIMARY"], "#F2F3F5");
   const textMuted = getColor(["TEXT_MUTED", "CHANNEL_ICON"], "#949BA4");
   const tint = getColor(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_NORMAL"], "#FFFFFF");
@@ -461,74 +767,50 @@ function Settings({ api }) {
   };
   const [statusColor, statusLabel] = statusMap[status] || statusMap.online;
 
+  const isDraggingCtrl = dragSlot !== null;
+  const delta = spacing - NATIVE_GAP;
+
+  const ctrlEl = h(Animated.View, Object.assign({
+    key: "p-gat",
+    collapsable: false,
+    accessibilityRole: "adjustable",
+    accessibilityLabel: "Hold and drag to reorder Game Activity button",
+    style: {
+      width: BTN_SIZE, height: BTN_SIZE, borderRadius: BTN_SIZE / 2,
+      alignItems: "center", justifyContent: "center",
+      marginLeft: pos > 0 ? delta : 0,
+      marginRight: pos < n ? delta : 0,
+      borderWidth: 1.5,
+      borderColor: brand,
+      backgroundColor: isDraggingCtrl ? "rgba(88,101,242,0.34)" : "rgba(88,101,242,0.18)",
+      zIndex: isDraggingCtrl ? 50 : 2,
+      elevation: isDraggingCtrl ? 10 : 0,
+      transform: [{ translateX: panX }, { scale: scaleAnim }],
+    },
+  }, dragPan.panHandlers),
+    h(ControllerIcon, { on, tint, red, size: 20 }));
+
   const previewBtns = [];
-  const gap = cfg.nativeSpacing === false ? 4 : 12;
-  const ctrlMargin = cfg.nativeSpacing === false ? 4 : 0;
-  for (let i = 0; i < list.length; i++) {
-    if (i === pos) {
-      previewBtns.push(h(View, {
-        key: "p-gat",
-        style: {
-          width: 32, height: 32, borderRadius: 16,
-          alignItems: "center", justifyContent: "center",
-          marginHorizontal: ctrlMargin,
-          borderWidth: 1.5, borderColor: brand,
-          backgroundColor: "rgba(88,101,242,0.18)",
-        },
-      }, h(ControllerIcon, { on, tint, red, size: 20 })));
-    }
-    previewBtns.push(h(View, { key: "p-" + list[i].id },
-      h(PreviewNativeBtn, { item: list[i], tint })));
-  }
-  if (pos >= list.length) {
-    previewBtns.push(h(View, {
-      key: "p-gat",
+  for (let i = 0; i < n; i++) {
+    if (i === pos) previewBtns.push(ctrlEl);
+    previewBtns.push(h(Animated.View, {
+      key: "p-" + list[i].id,
+      pointerEvents: "none",
       style: {
-        width: 32, height: 32, borderRadius: 16,
-        alignItems: "center", justifyContent: "center",
-        marginHorizontal: ctrlMargin,
-        borderWidth: 1.5, borderColor: brand,
-        backgroundColor: "rgba(88,101,242,0.18)",
+        zIndex: 1,
+        transform: [{ translateX: nativeAnimsRef.current[i] }],
       },
-    }, h(ControllerIcon, { on, tint, red, size: 20 })));
+    }, h(PreviewNativeBtn, { item: list[i], tint })));
   }
+  if (pos >= n) previewBtns.push(ctrlEl);
 
-  const slotStrip = [];
-  for (let i = 0; i <= list.length; i++) {
-    const active = i === pos;
-    const slotIdx = i;
-    slotStrip.push(h(Pressable, {
-      key: "slot-" + i,
-      onPress: () => updateCfg(slotToConfig(ids, slotIdx)),
-      accessibilityRole: "button",
-      accessibilityLabel: "Place " + describeSlot(list, slotIdx),
-      style: ({ pressed }) => ({
-        width: active ? 40 : 34,
-        height: active ? 40 : 34,
-        borderRadius: 20,
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: active ? 2 : 1.5,
-        borderStyle: active ? "solid" : "dashed",
-        borderColor: active ? brand : textMuted,
-        backgroundColor: active ? "rgba(88,101,242,0.22)" : "transparent",
-        opacity: pressed ? 0.65 : (active ? 1 : 0.75),
-      }),
-    }, active
-      ? h(ControllerIcon, { on, tint, red, size: 20 })
-      : h(Text, { style: { color: textMuted, fontSize: 18, fontWeight: "600", lineHeight: 20 } }, "+")));
+  const isDefault = pos === 0 && cfg.spacing === NATIVE_GAP;
+  const liveLabel = isDraggingCtrl ? describeSlot(list, dragSlot) : "Hold & drag the controller to reorder";
 
-    if (i < list.length) {
-      slotStrip.push(h(View, {
-        key: "chip-" + list[i].id,
-        style: { width: 32, height: 32, alignItems: "center", justifyContent: "center", opacity: 0.9 },
-      }, h(PreviewNativeBtn, { item: list[i], tint })));
-    }
-  }
-
-  const isDefault = pos === 0 && cfg.nativeSpacing !== false;
-
-  return h(ScrollView, { contentContainerStyle: { padding: 16, gap: 16 } },
+  return h(ScrollView, {
+    scrollEnabled: !(sliderLock || dragLock),
+    contentContainerStyle: { padding: 16, gap: 16 },
+  },
     h(View, { style: { gap: 8 } },
       h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, "YOUBAR POSITION"),
       h(View, {
@@ -536,12 +818,11 @@ function Settings({ api }) {
           backgroundColor: cardBg,
           borderRadius: 16,
           padding: 14,
-          gap: 14,
+          gap: 12,
           borderWidth: 1,
           borderColor: pillBorder,
         },
       },
-        // Recreated YouBar pill preview
         h(View, {
           style: {
             backgroundColor: pillBg,
@@ -552,7 +833,7 @@ function Settings({ api }) {
             flexDirection: "row",
             alignItems: "center",
             borderWidth: 1,
-            borderColor: pillBorder,
+            borderColor: isDraggingCtrl ? brand : pillBorder,
             gap: 10,
           },
         },
@@ -573,29 +854,51 @@ function Settings({ api }) {
           h(View, { style: { flex: 1, minWidth: 0 } },
             h(Text, { numberOfLines: 1, style: { color: textPrimary, fontSize: 15, fontWeight: "700" } }, displayName + " \u2304"),
             h(Text, { numberOfLines: 1, style: { color: textMuted, fontSize: 12 } }, statusLabel)),
-          h(View, { style: { flexDirection: "row", alignItems: "center", gap } }, previewBtns)),
+          h(View, { style: { flexDirection: "row", alignItems: "center", gap: NATIVE_GAP } }, previewBtns)),
 
-        // Interactive slot selector
-        h(View, { style: { gap: 8, alignItems: "center" } },
-          h(Text, { style: { color: textPrimary, fontSize: 13, fontWeight: "600" } }, describeSlot(list, pos)),
-          h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 6, paddingVertical: 2 } }, slotStrip),
-          h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%", marginTop: 2 } },
-            h(Text, { style: { color: textMuted, fontSize: 11, flex: 1 } },
+        h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
+          h(View, { style: { flex: 1, gap: 2 } },
+            h(Text, { style: { color: isDraggingCtrl ? brand : textPrimary, fontSize: 13, fontWeight: "600" } }, liveLabel),
+            h(Text, { style: { color: textMuted, fontSize: 11 } },
               hasDetected
-                ? (list.length + " button" + (list.length > 1 ? "s" : "") + " detected: " + list.map((b) => b.label).join(", "))
-                : "Default layout shown. Open the main tab once to detect your exact buttons."),
-            !isDefault ? h(Pressable, {
-              onPress: () => updateCfg(DEFAULT_CFG),
-              hitSlop: 8,
-            }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600", marginLeft: 8 } }, "Reset")) : null)))),
+                ? (n + " button" + (n > 1 ? "s" : "") + " detected: " + list.map((b) => b.label).join(", "))
+                : "Default layout shown. Open the main tab once to detect your exact buttons.")),
+          !isDefault ? h(Pressable, {
+            onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },
+            hitSlop: 8,
+          }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600", marginLeft: 10 } }, "Reset")) : null))),
 
-    h(TableRowGroup, { title: "Layout" },
-      h(TableSwitchRow, {
-        label: "Match native spacing",
-        subLabel: "Use Discord's native 12px gap between YouBar buttons.",
-        value: cfg.nativeSpacing !== false,
-        onValueChange: (value) => updateCfg({ nativeSpacing: value }),
-      })));
+    h(View, { style: { gap: 8 } },
+      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, "SPACING"),
+      h(View, {
+        style: {
+          backgroundColor: cardBg,
+          borderRadius: 16,
+          padding: 14,
+          borderWidth: 1,
+          borderColor: pillBorder,
+        },
+      }, h(SpacingSlider, {
+        value: spacing,
+        min: MIN_SPACING,
+        max: MAX_SPACING,
+        nativeVal: NATIVE_GAP,
+        brand,
+        trackBg,
+        thumbBg: textPrimary,
+        textPrimary,
+        textMuted,
+        onDragChange: setSliderLock,
+        onChange: (val) => {
+          setDragSpacing(val);
+          placeCfg = normalizeCfg(Object.assign({}, placeCfg, { spacing: val }));
+          emitUi();
+        },
+        onCommit: (val) => {
+          setDragSpacing(null);
+          updateCfg({ spacing: val });
+        },
+      }))));
 }
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
@@ -605,7 +908,7 @@ exports.default = plugin({
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage }) {
     const apply = () => {
-      placeCfg = Object.assign({}, DEFAULT_CFG, jsonStorage.cache || {});
+      placeCfg = normalizeCfg(jsonStorage.cache);
       emitUi();
     };
     apply();

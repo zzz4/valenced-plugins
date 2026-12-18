@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.game-activity-toggle",
   "name": "Game Activity Toggle",
-  "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off, with a visual position editor in settings.",
+  "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off, with drag-to-reorder and spacing settings.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "GameControllerIcon",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
