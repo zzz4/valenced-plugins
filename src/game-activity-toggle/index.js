@@ -42,7 +42,7 @@ function startPlugin() {
 
   const toggle = async () => {
     const next = !showing();
-    try { await setShowing(next); toast(next ? "Game Activity: ON" : "Game Activity: OFF", next ? "success" : "default"); }
+    try { await setShowing(next); }
     catch (e) { toast("Game Activity: error", "error"); }
   };
 
@@ -92,7 +92,8 @@ function startPlugin() {
       style: ({ pressed }) => ({
         minWidth: 0, width: S, height: S, borderRadius: S / 2, alignItems: "center", justifyContent: "center",
         marginHorizontal: CFG.margin, marginTop: CFG.marginTop,
-        backgroundColor: "transparent", borderWidth: 0,
+        backgroundColor: "transparent",
+        borderWidth: 0,
         opacity: pressed ? 0.6 : 1,
       }),
     }, h(Icon, { on, tint, red }));
