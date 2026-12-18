@@ -9,6 +9,7 @@ const CFG = {
   chatIdleOpacity: 0.5,
   thumbMin: 48,            // hauteur mini de la barre
   thumbMaxShare: 0.5,      // hauteur maxi (part de la piste)
+  thumbMax: 88,            // hauteur maxi absolue (px)
   fadeDelay: 1400,
   minView: 140,
   chatBottom: 80,          // bas de la barre du chat (px au-dessus de la zone de saisie)
@@ -68,7 +69,7 @@ function startPlugin() {
   // hauteur de la barre : proportionnelle a la partie visible, jamais trop petite pour l'attraper
   const fitThumb = (share, track) => {
     const lo = Math.min(CFG.thumbMin, track);
-    return Math.round(clamp(share * track, lo, Math.max(lo, track * CFG.thumbMaxShare)));
+    return Math.round(clamp(share * track, lo, Math.max(lo, Math.min(CFG.thumbMax, track * CFG.thumbMaxShare))));
   };
 
   // si la barre plante au rendu, elle disparait au lieu de casser la liste
