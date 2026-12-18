@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.quick-messages",
   "name": "QuickMessages",
-  "description": "Quick message shortcuts docked in the chat input bar with customizable icon position.",
+  "description": "Quick message shortcuts docked in the chat input bar with customizable icon position, optional instant send, and sticker support.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "ChatIcon",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

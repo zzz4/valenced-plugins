@@ -5,12 +5,17 @@ const NATIVE_GAP = 10;
 const BTN_SIZE = 32;
 const HOLD_MS = 180;
 const QM_ICON = "\u2726";
+const MAX_STICKERS_PER_MSG = 3;
+const MULTI_PART_DELAY_MS = 350;
 
 const DEFAULT_CFG = {
   anchor: "__start__",
   side: "before",
   index: 0,
   spacing: NATIVE_GAP,
+  autoSend: false,
+  sendStickers: true,
+  splitParts: true,
 };
 
 const DEFAULT_STORAGE = Object.assign({}, DEFAULT_CFG, { shortcuts: [] });
@@ -35,6 +40,25 @@ const I18N = {
     pluginTitle: "Quick Messages",
     settingsPositionTitle: "CHAT INPUT BAR POSITION",
     settingsSpacingTitle: "SPACING",
+    settingsSendingTitle: "SENDING",
+    autoSendLabel: "Send immediately",
+    autoSendDesc: "Send shortcuts right away instead of inserting them into the message box.",
+    sendStickersLabel: "Attach stickers",
+    sendStickersDesc: "Include saved stickers when sending immediately (up to 3 per message).",
+    sendStickersNeedAuto: "Enable Send immediately to attach stickers.",
+    splitPartsLabel: "Send parts separately",
+    splitPartsDesc: "Send each part as its own message in order. Turn off to combine text and stickers.",
+    badgeAutoSend: "Auto-send",
+    addPart: "+ Add part",
+    addFromLink: "+ Import link",
+    toastSending: "Sending\u2026",
+    toastSent: "Shortcut sent",
+    toastSendFailed: (msg) => (msg ? `Send failed: ${msg}` : "Send failed"),
+    toastStickersSkipped: "Text inserted (enable Send immediately for stickers)",
+    toastStickerOnlyNeedAuto: "Enable Send immediately to send sticker-only shortcuts",
+    toastNoChannel: "Could not detect active channel",
+    toastCopied: "Copied to clipboard",
+    toastEmpty: "Shortcut has nothing to send",
     openChannelTitle: "Open a channel and come back.",
     openChannelBody: "Open any channel once so QuickMessages can detect your exact input bar buttons.",
     previewPlaceholder: "Message #general",
@@ -82,6 +106,25 @@ const I18N = {
     pluginTitle: "Messages rapides",
     settingsPositionTitle: "POSITION DANS LA BARRE DE SAISIE",
     settingsSpacingTitle: "ESPACEMENT",
+    settingsSendingTitle: "ENVOI",
+    autoSendLabel: "Envoyer immédiatement",
+    autoSendDesc: "Envoie les raccourcis directement au lieu de remplir le champ de message.",
+    sendStickersLabel: "Joindre les autocollants",
+    sendStickersDesc: "Inclut les autocollants enregistrés lors de l'envoi immédiat (3 max par message).",
+    sendStickersNeedAuto: "Activez « Envoyer immédiatement » pour joindre les autocollants.",
+    splitPartsLabel: "Envoyer les parties séparément",
+    splitPartsDesc: "Envoie chaque partie dans l'ordre en messages distincts. Désactivez pour tout regrouper.",
+    badgeAutoSend: "Envoi auto",
+    addPart: "+ Partie",
+    addFromLink: "+ Lien",
+    toastSending: "Envoi\u2026",
+    toastSent: "Raccourci envoyé",
+    toastSendFailed: (msg) => (msg ? `Échec de l'envoi : ${msg}` : "Échec de l'envoi"),
+    toastStickersSkipped: "Texte inséré (activez l'envoi immédiat pour les autocollants)",
+    toastStickerOnlyNeedAuto: "Activez l'envoi immédiat pour envoyer un autocollant seul",
+    toastNoChannel: "Salon actif introuvable",
+    toastCopied: "Copié dans le presse-papiers",
+    toastEmpty: "Ce raccourci est vide",
     openChannelTitle: "Ouvrez un salon et revenez.",
     openChannelBody: "Ouvrez n'importe quel salon une fois pour que QuickMessages détecte les boutons exacts de votre barre.",
     previewPlaceholder: "Envoyer un message...",
@@ -129,6 +172,25 @@ const I18N = {
     pluginTitle: "Mensajes rápidos",
     settingsPositionTitle: "POSICIÓN EN LA BARRA DE TEXTO",
     settingsSpacingTitle: "ESPACIADO",
+    settingsSendingTitle: "ENVÍO",
+    autoSendLabel: "Enviar al instante",
+    autoSendDesc: "Envía los atajos directamente en lugar de escribirlos en la caja de texto.",
+    sendStickersLabel: "Adjuntar stickers",
+    sendStickersDesc: "Incluye stickers guardados al enviar al instante (máx. 3 por mensaje).",
+    sendStickersNeedAuto: "Activa Enviar al instante para adjuntar stickers.",
+    splitPartsLabel: "Enviar partes por separado",
+    splitPartsDesc: "Envía cada parte en orden como mensaje distinto. Desactiva para combinar texto y stickers.",
+    badgeAutoSend: "Autoenvío",
+    addPart: "+ Parte",
+    addFromLink: "+ Enlace",
+    toastSending: "Enviando\u2026",
+    toastSent: "Atajo enviado",
+    toastSendFailed: (msg) => (msg ? `Error al enviar: ${msg}` : "Error al enviar"),
+    toastStickersSkipped: "Texto insertado (activa el envío instantáneo para stickers)",
+    toastStickerOnlyNeedAuto: "Activa el envío instantáneo para enviar solo stickers",
+    toastNoChannel: "No se detectó el canal activo",
+    toastCopied: "Copiado al portapapeles",
+    toastEmpty: "El atajo no tiene contenido",
     openChannelTitle: "Abre un canal y vuelve.",
     openChannelBody: "Abre cualquier canal una vez para que QuickMessages detecte los botones exactos de tu barra.",
     previewPlaceholder: "Mensaje #general",
@@ -176,6 +238,25 @@ const I18N = {
     pluginTitle: "Schnellnachrichten",
     settingsPositionTitle: "POSITION IN DER EINGABELEISTE",
     settingsSpacingTitle: "ABSTAND",
+    settingsSendingTitle: "SENDEN",
+    autoSendLabel: "Sofort senden",
+    autoSendDesc: "Sendet Kürzel direkt statt sie nur in das Eingabefeld einzufügen.",
+    sendStickersLabel: "Sticker anhängen",
+    sendStickersDesc: "Fügt gespeicherte Sticker beim Sofortsenden hinzu (bis zu 3 pro Nachricht).",
+    sendStickersNeedAuto: "Aktiviere „Sofort senden“, um Sticker anzuhängen.",
+    splitPartsLabel: "Teile getrennt senden",
+    splitPartsDesc: "Sendet jeden Teil nacheinander als eigene Nachricht. Deaktivieren zum Zusammenführen.",
+    badgeAutoSend: "Sofort",
+    addPart: "+ Teil",
+    addFromLink: "+ Link",
+    toastSending: "Wird gesendet\u2026",
+    toastSent: "Kürzel gesendet",
+    toastSendFailed: (msg) => (msg ? `Senden fehlgeschlagen: ${msg}` : "Senden fehlgeschlagen"),
+    toastStickersSkipped: "Text eingefügt (für Sticker „Sofort senden“ aktivieren)",
+    toastStickerOnlyNeedAuto: "Für reine Sticker-Kürzel „Sofort senden“ aktivieren",
+    toastNoChannel: "Aktiver Kanal nicht erkannt",
+    toastCopied: "In Zwischenablage kopiert",
+    toastEmpty: "Kürzel ist leer",
     openChannelTitle: "Öffne einen Kanal und komm zurück.",
     openChannelBody: "Öffne einmal einen Kanal, damit QuickMessages die genauen Buttons deiner Eingabeleiste erkennt.",
     previewPlaceholder: "Nachricht an #allgemein",
@@ -223,6 +304,25 @@ const I18N = {
     pluginTitle: "Mensagens rápidas",
     settingsPositionTitle: "POSIÇÃO NA BARRA DE MENSAGEM",
     settingsSpacingTitle: "ESPAÇAMENTO",
+    settingsSendingTitle: "ENVIO",
+    autoSendLabel: "Enviar imediatamente",
+    autoSendDesc: "Envia os atalhos na hora em vez de preencher a caixa de texto.",
+    sendStickersLabel: "Anexar figurinhas",
+    sendStickersDesc: "Inclui figurinhas salvas ao enviar imediatamente (até 3 por mensagem).",
+    sendStickersNeedAuto: "Ative Enviar imediatamente para anexar figurinhas.",
+    splitPartsLabel: "Enviar partes separadas",
+    splitPartsDesc: "Envia cada parte em ordem como uma mensagem separada. Desative para juntar tudo.",
+    badgeAutoSend: "Envio auto",
+    addPart: "+ Parte",
+    addFromLink: "+ Link",
+    toastSending: "Enviando\u2026",
+    toastSent: "Atalho enviado",
+    toastSendFailed: (msg) => (msg ? `Falha ao enviar: ${msg}` : "Falha ao enviar"),
+    toastStickersSkipped: "Texto inserido (ative o envio imediato para figurinhas)",
+    toastStickerOnlyNeedAuto: "Ative o envio imediato para enviar só figurinhas",
+    toastNoChannel: "Canal ativo não detectado",
+    toastCopied: "Copiado para a área de transferência",
+    toastEmpty: "O atalho está vazio",
     openChannelTitle: "Abra um canal e volte.",
     openChannelBody: "Abra qualquer canal uma vez para que o QuickMessages detecte os botões exatos da sua barra.",
     previewPlaceholder: "Mensagem #geral",
@@ -270,6 +370,25 @@ const I18N = {
     pluginTitle: "Messaggi rapidi",
     settingsPositionTitle: "POSIZIONE NELLA BARRA DI TESTO",
     settingsSpacingTitle: "SPAZIATURA",
+    settingsSendingTitle: "INVIO",
+    autoSendLabel: "Invia subito",
+    autoSendDesc: "Invia subito le scorciatoie invece di inserirle nella casella di testo.",
+    sendStickersLabel: "Allega sticker",
+    sendStickersDesc: "Include gli sticker salvati nell'invio immediato (fino a 3 per messaggio).",
+    sendStickersNeedAuto: "Attiva Invia subito per allegare gli sticker.",
+    splitPartsLabel: "Invia parti separatamente",
+    splitPartsDesc: "Invia ogni parte in ordine come messaggio separato. Disattiva per unire testo e sticker.",
+    badgeAutoSend: "Invio auto",
+    addPart: "+ Parte",
+    addFromLink: "+ Link",
+    toastSending: "Invio\u2026",
+    toastSent: "Scorciatoia inviata",
+    toastSendFailed: (msg) => (msg ? `Invio fallito: ${msg}` : "Invio fallito"),
+    toastStickersSkipped: "Testo inserito (attiva Invia subito per gli sticker)",
+    toastStickerOnlyNeedAuto: "Attiva Invia subito per inviare solo sticker",
+    toastNoChannel: "Canale attivo non trovato",
+    toastCopied: "Copiato negli appunti",
+    toastEmpty: "La scorciatoia è vuota",
     openChannelTitle: "Apri un canale e torna qui.",
     openChannelBody: "Apri un canale una volta affinché QuickMessages rilevi i pulsanti esatti della barra.",
     previewPlaceholder: "Messaggio #generale",
@@ -317,6 +436,25 @@ const I18N = {
     pluginTitle: "Snelle berichten",
     settingsPositionTitle: "POSITIE IN INVOERBALK",
     settingsSpacingTitle: "AFSTAND",
+    settingsSendingTitle: "VERZENDEN",
+    autoSendLabel: "Direct verzenden",
+    autoSendDesc: "Verstuurt snelkoppelingen meteen in plaats van ze in het tekstvak te zetten.",
+    sendStickersLabel: "Stickers bijvoegen",
+    sendStickersDesc: "Voegt opgeslagen stickers toe bij direct verzenden (max. 3 per bericht).",
+    sendStickersNeedAuto: "Schakel Direct verzenden in om stickers bij te voegen.",
+    splitPartsLabel: "Delen apart verzenden",
+    splitPartsDesc: "Verstuurt elk deel op volgorde als apart bericht. Zet uit om alles te combineren.",
+    badgeAutoSend: "Direct",
+    addPart: "+ Deel",
+    addFromLink: "+ Link",
+    toastSending: "Verzenden\u2026",
+    toastSent: "Snelkoppeling verzonden",
+    toastSendFailed: (msg) => (msg ? `Verzenden mislukt: ${msg}` : "Verzenden mislukt"),
+    toastStickersSkipped: "Tekst ingevoegd (zet Direct verzenden aan voor stickers)",
+    toastStickerOnlyNeedAuto: "Zet Direct verzenden aan om alleen stickers te sturen",
+    toastNoChannel: "Actief kanaal niet gevonden",
+    toastCopied: "Gekopieerd naar klembord",
+    toastEmpty: "Snelkoppeling is leeg",
     openChannelTitle: "Open een kanaal en kom terug.",
     openChannelBody: "Open eenmaal een kanaal zodat QuickMessages de exacte knoppen in je invoerbalk kan detecteren.",
     previewPlaceholder: "Bericht #algemeen",
@@ -364,6 +502,25 @@ const I18N = {
     pluginTitle: "Быстрые сообщения",
     settingsPositionTitle: "ПОЗИЦИЯ В ПОЛЕ ВВОДА",
     settingsSpacingTitle: "ОТСТУП",
+    settingsSendingTitle: "ОТПРАВКА",
+    autoSendLabel: "Отправлять сразу",
+    autoSendDesc: "Отправляет шаблоны напрямую вместо вставки в поле ввода.",
+    sendStickersLabel: "Прикреплять стикеры",
+    sendStickersDesc: "Добавляет сохранённые стикеры при мгновенной отправке (до 3 в сообщении).",
+    sendStickersNeedAuto: "Включите «Отправлять сразу», чтобы прикреплять стикеры.",
+    splitPartsLabel: "Отправлять части раздельно",
+    splitPartsDesc: "Отправляет каждую часть по порядку отдельным сообщением.",
+    badgeAutoSend: "Авто",
+    addPart: "+ Часть",
+    addFromLink: "+ Ссылка",
+    toastSending: "Отправка\u2026",
+    toastSent: "Шаблон отправлен",
+    toastSendFailed: (msg) => (msg ? `Ошибка отправки: ${msg}` : "Ошибка отправки"),
+    toastStickersSkipped: "Текст вставлен (для стикеров включите мгновенную отправку)",
+    toastStickerOnlyNeedAuto: "Включите мгновенную отправку для отправки стикера",
+    toastNoChannel: "Не удалось определить активный канал",
+    toastCopied: "Скопировано в буфер обмена",
+    toastEmpty: "Шаблон пуст",
     openChannelTitle: "Откройте канал и вернитесь.",
     openChannelBody: "Откройте любой канал один раз, чтобы QuickMessages определил точные кнопки вашей панели ввода.",
     previewPlaceholder: "Написать в #general",
@@ -411,6 +568,25 @@ const I18N = {
     pluginTitle: "Szybkie wiadomości",
     settingsPositionTitle: "POZYCJA NA PASKU WPISYWANIA",
     settingsSpacingTitle: "ODSTĘP",
+    settingsSendingTitle: "WYSYŁANIE",
+    autoSendLabel: "Wysyłaj od razu",
+    autoSendDesc: "Wysyła skróty od razu zamiast wstawiać je do pola tekstowego.",
+    sendStickersLabel: "Dołączaj naklejki",
+    sendStickersDesc: "Dołącza zapisane naklejki przy natychmiastowym wysyłaniu (maks. 3 na wiadomość).",
+    sendStickersNeedAuto: "Włącz Wysyłaj od razu, aby dołączać naklejki.",
+    splitPartsLabel: "Wysyłaj części osobno",
+    splitPartsDesc: "Wysyła każdą część po kolei jako osobną wiadomość. Wyłącz, aby połączyć.",
+    badgeAutoSend: "Auto",
+    addPart: "+ Część",
+    addFromLink: "+ Link",
+    toastSending: "Wysyłanie\u2026",
+    toastSent: "Skrót wysłany",
+    toastSendFailed: (msg) => (msg ? `Błąd wysyłania: ${msg}` : "Błąd wysyłania"),
+    toastStickersSkipped: "Wstawiono tekst (włącz natychmiastowe wysyłanie dla naklejek)",
+    toastStickerOnlyNeedAuto: "Włącz natychmiastowe wysyłanie, aby wysłać naklejki",
+    toastNoChannel: "Nie wykryto aktywnego kanału",
+    toastCopied: "Skopiowano do schowka",
+    toastEmpty: "Skrót jest pusty",
     openChannelTitle: "Otwórz kanał i wróć.",
     openChannelBody: "Otwórz dowolny kanał raz, aby QuickMessages wykrył dokładne przyciski na pasku wpisywania.",
     previewPlaceholder: "Wiadomość #ogólny",
@@ -458,6 +634,25 @@ const I18N = {
     pluginTitle: "Hızlı Mesajlar",
     settingsPositionTitle: "MESAJ ÇUBUĞU KONUMU",
     settingsSpacingTitle: "ARALIK",
+    settingsSendingTitle: "GÖNDERME",
+    autoSendLabel: "Hemen gönder",
+    autoSendDesc: "Kısayolları mesaj kutusuna yazmak yerine doğrudan gönderir.",
+    sendStickersLabel: "Çıkartma ekle",
+    sendStickersDesc: "Hemen gönderirken kayıtlı çıkartmaları ekler (mesaj başına en fazla 3).",
+    sendStickersNeedAuto: "Çıkartma eklemek için Hemen gönder'i açın.",
+    splitPartsLabel: "Bölümleri ayrı gönder",
+    splitPartsDesc: "Her bölümü sırayla ayrı mesaj olarak gönderir. Birleştirmek için kapatın.",
+    badgeAutoSend: "Otomatik",
+    addPart: "+ Bölüm",
+    addFromLink: "+ Bağlantı",
+    toastSending: "Gönderiliyor\u2026",
+    toastSent: "Kısayol gönderildi",
+    toastSendFailed: (msg) => (msg ? `Gönderilemedi: ${msg}` : "Gönderilemedi"),
+    toastStickersSkipped: "Metin eklendi (çıkartmalar için Hemen gönder'i açın)",
+    toastStickerOnlyNeedAuto: "Çıkartma göndermek için Hemen gönder'i açın",
+    toastNoChannel: "Aktif kanal algılanamadı",
+    toastCopied: "Panoya kopyalandı",
+    toastEmpty: "Kısayol boş",
     openChannelTitle: "Bir kanal açıp geri dönün.",
     openChannelBody: "QuickMessages'ın mesaj çubuğunuzdaki butonları algılaması için herhangi bir kanalı bir kez açın.",
     previewPlaceholder: "#genel kanalına mesaj gönder",
@@ -505,6 +700,25 @@ const I18N = {
     pluginTitle: "クイックメッセージ",
     settingsPositionTitle: "入力バーの位置",
     settingsSpacingTitle: "間隔",
+    settingsSendingTitle: "送信",
+    autoSendLabel: "すぐに送信",
+    autoSendDesc: "入力欄に入れる代わりに、ショートカットをそのまま送信します。",
+    sendStickersLabel: "スタンプを添付",
+    sendStickersDesc: "即時送信時に保存したスタンプを添付します（1メッセージ最大3件）。",
+    sendStickersNeedAuto: "スタンプを添付するには「すぐに送信」を有効にしてください。",
+    splitPartsLabel: "パートを個別に送信",
+    splitPartsDesc: "各パートを順番に別々のメッセージとして送信します。",
+    badgeAutoSend: "即時",
+    addPart: "+ パート",
+    addFromLink: "+ リンク",
+    toastSending: "送信中\u2026",
+    toastSent: "ショートカットを送信しました",
+    toastSendFailed: (msg) => (msg ? `送信失敗: ${msg}` : "送信失敗"),
+    toastStickersSkipped: "テキストを挿入（スタンプには「すぐに送信」を有効化）",
+    toastStickerOnlyNeedAuto: "スタンプのみの送信には「すぐに送信」を有効にしてください",
+    toastNoChannel: "チャンネルを取得できませんでした",
+    toastCopied: "クリップボードにコピーしました",
+    toastEmpty: "ショートカットが空です",
     openChannelTitle: "チャンネルを開いてから戻ってください。",
     openChannelBody: "入力バーのボタンを正確に検出するため、一度任意のチャンネルを開いてください。",
     previewPlaceholder: "#一般 へメッセージ",
@@ -552,6 +766,25 @@ const I18N = {
     pluginTitle: "빠른 메시지",
     settingsPositionTitle: "입력창 버튼 위치",
     settingsSpacingTitle: "간격",
+    settingsSendingTitle: "전송",
+    autoSendLabel: "즉시 전송",
+    autoSendDesc: "입력창에 넣는 대신 단축키를 바로 전송합니다.",
+    sendStickersLabel: "스티커 첨부",
+    sendStickersDesc: "즉시 전송 시 저장된 스티커를 함께 보냅니다(메시지당 최대 3개).",
+    sendStickersNeedAuto: "스티커를 첨부하려면 즉시 전송을 켜세요.",
+    splitPartsLabel: "항목 따로 전송",
+    splitPartsDesc: "각 항목을 순서대로 별도 메시지로 전송합니다.",
+    badgeAutoSend: "즉시",
+    addPart: "+ 항목",
+    addFromLink: "+ 링크",
+    toastSending: "전송 중\u2026",
+    toastSent: "단축키 전송됨",
+    toastSendFailed: (msg) => (msg ? `전송 실패: ${msg}` : "전송 실패"),
+    toastStickersSkipped: "텍스트 삽입됨(스티커는 즉시 전송을 켜세요)",
+    toastStickerOnlyNeedAuto: "스티커만 보내려면 즉시 전송을 켜세요",
+    toastNoChannel: "현재 채널을 찾을 수 없습니다",
+    toastCopied: "클립보드에 복사됨",
+    toastEmpty: "단축키가 비어 있습니다",
     openChannelTitle: "채널을 열었다가 다시 돌아와 주세요.",
     openChannelBody: "입력창의 정확한 버튼을 감지하려면 아무 채널이나 한 번 열어 주세요.",
     previewPlaceholder: "#일반에 메시지 보내기",
@@ -599,6 +832,25 @@ const I18N = {
     pluginTitle: "快捷消息",
     settingsPositionTitle: "输入框位置",
     settingsSpacingTitle: "间距",
+    settingsSendingTitle: "发送",
+    autoSendLabel: "立即发送",
+    autoSendDesc: "点击快捷消息后直接发送，而不是只填入输入框。",
+    sendStickersLabel: "附加贴纸",
+    sendStickersDesc: "立即发送时附带已保存的贴纸（每条消息最多 3 个）。",
+    sendStickersNeedAuto: "请先开启“立即发送”以附加贴纸。",
+    splitPartsLabel: "分段发送",
+    splitPartsDesc: "按顺序将每部分作为单独消息发送，关闭则尽量合并。",
+    badgeAutoSend: "直发",
+    addPart: "+ 添加部分",
+    addFromLink: "+ 导入链接",
+    toastSending: "发送中\u2026",
+    toastSent: "已发送快捷消息",
+    toastSendFailed: (msg) => (msg ? `发送失败：${msg}` : "发送失败"),
+    toastStickersSkipped: "已填入文字（开启“立即发送”可发送贴纸）",
+    toastStickerOnlyNeedAuto: "请先开启“立即发送”以发送纯贴纸消息",
+    toastNoChannel: "无法识别当前频道",
+    toastCopied: "已复制到剪贴板",
+    toastEmpty: "快捷消息为空",
     openChannelTitle: "请先打开一个频道再返回。",
     openChannelBody: "请先打开任意频道一次，以便 QuickMessages 准确检测输入框中的按钮。",
     previewPlaceholder: "发消息给 #常规",
@@ -651,6 +903,25 @@ const t = {
   pluginTitle: () => pick("pluginTitle"),
   settingsPositionTitle: () => pick("settingsPositionTitle"),
   settingsSpacingTitle: () => pick("settingsSpacingTitle"),
+  settingsSendingTitle: () => pick("settingsSendingTitle"),
+  autoSendLabel: () => pick("autoSendLabel"),
+  autoSendDesc: () => pick("autoSendDesc"),
+  sendStickersLabel: () => pick("sendStickersLabel"),
+  sendStickersDesc: () => pick("sendStickersDesc"),
+  sendStickersNeedAuto: () => pick("sendStickersNeedAuto"),
+  splitPartsLabel: () => pick("splitPartsLabel"),
+  splitPartsDesc: () => pick("splitPartsDesc"),
+  badgeAutoSend: () => pick("badgeAutoSend"),
+  addPart: () => pick("addPart"),
+  addFromLink: () => pick("addFromLink"),
+  toastSending: () => pick("toastSending"),
+  toastSent: () => pick("toastSent"),
+  toastSendFailed: (msg) => pick("toastSendFailed")(msg),
+  toastStickersSkipped: () => pick("toastStickersSkipped"),
+  toastStickerOnlyNeedAuto: () => pick("toastStickerOnlyNeedAuto"),
+  toastNoChannel: () => pick("toastNoChannel"),
+  toastCopied: () => pick("toastCopied"),
+  toastEmpty: () => pick("toastEmpty"),
   openChannelTitle: () => pick("openChannelTitle"),
   openChannelBody: () => pick("openChannelBody"),
   previewPlaceholder: () => pick("previewPlaceholder"),
@@ -713,6 +984,8 @@ const uiListeners = new Set();
 const chatInputRefs = new Set();
 let lastSendBtnRef = null;
 let lastCounterRef = null;
+let lastChannelId = null;
+let sendingNow = false;
 
 const dbg = {
   inputHookHits: 0,
@@ -722,6 +995,7 @@ const dbg = {
   openCount: 0,
   chatInputRefs: 0,
   lastFill: null,
+  lastSend: null,
   lastError: null,
   lastInputTarget: null,
   detectedCount: 0,
@@ -738,6 +1012,7 @@ const log = (level, ...args) => {
 };
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const safe = (fn, d) => {
   try { return fn(); }
   catch (e) { dbg.lastError = String(e).slice(0, 160); return d; }
@@ -745,6 +1020,24 @@ const safe = (fn, d) => {
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const uid = () => "qm_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1e5).toString(36);
 const emitUi = () => { uiListeners.forEach((fn) => safe(fn)); };
+
+const chunkArr = (arr, size) => {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+};
+
+const uniqueStrings = (arr) => {
+  const seen = new Set();
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const s = String(arr[i] || "").trim();
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+  }
+  return out;
+};
 
 const normalizeAnchor = (a) => {
   if (typeof a !== "string") return "__start__";
@@ -763,6 +1056,9 @@ const normalizeCfg = (raw) => {
     side: r.side === "after" ? "after" : "before",
     index: (typeof r.index === "number" && Number.isFinite(r.index)) ? Math.max(0, Math.round(r.index)) : 0,
     spacing,
+    autoSend: r.autoSend === true,
+    sendStickers: r.sendStickers !== false,
+    splitParts: r.splitParts !== false,
   };
 };
 
@@ -787,6 +1083,19 @@ const getColor = (names, fb) => safe(() => {
   }
   return fb;
 }, fb);
+
+const showToast = (text, variant = "default", duration = 2200) => {
+  safe(() => {
+    const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
+    const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("ChatIcon");
+    ToastActionCreators?.open?.("quick-messages-toast", {
+      text,
+      icon,
+      variant,
+      duration,
+    });
+  });
+};
 
 const buildDetectedButtons = () => {
   const list = [];
@@ -906,6 +1215,51 @@ const computeLayout = (n, k, spacing) => {
 };
 
 const arrIdx = (bi, k) => (bi < k ? bi : bi + 1);
+
+const buildSendPayloads = (combo, cfg) => {
+  const parts = Array.isArray(combo?.parts) ? combo.parts : [];
+  const payloads = [];
+  const includeStickers = cfg.sendStickers !== false;
+
+  const pushSplitByStickers = (text, stickerIds) => {
+    if (!text && !stickerIds.length) return;
+    if (stickerIds.length <= MAX_STICKERS_PER_MSG) {
+      payloads.push({ content: text, sticker_ids: stickerIds });
+      return;
+    }
+    const chunks = chunkArr(stickerIds, MAX_STICKERS_PER_MSG);
+    payloads.push({ content: text, sticker_ids: chunks[0] });
+    for (let i = 1; i < chunks.length; i++) {
+      payloads.push({ content: "", sticker_ids: chunks[i] });
+    }
+  };
+
+  if (cfg.splitParts !== false) {
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const text = (p?.content || "").trim();
+      const ids = includeStickers
+        ? uniqueStrings((Array.isArray(p?.stickers) ? p.stickers : []).map((s) => s?.id))
+        : [];
+      pushSplitByStickers(text, ids);
+    }
+  } else {
+    const textParts = [];
+    const rawStickerIds = [];
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const txt = (p?.content || "").trim();
+      if (txt) textParts.push(txt);
+      if (includeStickers && Array.isArray(p?.stickers)) {
+        for (let j = 0; j < p.stickers.length; j++) {
+          if (p.stickers[j]?.id != null) rawStickerIds.push(p.stickers[j].id);
+        }
+      }
+    }
+    pushSplitByStickers(textParts.join("\n"), uniqueStrings(rawStickerIds));
+  }
+  return payloads;
+};
 
 const getSafeComponent = () => {
   const React = valenced.react.React;
@@ -1043,6 +1397,70 @@ function startPlugin() {
     return api;
   };
 
+  const tokenStoreSafe = () => {
+    let store = null;
+    safe(() => {
+      for (const pair of f.lookupModules(f.filters.withProps("getToken", "setToken"))) {
+        const m = pair?.[0];
+        if (m && typeof m.getToken === "function") {
+          store = m;
+          return;
+        }
+      }
+    });
+    return store;
+  };
+
+  const sendViaXhr = (channelId, body) =>
+    new Promise((resolve, reject) => {
+      const token = safe(() => tokenStoreSafe()?.getToken?.(), null);
+      if (!token) return reject(new Error("Missing Discord auth token"));
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `https://discord.com/api/v9/channels/${channelId}/messages`);
+      xhr.setRequestHeader("Authorization", token);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve({ ok: true, method: "xhr" });
+        } else {
+          let msg = `HTTP ${xhr.status}`;
+          safe(() => {
+            const j = JSON.parse(xhr.responseText || "{}");
+            if (j?.message) msg = j.message;
+          });
+          reject(new Error(msg));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error"));
+      xhr.ontimeout = () => reject(new Error("Request timed out"));
+      xhr.send(JSON.stringify(body));
+    });
+
+  const postMessagePayload = async (channelId, payload) => {
+    const body = {};
+    if (payload.content) body.content = payload.content;
+    if (Array.isArray(payload.sticker_ids) && payload.sticker_ids.length) {
+      body.sticker_ids = payload.sticker_ids;
+    }
+    if (!body.content && !body.sticker_ids) return { ok: false, error: t.toastEmpty() };
+
+    const restApi = restApiSafe();
+    if (restApi?.post) {
+      try {
+        await restApi.post({
+          url: `/channels/${channelId}/messages`,
+          body,
+          rejectWithError: true,
+        });
+        return { ok: true, method: "restApi.post" };
+      } catch (e) {
+        const msg = e?.body?.message || (e?.status ? `HTTP ${e.status}` : null) || e?.message || "";
+        throw new Error(msg || "Request failed");
+      }
+    }
+    return await sendViaXhr(channelId, body);
+  };
+
   const fetchMessageByLink = async (rawLink) => {
     const parsed = parseMessageLink(rawLink);
     if (!parsed) return { error: t.errInvalidLink() };
@@ -1131,13 +1549,74 @@ function startPlugin() {
     return { ok: false, error: "ChatInput ref not mounted yet" };
   };
 
-  const fillCombo = (combo) => {
+  const sendShortcut = async (combo, btnChannelId) => {
+    if (sendingNow) return;
+    const channelId =
+      btnChannelId ||
+      safe(() => Stores.SelectedChannelStore?.getChannelId?.(), null) ||
+      lastChannelId;
+
+    if (!channelId) {
+      log("ERR", "No active channelId for auto-send");
+      showToast(t.toastNoChannel(), "critical");
+      return;
+    }
+
+    const payloads = buildSendPayloads(combo, placeCfg);
+    if (!payloads.length) {
+      showToast(t.toastEmpty(), "default");
+      return;
+    }
+
+    sendingNow = true;
+    showToast(t.toastSending(), "default", 15000);
+    try {
+      for (let i = 0; i < payloads.length; i++) {
+        const res = await postMessagePayload(channelId, payloads[i]);
+        dbg.lastSend = `${res.method} (${i + 1}/${payloads.length})`;
+        if (i < payloads.length - 1) await sleep(MULTI_PART_DELAY_MS);
+      }
+      dbg.lastError = null;
+      log("INFO", `Sent shortcut (${payloads.length} msg) to ${channelId}`);
+      showToast(t.toastSent(), "success");
+    } catch (e) {
+      const msg = String(e?.message || e || "").slice(0, 120);
+      dbg.lastError = msg;
+      log("ERR", "sendShortcut failed: " + msg);
+      showToast(t.toastSendFailed(msg), "critical", 3500);
+    } finally {
+      sendingNow = false;
+    }
+  };
+
+  const triggerShortcut = async (combo, btnChannelId) => {
+    if (placeCfg.autoSend) {
+      await sendShortcut(combo, btnChannelId);
+      return;
+    }
     const parts = Array.isArray(combo?.parts) ? combo.parts : [];
-    if (!parts.length) return log("INFO", "Empty shortcut");
-    const mergedText = parts.map((p) => (p.content || "").trim()).filter(Boolean).join("\n");
-    if (!mergedText) return log("INFO", "Shortcut has no text");
+    if (!parts.length) {
+      showToast(t.toastEmpty(), "default");
+      return;
+    }
+    const mergedText = parts.map((p) => (p?.content || "").trim()).filter(Boolean).join("\n");
+    const hasStickers = parts.some((p) => Array.isArray(p?.stickers) && p.stickers.length > 0);
+    if (!mergedText) {
+      if (hasStickers) showToast(t.toastStickerOnlyNeedAuto(), "default", 2800);
+      else showToast(t.toastEmpty(), "default");
+      return;
+    }
     const res = fillInput(mergedText);
-    if (!res.ok) dbg.lastError = res.error;
+    if (!res.ok) {
+      dbg.lastError = res.error;
+      showToast(res.error || t.toastEmpty(), "critical");
+      return;
+    }
+    if (res.method === "clipboard") {
+      showToast(t.toastCopied(), "default");
+    } else if (hasStickers && placeCfg.sendStickers) {
+      showToast(t.toastStickersSkipped(), "default", 2800);
+    }
   };
 
   const summarize = (combo) => {
@@ -1230,7 +1709,7 @@ function startPlugin() {
     if (nextSig !== prevSig) scheduleDetectedRebuild();
   };
 
-  function QmBtn({ pos = 0, total = 0, insideSend = false }) {
+  function QmBtn({ pos = 0, total = 0, insideSend = false, channelId = null }) {
     const [, rerender] = React.useReducer((x) => x + 1, 0);
     const [open, setOpen] = React.useState(false);
     const [view, setView] = React.useState("list");
@@ -1299,7 +1778,15 @@ function startPlugin() {
       if (draft) {
         setDraft((prev) => {
           const next = clone(prev);
-          next.parts.push({ content: part.content, stickers: part.stickers });
+          const isSingleEmpty =
+            next.parts.length === 1 &&
+            !(next.parts[0].content || "").trim() &&
+            !(Array.isArray(next.parts[0].stickers) && next.parts[0].stickers.length);
+          if (isSingleEmpty) {
+            next.parts[0] = { content: part.content, stickers: part.stickers };
+          } else {
+            next.parts.push({ content: part.content, stickers: part.stickers });
+          }
           return next;
         });
       } else {
@@ -1329,9 +1816,29 @@ function startPlugin() {
       RN.View,
       { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } },
       h(
-        RN.Text,
-        { style: { color: fg, fontSize: 15, fontWeight: "800" } },
-        view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()
+        RN.View,
+        { style: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 6 } },
+        h(
+          RN.Text,
+          { numberOfLines: 1, style: { color: fg, fontSize: 15, fontWeight: "800", flexShrink: 1 } },
+          view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()
+        ),
+        (view === "list" && placeCfg.autoSend)
+          ? h(
+              RN.View,
+              {
+                style: {
+                  backgroundColor: "rgba(88,101,242,0.20)",
+                  borderRadius: 6,
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  borderWidth: 1,
+                  borderColor: accent,
+                },
+              },
+              h(RN.Text, { style: { color: accent, fontSize: 10, fontWeight: "700" } }, t.badgeAutoSend())
+            )
+          : null
       ),
       h(
         RN.TouchableOpacity,
@@ -1384,13 +1891,13 @@ function startPlugin() {
                 h(
                   RN.TouchableOpacity,
                   {
-                    onPress: () => { setOpen(false); fillCombo(c); },
+                    onPress: () => { setOpen(false); triggerShortcut(c, channelId); },
                     style: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
                   },
                   h(
                     RN.View,
                     { style: { flexDirection: "row", alignItems: "center" } },
-                    h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 14, fontWeight: "700", marginRight: 6 } }, c.name),
+                    h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 14, fontWeight: "700", marginRight: 6, flexShrink: 1 } }, c.name),
                     h(
                       RN.View,
                       { style: { backgroundColor: inputBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 } },
@@ -1548,6 +2055,47 @@ function startPlugin() {
                     )
                   : null
               )
+            ),
+            h(
+              RN.View,
+              { style: { flexDirection: "row", marginTop: 2, marginBottom: 4 } },
+              h(
+                RN.TouchableOpacity,
+                {
+                  onPress: () => setDraft((p) => {
+                    const next = clone(p);
+                    next.parts.push({ content: "", stickers: [] });
+                    return next;
+                  }),
+                  style: {
+                    flex: 1,
+                    backgroundColor: cardBg,
+                    borderRadius: 9,
+                    borderWidth: 1,
+                    borderColor: border,
+                    paddingVertical: 8,
+                    alignItems: "center",
+                    marginRight: 6,
+                  },
+                },
+                h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 12, fontWeight: "600" } }, t.addPart())
+              ),
+              h(
+                RN.TouchableOpacity,
+                {
+                  onPress: () => { setLinkError(""); setView("link"); },
+                  style: {
+                    flex: 1,
+                    backgroundColor: cardBg,
+                    borderRadius: 9,
+                    borderWidth: 1,
+                    borderColor: border,
+                    paddingVertical: 8,
+                    alignItems: "center",
+                  },
+                },
+                h(RN.Text, { numberOfLines: 1, style: { color: accent, fontSize: 12, fontWeight: "600" } }, t.addFromLink())
+              )
             )
           ),
           h(
@@ -1578,7 +2126,7 @@ function startPlugin() {
       {
         style: {
           width: panelW,
-          maxHeight: 430,
+          maxHeight: 440,
           backgroundColor: bg,
           borderRadius: 16,
           borderWidth: 1,
@@ -1672,6 +2220,8 @@ function startPlugin() {
         uiListeners.add(rerender);
         return () => { uiListeners.delete(rerender); };
       }, []);
+      const btnChannelId = arguments[0]?.channel?.id || null;
+      if (btnChannelId) lastChannelId = btnChannelId;
       const res = fn.apply(this, arguments);
       if (!alive || !res) return res;
       return safe(() => {
@@ -1688,14 +2238,26 @@ function startPlugin() {
         const out = [];
         for (let i = 0; i < items.length; i++) {
           if (!skipInsideRight && i === pos) {
-            out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: allIds.length, insideSend: false })));
+            out.push(
+              h(
+                SafeBox,
+                { key: "qm-safe" },
+                h(QmBtn, { key: "qm", pos, total: allIds.length, insideSend: false, channelId: btnChannelId })
+              )
+            );
           }
           const el = items[i];
           const k = (el.key != null && String(el.key) !== "") ? el.key : ("qm-ci-" + meta[i].id);
           out.push(React.cloneElement(el, { key: k }));
         }
         if (!skipInsideRight && pos >= items.length) {
-          out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: allIds.length, insideSend: false })));
+          out.push(
+            h(
+              SafeBox,
+              { key: "qm-safe" },
+              h(QmBtn, { key: "qm", pos, total: allIds.length, insideSend: false, channelId: btnChannelId })
+            )
+          );
         }
         if (container) {
           const nextContainer = React.cloneElement(container, null, ...out);
@@ -1712,6 +2274,8 @@ function startPlugin() {
         uiListeners.add(rerender);
         return () => { uiListeners.delete(rerender); };
       }, []);
+      const btnChannelId = arguments[0]?.channel?.id || null;
+      if (btnChannelId) lastChannelId = btnChannelId;
       const res = fn.apply(this, arguments);
       if (!alive || !res) return res;
       if (!shouldRenderAfterSend()) return res;
@@ -1721,7 +2285,11 @@ function startPlugin() {
           RN.View,
           { style: { flexDirection: "row", alignItems: "center", flexShrink: 0 } },
           React.cloneElement(res, { key: "qm-send-orig" }),
-          h(SafeBox, { key: "qm-send-safe" }, h(QmBtn, { key: "qm", pos: ids.length, total: ids.length, insideSend: true }))
+          h(
+            SafeBox,
+            { key: "qm-send-safe" },
+            h(QmBtn, { key: "qm", pos: ids.length, total: ids.length, insideSend: true, channelId: btnChannelId })
+          )
         );
       }, res);
     });
@@ -1760,6 +2328,7 @@ function startPlugin() {
         scheduleDetectedRebuild();
       }
     } else if (name === "VoiceMessageButton") {
+      if (props?.channelId) lastChannelId = props.channelId;
       if (!hasSendSlot || !sendSlotCanVoice) {
         hasSendSlot = true;
         sendSlotCanVoice = true;
@@ -1769,9 +2338,11 @@ function startPlugin() {
 
     if (props && typeof props === "object") {
       if (name === "ChatInput") {
+        if (props.channel?.id) lastChannelId = props.channel.id;
         props = Object.assign({}, props, { ref: attachRef(props.ref, "input") });
         args = [t, props].concat(Array.prototype.slice.call(args, 2));
       } else if (name === "ChatInputSendButton") {
+        if (props.channel?.id) lastChannelId = props.channel.id;
         const nextCanVoice = props.canSendVoiceMessage !== false;
         if (!hasSendSlot || sendSlotCanVoice !== nextCanVoice) {
           hasSendSlot = true;
@@ -1783,6 +2354,8 @@ function startPlugin() {
       } else if (name === "ChatInputCharCounter") {
         props = Object.assign({}, props, { ref: attachRef(props.ref, "counter") });
         args = [t, props].concat(Array.prototype.slice.call(args, 2));
+      } else if (name === "ChatInputRightActions" && props.channel?.id) {
+        lastChannelId = props.channel.id;
       }
     }
 
@@ -1798,7 +2371,12 @@ function startPlugin() {
         }
         const el = Reflect.apply(orig, R, args);
         const isEnd = placeCfg.anchor === "__end__";
-        const btn = orig.call(R, SafeBox, { children: orig.call(R, QmBtn, { pos: isEnd ? 1 : 0, total: 1 }, "qm") }, "qm-safe");
+        const btn = orig.call(
+          R,
+          SafeBox,
+          { children: orig.call(R, QmBtn, { pos: isEnd ? 1 : 0, total: 1, channelId: props?.channel?.id || null }, "qm") },
+          "qm-safe"
+        );
         return orig.call(R, Fragment, { children: isEnd ? [el, btn] : [btn, el] }, args[2]);
       }
       if (name === CFG.sendTarget) {
@@ -1826,6 +2404,7 @@ function startPlugin() {
     logs: () => logs.join("\n"),
     open: () => globalThis.__zenoQM_open?.(),
     fill: (txt, opts) => fillInput(txt, opts),
+    send: (combo) => sendShortcut(combo, lastChannelId),
     probe: () => JSON.stringify(dbg, null, 2),
   };
   log("INIT", "QuickMessages plugin loaded");
@@ -1837,6 +2416,8 @@ function onUnload() {
   chatInputRefs.clear();
   lastSendBtnRef = null;
   lastCounterRef = null;
+  lastChannelId = null;
+  sendingNow = false;
   rightBarMeta = [];
   hasSendSlot = false;
   sendSlotCanVoice = true;
@@ -1910,6 +2491,59 @@ function PreviewNativeBtn({ item, tint }) {
     return wrap(h(item.exprComp, { active: false, showKeyboardIcon: false, onPress: () => {} }));
   }
   return fb;
+}
+
+function ToggleRow({ label, description, value, onToggle, disabled = false, brand, trackBg, textPrimary, textMuted }) {
+  const h = valenced.react.React.createElement;
+  const RN = valenced.react.ReactNative;
+  const { View, Text, Pressable } = RN;
+
+  return h(
+    Pressable,
+    {
+      onPress: () => { if (!disabled) onToggle(!value); },
+      accessibilityRole: "switch",
+      accessibilityState: { checked: !!value, disabled: !!disabled },
+      style: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        opacity: disabled ? 0.45 : 1,
+        paddingVertical: 2,
+      },
+    },
+    h(
+      View,
+      { style: { flex: 1, minWidth: 0, gap: 2 } },
+      h(Text, { style: { color: textPrimary, fontSize: 14, fontWeight: "600" } }, label),
+      description
+        ? h(Text, { style: { color: textMuted, fontSize: 12, lineHeight: 16 } }, description)
+        : null
+    ),
+    h(
+      View,
+      {
+        style: {
+          width: 44,
+          height: 24,
+          borderRadius: 12,
+          padding: 3,
+          backgroundColor: value ? brand : trackBg,
+          justifyContent: "center",
+          alignItems: value ? "flex-end" : "flex-start",
+        },
+      },
+      h(View, {
+        style: {
+          width: 18,
+          height: 18,
+          borderRadius: 9,
+          backgroundColor: "#FFFFFF",
+        },
+      })
+    )
+  );
 }
 
 function SpacingSlider({ value, min, max, nativeVal, onChange, onCommit, onDragChange, brand, trackBg, thumbBg, textPrimary, textMuted }) {
@@ -2069,6 +2703,11 @@ function Settings({ api }) {
     emitUi();
   };
 
+  const resetPosition = () => {
+    setDragSpacing(null);
+    updateCfg({ anchor: "__start__", side: "before", index: 0, spacing: NATIVE_GAP });
+  };
+
   const list = buildDetectedButtons();
   const hasDetected = list.length > 0;
   const n = list.length;
@@ -2223,7 +2862,7 @@ function Settings({ api }) {
 
   const isDraggingCtrl = dragSlot !== null;
   const delta = spacing - NATIVE_GAP;
-  const isDefault = hasDetected
+  const isDefaultPos = hasDetected
     ? (pos === 0 && cfg.spacing === NATIVE_GAP)
     : (cfg.anchor === "__start__" && cfg.spacing === NATIVE_GAP);
 
@@ -2262,9 +2901,9 @@ function Settings({ api }) {
         h(Text, {
           style: { color: textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },
         }, t.openChannelBody())),
-      !isDefault ? h(View, { style: { flexDirection: "row", justifyContent: "flex-end" } },
+      !isDefaultPos ? h(View, { style: { flexDirection: "row", justifyContent: "flex-end" } },
         h(Pressable, {
-          onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },
+          onPress: resetPosition,
           hitSlop: 8,
         }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600" } }, t.reset()))) : null);
   } else {
@@ -2327,8 +2966,8 @@ function Settings({ api }) {
         h(View, { style: { flex: 1, gap: 2 } },
           h(Text, { style: { color: isDraggingCtrl ? brand : textPrimary, fontSize: 13, fontWeight: "600" } }, liveLabel),
           h(Text, { style: { color: textMuted, fontSize: 11 } }, t.detectedCount(n, detectedLabels))),
-        !isDefault ? h(Pressable, {
-          onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },
+        !isDefaultPos ? h(Pressable, {
+          onPress: resetPosition,
           hitSlop: 8,
         }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600", marginLeft: 10 } }, t.reset())) : null));
   }
@@ -2379,7 +3018,45 @@ function Settings({ api }) {
           setDragSpacing(null);
           updateCfg({ spacing: val });
         },
-      }))));
+      }))),
+
+    h(View, { style: { gap: 8 } },
+      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, t.settingsSendingTitle()),
+      h(View, {
+        style: {
+          backgroundColor: cardBg,
+          borderRadius: 16,
+          padding: 14,
+          gap: 12,
+          borderWidth: 1,
+          borderColor: pillBorder,
+        },
+      },
+        h(ToggleRow, {
+          label: t.autoSendLabel(),
+          description: t.autoSendDesc(),
+          value: cfg.autoSend,
+          onToggle: (val) => updateCfg({ autoSend: val }),
+          brand, trackBg, textPrimary, textMuted,
+        }),
+        h(View, { style: { height: 1, backgroundColor: pillBorder } }),
+        h(ToggleRow, {
+          label: t.sendStickersLabel(),
+          description: cfg.autoSend ? t.sendStickersDesc() : t.sendStickersNeedAuto(),
+          value: cfg.sendStickers,
+          disabled: !cfg.autoSend,
+          onToggle: (val) => updateCfg({ sendStickers: val }),
+          brand, trackBg, textPrimary, textMuted,
+        }),
+        h(View, { style: { height: 1, backgroundColor: pillBorder } }),
+        h(ToggleRow, {
+          label: t.splitPartsLabel(),
+          description: t.splitPartsDesc(),
+          value: cfg.splitParts,
+          disabled: !cfg.autoSend,
+          onToggle: (val) => updateCfg({ splitParts: val }),
+          brand, trackBg, textPrimary, textMuted,
+        }))));
 }
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
