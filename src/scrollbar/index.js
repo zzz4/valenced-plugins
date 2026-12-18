@@ -9,6 +9,7 @@ const CFG = {
   chatIdleOpacity: 0.82,
   fadeDelay: 1400,
   minView: 140,
+  chatBottom: 64,          // bas de la barre du chat (px au-dessus de la zone de saisie)
   guildTopPx: 135 + 72,
   guildBottomPx: 2286 + 72,
 };
@@ -708,7 +709,7 @@ function startPlugin() {
     const translate = [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [0, H - TH] }) }];
 
     return h(RN.View, { ref: anchor, collapsable: false, onLayout: measure, pointerEvents: "box-none", style: { height: 0, zIndex: 20, overflow: "visible" } },
-      h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", right: 0, bottom: 28, height: H, width: 220 } },
+      h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", right: 0, bottom: CFG.chatBottom, height: H, width: 220 } },
         grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
           collapsable: false,
           hitSlop: HIT_SLOP,
@@ -886,7 +887,9 @@ function Settings({ api }) {
 exports.default = plugin({
   jsonStorage: { load: true, default: { smoothScroll: false } },
   SettingsComponent: Settings,
-  start({ cleanup, jsonStorage }) {
+  start({ cleanup, jsonStorage, plugin: self }) {
+    if (self.startedLate) self.requireReload(); // restart needed when enabled
+    cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
     const apply = () => { CFG.animated = Boolean(jsonStorage.cache?.smoothScroll); };
     apply();
     cleanup(jsonStorage.subscribe(apply));

@@ -2,7 +2,9 @@
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
   exports.default = plugin({
-    start({ cleanup }) {
+    start({ cleanup, plugin: self }) {
+      if (self.startedLate) self.requireReload(); // restart needed when enabled
+      cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
       const { patcher, discord } = valenced;
       const { Stores, onFluxEventDispatched } = discord.flux;
       const FileModule = discord.native?.FileModule;

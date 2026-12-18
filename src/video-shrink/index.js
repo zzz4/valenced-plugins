@@ -1574,6 +1574,8 @@
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
+      if (self.startedLate) self.requireReload(); // restart needed when enabled
+      cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
       const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
       const { View, Text, Pressable, Animated, Easing, StyleSheet, NativeModules } = RN;
