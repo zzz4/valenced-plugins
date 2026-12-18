@@ -54,3 +54,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 - Settings with a live YouBar preview to adjust button position and spacing (`0–24 px`, `12 px` native default), plus reset.
 
 </details>
+
+<details>
+<summary><b>QuickMessages</b> : quick message shortcuts docked in the chat input bar</summary>
+
+- Adds a `✦` button in the chat input bar to insert saved shortcuts straight into the message box.
+- Create shortcuts manually or import them from a Discord message link (edit or delete anytime).
+- Settings with a live preview: hold and drag to reorder the button (including after the Voice button) and adjust spacing (`0–24 px`, `10 px` native default), plus reset.
+- Auto-translates the UI to match your Discord language (13 languages, English fallback).
+
+</details>
