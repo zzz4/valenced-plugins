@@ -5,7 +5,7 @@
   "description": "Draggable scrollbar overlay across ScrollView lists, guild list, member list, and chat channels.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "SlashIcon",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

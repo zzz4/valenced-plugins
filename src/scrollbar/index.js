@@ -327,7 +327,7 @@ function startPlugin() {
         const dy = s.flipped ? -gdy : gdy;
         const m = max();
         const ratio = Math.max(0, Math.min(1, (s.start + (dy / travel()) * m) / m));
-        s.y = ratio <= 0.02 ? 0 : ratio >= 0.98 ? m : ratio * m;
+        s.y = ratio * m;
         place();
         const t = scrollTarget();
         if (t) t.scrollTo({ y: s.y, animated: false });
@@ -823,8 +823,6 @@ function startPlugin() {
           s.baseDy = dy;
         }
         const raw = s.base + (dy - s.baseDy) / s.H;
-        if (raw <= 0.03 && dy <= s.baseDy) return auto(-1, dy);
-        if (raw >= 0.97 && dy >= s.baseDy) return auto(1, dy);
         thumb(raw);
         go(Math.round(s.ratio * Math.max(0, total() - 1)));
       };
@@ -836,8 +834,8 @@ function startPlugin() {
         s.id = null;
         if (l.length > 0) {
           s.last = 0;
-          if (edgeDir < 0 || s.ratio <= 0.04) { thumb(0); go(0, "top"); }
-          else if (edgeDir > 0 || s.ratio >= 0.96) { thumb(1); go(total() - 1, "bottom"); }
+          if (edgeDir < 0 || s.ratio <= 0) { thumb(0); go(0, "top"); }
+          else if (edgeDir > 0 || s.ratio >= 1) { thumb(1); go(total() - 1, "bottom"); }
           else if (l.length > 1) { s.row = null; go(Math.round(s.ratio * Math.max(0, total() - 1))); }
         }
         settle();
