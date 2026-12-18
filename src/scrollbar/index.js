@@ -104,6 +104,19 @@ function startPlugin() {
   });
   const thumbColor = () => color(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_ICON_DEFAULT", "INTERACTIVE_NORMAL"], "#E5E7EB");
 
+  // liste des membres du serveur : liste native (UsersFastList), qui ne se scrolle que par section / membre
+  const USER_LIST_DIR = "modules/main_tabs_v2/native/shared_components/user_list";
+  const MEMBER_KEY = "guild-channel-user-list";
+  let UsersFastList = null, rowHook = null, sectionHook = null;
+  const unsubs = [];
+  try {
+    const mf = valenced.discord.utils.modules.finders;
+    const watch = (file, cb) => unsubs.push(mf.getModuleWithImportedPath(USER_LIST_DIR + "/" + file, cb));
+    watch("UsersFastList.tsx", (m) => { if (m && typeof m.UsersFastList === "function") UsersFastList = m.UsersFastList; });
+    watch("useScaledRowHeight.tsx", (m) => { if (m && typeof m.default === "function") rowHook = m.default; });
+    watch("useScaledSectionHeight.tsx", (m) => { if (m && typeof m.default === "function") sectionHook = m.default; });
+  } catch (e) {}
+
   const listeners = new Set();
   let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
@@ -387,6 +400,223 @@ function startPlugin() {
     }), barView(fade, grow, th, guild))));
 
     return h(React.Fragment, null, list, showBar ? h(SafeBoundary, { key: "zeno-bar-safe" }, bar) : null);
+  }
+
+  // ---------- liste des membres ----------
+  // lit les hauteurs de ligne / d'en-tete de Discord (elles suivent la taille de police)
+  function HeightReader({ row, section, m }) {
+    const r = row();
+    const sct = section();
+    React.useEffect(() => { m.rowH = r; m.headH = sct; }, [r, sct]);
+    return null;
+  }
+
+  const hasHeader = (props, section) => {
+    try {
+      const el = props.getSectionProps && props.getSectionProps(section);
+      return Boolean(el && (el.type === "placeholder" || (el.type === "section" && !(el.props && el.props.hideTitle))));
+    } catch (e) { return false; }
+  };
+
+  // position de la barre -> (section, membre), d'apres un modele de la liste mis a l'echelle du contenu mesure
+  const memberLayout = (props, m) => {
+    const hs = props.listHeaderSize;
+    const top = (props.insetStart || 0) + (typeof hs === "function" ? hs() : (hs || 0));
+    let rowH = m.rowH, headH = m.headH;
+    const sections = props.sections;
+    if (!(rowH > 0) || !(headH > 0)) {
+      let units = 0;
+      sections.forEach((c, i) => { if (c > 0) units += c + (hasHeader(props, i) ? 1 : 0); });
+      rowH = headH = (units > 0 && m.content > top) ? (m.content - top) / units : 1;
+    }
+    const counts = [], before = [], headerTop = [], itemTop = [];
+    let off = 0, items = 0;
+    sections.forEach((c, i) => {
+      const n = (typeof c === "number" && c > 0) ? Math.floor(c) : 0;
+      counts.push(n); before.push(items); headerTop.push(off);
+      if (n > 0 && hasHeader(props, i)) off += headH;
+      itemTop.push(off);
+      off += n * rowH; items += n;
+    });
+    const scale = (m.content > 0 && off > 0) ? clamp((m.content - top) / off, 0.8, 1.25) : 1;
+    const at = (offset) => {
+      const y = (offset - top) / scale;
+      let found = -1;
+      for (let i = 0; i < counts.length; i++) {
+        if (counts[i] === 0) continue;
+        if (found === -1 || headerTop[i] <= y) found = i; else break;
+      }
+      if (found === -1) return null;
+      const item = clamp(Math.floor((y - itemTop[found]) / rowH), 0, counts[found] - 1);
+      return { section: found, item, index: before[found] + item };
+    };
+    const last = () => {
+      for (let i = counts.length - 1; i >= 0; i--) {
+        if (counts[i] > 0) return { section: i, item: counts[i] - 1, index: before[i] + counts[i] - 1 };
+      }
+      return null;
+    };
+    return { at, last, total: items };
+  };
+
+  function MemberHost(compProps) {
+    const List = compProps.List;
+    const listProps = compProps.listProps;
+    const latest = React.useRef(listProps);
+    latest.current = listProps;
+    const [info, setInfo] = React.useState(null);
+    const [th, setTh] = React.useState(CFG.thumbMin);
+    const [drag, setDrag] = React.useState(false);
+    const [bubble, setBubble] = React.useState("");
+    const top = React.useRef(new RN.Animated.Value(0)).current;
+    const fade = React.useRef(new RN.Animated.Value(CFG.idleOpacity)).current;
+    const grow = useGrow(drag);
+    const m = React.useRef({
+      content: 0, view: 0, y: 0, offset: 0, rowH: 0, headH: 0, th: CFG.thumbMin, shown: "",
+      handle: null, drag: false, awake: false, timer: null, start: 0, frac: 0, lastSent: null,
+    }).current;
+
+    const api = React.useMemo(() => {
+      const range = () => Math.max(1, m.view - m.th);
+      const animate = (v) => RN.Animated.timing(fade, { toValue: v, duration: 150, useNativeDriver: true }).start();
+      const wake = () => {
+        if (!m.awake) { m.awake = true; animate(1); }
+        clearTimeout(m.timer);
+        m.timer = setTimeout(() => { if (!m.drag) { m.awake = false; animate(CFG.idleOpacity); } }, CFG.fadeDelay);
+      };
+      const place = () => {
+        const r = m.content > m.view ? clamp(m.offset / (m.content - m.view), 0, 1) : 0;
+        top.setValue(Math.round(r * range()));
+      };
+      const update = () => {
+        const scrollable = m.content - m.view > 1 && m.view > CFG.minView;
+        const nt = fitThumb(m.view / Math.max(1, m.content), m.view);
+        if (nt !== m.th) { m.th = nt; setTh(nt); }
+        const sig = scrollable + "|" + m.y + "|" + m.view;
+        if (sig !== m.shown) { m.shown = sig; setInfo(scrollable ? { y: m.y, view: m.view } : null); }
+        if (!m.drag) place();
+      };
+      const send = (frac) => {
+        const target = m.handle;
+        const props = latest.current;
+        if (!target || !Array.isArray(props.sections)) return null;
+        const lay = memberLayout(props, m);
+        const atTop = frac <= 0.002, atBottom = frac >= 0.998;
+        const offset = clamp(atTop ? 0 : atBottom ? 1 : frac, 0, 1) * Math.max(0, m.content - m.view);
+        const next = atTop ? lay.at(0) : atBottom ? lay.last() : lay.at(offset);
+        if (!next) return null;
+        const key = atTop ? "top" : next.section + ":" + next.item;
+        if (key !== m.lastSent) {
+          m.lastSent = key;
+          try {
+            if (atTop) target.scrollToTop(false);
+            else target.scrollToLocation({ section: next.section, item: next.item, animated: false, paddingStart: 0 });
+            // Discord charge les membres d'apres les evenements de scroll, que la liste n'emet pas via sa ref
+            if (typeof props.onScroll === "function") {
+              props.onScroll({ nativeEvent: {
+                contentOffset: { x: 0, y: offset },
+                contentSize: { width: 0, height: m.content },
+                layoutMeasurement: { width: 0, height: m.view },
+              } });
+            }
+          } catch (e) {}
+        }
+        return next.index + 1 + " / " + lay.total;
+      };
+      const grant = () => {
+        m.drag = true; m.awake = true; m.lastSent = null;
+        m.start = m.content > m.view ? clamp(m.offset / (m.content - m.view), 0, 1) * range() : 0;
+        clearTimeout(m.timer);
+        setDrag(true); animate(1);
+      };
+      const move = (dy) => {
+        if (!m.drag) return;
+        const pos = clamp(m.start + dy, 0, range());
+        m.frac = pos / range();
+        top.setValue(Math.round(pos));
+        const label = send(m.frac);
+        if (label) setBubble((prev) => (prev === label ? prev : label));
+      };
+      const end = () => {
+        if (!m.drag) return;
+        // la liste n'annonce pas ces defilements : on garde la barre ou on l'a laissee
+        m.offset = m.frac * Math.max(0, m.content - m.view);
+        m.drag = false;
+        setDrag(false); setBubble(""); wake();
+      };
+      const pan = RN.PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: grant,
+        onPanResponderMove: (_, g) => move(g.dy),
+        onPanResponderRelease: end,
+        onPanResponderTerminate: end,
+      });
+      return { update, wake, pan, touch: { grant, move, end } };
+    }, []);
+
+    React.useEffect(() => () => clearTimeout(m.timer), []);
+    const grab = useGrab(api.touch, api.pan);
+
+    const setRef = React.useCallback((n) => {
+      m.handle = n;
+      const r = latest.current.ref;
+      if (typeof r === "function") r(n);
+      else if (r && typeof r === "object") r.current = n;
+    }, []);
+
+    const handlers = React.useMemo(() => ({
+      onScroll: (e) => {
+        const p = latest.current;
+        if (typeof p.onScroll === "function") p.onScroll(e);
+        const n = e && (e.nativeEvent || e);
+        if (!n || m.drag) return;
+        const off = n.contentOffset && n.contentOffset.y;
+        const h2 = n.contentSize && n.contentSize.height;
+        if (typeof off === "number") m.offset = off;
+        if (typeof h2 === "number" && h2 > 0) m.content = h2;
+        api.wake();
+        api.update();
+      },
+      onLayout: (e) => {
+        const p = latest.current;
+        if (typeof p.onLayout === "function") p.onLayout(e);
+        const l = e && e.nativeEvent && e.nativeEvent.layout;
+        if (l) { m.view = l.height; m.y = l.y; api.update(); }
+      },
+      onContentLengthChange: (len) => {
+        const p = latest.current;
+        if (typeof p.onContentLengthChange === "function") p.onContentLengthChange(len);
+        if (typeof len === "number" && len > 0) { m.content = len; api.update(); }
+      },
+    }), []);
+
+    const list = orig.jsx.call(R, List, Object.assign({}, listProps, handlers, { ref: setRef }), "zeno-members");
+    const reader = (rowHook && sectionHook)
+      ? h(SafeBoundary, { key: "zeno-hr" }, h(HeightReader, { key: (rowHook ? 1 : 0) + "" + (sectionHook ? 1 : 0), row: rowHook, section: sectionHook, m }))
+      : null;
+    if (!info || !alive) return h(React.Fragment, null, list, reader);
+
+    const range = Math.max(1, info.view - th);
+    const bar = h(RN.View, {
+      key: "zeno-members-bar",
+      collapsable: false,
+      pointerEvents: "box-none",
+      style: { position: "absolute", left: 0, right: 0, top: info.y, height: info.view, zIndex: 30, elevation: 30 },
+    },
+      grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
+        collapsable: false,
+        hitSlop: HIT_SLOP,
+        style: { position: "absolute", right: 0, top: 0, height: th, width: 46, alignItems: "flex-end", justifyContent: "center", transform: [{ translateY: top }] },
+      }), barView(fade, grow, th, false))),
+      bubble ? h(RN.Animated.View, {
+        pointerEvents: "none",
+        style: { position: "absolute", right: 56, top: 0, height: 30, justifyContent: "center", transform: [{ translateY: top.interpolate({ inputRange: [0, range], outputRange: [Math.round(th / 2 - 15), Math.round(th / 2 - 15) + range], extrapolate: "clamp" }) }], paddingHorizontal: 12, borderRadius: 15, elevation: 4, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
+      }, h(RN.Text, { style: { fontSize: 12, fontWeight: "600", color: color(["TEXT_DEFAULT", "TEXT_NORMAL"], "#F2F3F5") } }, bubble)) : null);
+    return h(React.Fragment, null, list, reader, h(SafeBoundary, { key: "zeno-members-safe" }, bar));
   }
 
   const storeSig = () => {
@@ -873,6 +1103,10 @@ function startPlugin() {
       if (copy) { p = copy; args = [t, p].concat(Array.prototype.slice.call(args, 2)); }
     }
 
+    if (UsersFastList && t === UsersFastList && args[2] === MEMBER_KEY && p && Array.isArray(p.sections)) {
+      return original.call(R, MemberHost, { List: t, listProps: p }, args[2]);
+    }
+
     if (t === RN.ScrollView && p && !p.horizontal && p.scrollEnabled !== false &&
         (p.onScroll == null || typeof p.onScroll === "function")) {
       return original.call(R, Scrollable, { sv: { type: t, props: p } }, args[2]);
@@ -894,6 +1128,7 @@ function startPlugin() {
     unpatch.forEach((u) => { try { u(); } catch (e) {} });
     hooks.forEach((u) => { try { u(); } catch (e) {} });
     try { unsub(); } catch (e) {}
+    unsubs.forEach((u) => { try { u(); } catch (e) {} });
     cancelSettle();
     listeners.clear();
     if (globalThis.__zenoSB) delete globalThis.__zenoSB;
@@ -912,6 +1147,8 @@ function startPlugin() {
       actions: Boolean(actions),
       ecouteurs: listeners.size,
       gestes: Boolean(findGestures()),
+      membres: Boolean(UsersFastList),
+      hauteurs: Boolean(rowHook && sectionHook),
       cible: CFG.target,
     }),
     probe: () => JSON.stringify(events, null, 1),
