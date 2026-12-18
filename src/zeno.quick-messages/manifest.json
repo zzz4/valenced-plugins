@@ -4,7 +4,7 @@
     "name":  "QuickMessages",
     "description":  "Quick message shortcuts docked in the chat input bar with customizable icon position.",
     "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
-    "version":  "1.0.0",
+    "version":  "1.0.1",
     "dependencies":  {
                          "valenced.api":  {
                                               "version":  "\u003e=1 \u003c2"

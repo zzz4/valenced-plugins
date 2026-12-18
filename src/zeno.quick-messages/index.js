@@ -1,5 +1,8 @@
-export default (() => {
-  const v = valenced;
+(function (exports) {
+  "use strict";
+  Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+
+  const v = typeof valenced !== "undefined" ? valenced : globalThis.valenced;
   const React = v.react.React;
   const RN = v.react.ReactNative;
   const R = v.react.ReactJSXRuntime;
@@ -955,34 +958,47 @@ export default (() => {
     return el;
   };
 
-  return {
-    onLoad() {
-      alive = true;
-      un.push(v.patcher.instead(R, "jsx", hook), v.patcher.instead(R, "jsxs", hook));
-      globalThis.__zenoQM = {
-        get cfg() { return CFG; },
-        tune: updateCfg,
-        open: () => globalThis.__zenoQM_open?.(),
-        list: () => JSON.stringify(DATA, null, 2),
-        logs: () => logs.join("\n"),
-        fill: (txt, opts) => fillInput(txt, opts),
-        probe: () => JSON.stringify(dbg, null, 2),
-      };
-      log("INIT", "QuickMessages plugin loaded");
-    },
-    onUnload() {
-      alive = false;
-      chatInputRefs.clear();
-      lastSendBtnRef = null;
-      lastCounterRef = null;
-      delete globalThis.__zenoQM_chatInput;
-      un.forEach((u) => safe(u));
-      un.length = 0;
-      uiListeners.clear();
-      delete globalThis.__zenoQM_open;
-      delete globalThis.__zenoQM;
-      log("INIT", "QuickMessages plugin unloaded");
-    },
+  const stopFn = () => {
+    if (!alive) return;
+    alive = false;
+    chatInputRefs.clear();
+    lastSendBtnRef = null;
+    lastCounterRef = null;
+    delete globalThis.__zenoQM_chatInput;
+    un.forEach((u) => safe(u));
+    un.length = 0;
+    uiListeners.clear();
+    delete globalThis.__zenoQM_open;
+    delete globalThis.__zenoQM;
+    log("INIT", "QuickMessages plugin unloaded");
+  };
+
+  const startFn = () => {
+    if (alive) return stopFn;
+    alive = true;
+    un.push(v.patcher.instead(R, "jsx", hook), v.patcher.instead(R, "jsxs", hook));
+    globalThis.__zenoQM = {
+      get cfg() { return CFG; },
+      tune: updateCfg,
+      open: () => globalThis.__zenoQM_open?.(),
+      list: () => JSON.stringify(DATA, null, 2),
+      logs: () => logs.join("\n"),
+      fill: (txt, opts) => fillInput(txt, opts),
+      probe: () => JSON.stringify(dbg, null, 2),
+    };
+    log("INIT", "QuickMessages plugin loaded");
+    return stopFn;
+  };
+
+  const def = {
+    start: startFn,
+    stop: stopFn,
+    onLoad: startFn,
+    onUnload: stopFn,
+    SettingsComponent: Settings,
     settings: Settings,
   };
-})();
+
+  exports.default = typeof plugin === "function" ? plugin(def) : def;
+  return exports;
+})({})
