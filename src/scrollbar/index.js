@@ -39,6 +39,8 @@ function startPlugin() {
   const seen = new Set();
   const events = {};
   const HIT_SLOP = { top: 4, bottom: 4, left: 8, right: 8 };
+  // liste des serveurs : zone tactile etroite, pour ne pas voler le toucher du bouton Messages / des icones
+  const GUILD_SLOP = { top: 2, bottom: 2, left: 0, right: 0 };
 
   let actions = null;
   const unsub = finders.getModules(
@@ -197,7 +199,7 @@ function startPlugin() {
   };
 
   // t : { grant, move, end }. Sans gesture-handler, on retombe sur le PanResponder.
-  const useGrab = (t, panResponder) => {
+  const useGrab = (t, panResponder, slop = HIT_SLOP) => {
     const [lib] = React.useState(findGestures);
     const gesture = React.useMemo(() => {
       if (!lib) return null;
@@ -207,11 +209,11 @@ function startPlugin() {
         .minDistance(0)
         .maxPointers(1)
         .shouldCancelWhenOutside(false)
-        .hitSlop(HIT_SLOP)
+        .hitSlop(slop)
         .onBegin(() => { active = true; t.grant(); })
         .onUpdate((e) => { if (active) t.move(e.translationY); })
         .onFinalize(() => { if (active) { active = false; t.end(); } });
-    }, []);
+    }, [slop.top, slop.bottom, slop.left, slop.right]);
     return {
       handlers: gesture ? {} : panResponder.panHandlers,
       wrap: (child) => (gesture ? h(lib.GestureDetector, { gesture }, child) : child),
@@ -370,7 +372,7 @@ function startPlugin() {
     }, []);
 
     React.useEffect(() => () => clearTimeout(s.timer), []);
-    const grab = useGrab(api.touch, api.pan);
+    const grab = useGrab(api.touch, api.pan, s.guild ? GUILD_SLOP : HIT_SLOP);
 
     const list = orig.jsx.call(R, sv.type, Object.assign({}, props, api.handlers, {
       ref: setRef,
@@ -381,7 +383,7 @@ function startPlugin() {
     const showBar = Boolean(box && alive);
     const bounds = showBar ? api.getBounds() : { top: 0, height: 0 };
     const guild = s.guild;
-    const w = guild ? 32 : 44;
+    const w = guild ? 18 : 44;
     const bar = h(RN.View, {
       key: "zeno-bar",
       collapsable: false,
@@ -391,7 +393,7 @@ function startPlugin() {
         : { position: "absolute", right: 0, top: bounds.top, width: w, height: bounds.height, zIndex: 30, elevation: 30 },
     }, grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
       collapsable: false,
-      hitSlop: HIT_SLOP,
+      hitSlop: guild ? GUILD_SLOP : HIT_SLOP,
       style: {
         height: th, width: w,
         alignItems: guild ? "flex-start" : "flex-end",
