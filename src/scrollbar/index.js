@@ -5,8 +5,10 @@ const CFG = {
   smoothRows: 2,           // smooth : au-dela de ce nombre de lignes, saut immediat
   target: "ChatInputGuardWrapper",
   thumbH: 56,
-  idleOpacity: 0.88,
-  chatIdleOpacity: 0.82,
+  idleOpacity: 0.5,
+  chatIdleOpacity: 0.5,
+  thumbMin: 48,            // hauteur mini de la barre
+  thumbMaxShare: 0.5,      // hauteur maxi (part de la piste)
   fadeDelay: 1400,
   minView: 140,
   chatBottom: 80,          // bas de la barre du chat (px au-dessus de la zone de saisie)
@@ -62,6 +64,44 @@ function startPlugin() {
     colorCache.set(key, out);
     return out;
   };
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  // hauteur de la barre : proportionnelle a la partie visible, jamais trop petite pour l'attraper
+  const fitThumb = (share, track) => {
+    const lo = Math.min(CFG.thumbMin, track);
+    return Math.round(clamp(share * track, lo, Math.max(lo, track * CFG.thumbMaxShare)));
+  };
+
+  // si la barre plante au rendu, elle disparait au lieu de casser la liste
+  class SafeBoundary extends React.Component {
+    constructor(p) { super(p); this.state = { failed: false }; }
+    static getDerivedStateFromError() { return { failed: true }; }
+    render() { return this.state.failed ? null : this.props.children; }
+  }
+
+  // epaisseur animee (4 -> 8 px) sur le thread natif, le bord reste colle
+  const useGrow = (active) => {
+    const grow = React.useRef(new RN.Animated.Value(0)).current;
+    React.useEffect(() => {
+      RN.Animated.timing(grow, { toValue: active ? 1 : 0, duration: 130, useNativeDriver: true }).start();
+    }, [active]);
+    return grow;
+  };
+  const barView = (fade, grow, height, leftSide) => h(RN.Animated.View, {
+    pointerEvents: "none",
+    collapsable: false,
+    style: {
+      opacity: fade,
+      height,
+      width: 8,
+      borderRadius: 4,
+      marginRight: leftSide ? 0 : 3,
+      backgroundColor: thumbColor(),
+      transform: [
+        { translateX: grow.interpolate({ inputRange: [0, 1], outputRange: [leftSide ? -2 : 2, 0] }) },
+        { scaleX: grow.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
+      ],
+    },
+  });
   const thumbColor = () => color(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_ICON_DEFAULT", "INTERACTIVE_NORMAL"], "#E5E7EB");
 
   const listeners = new Set();
@@ -183,8 +223,8 @@ function startPlugin() {
     const props = Object.assign({}, rawProps);
     delete props.ref;
 
-    const TH = CFG.thumbH;
     const [box, setBox] = React.useState(null);
+    const [th, setTh] = React.useState(CFG.thumbH);
     const [drag, setDrag] = React.useState(false);
     const top = React.useRef(new RN.Animated.Value(0)).current;
     const fade = React.useRef(new RN.Animated.Value(CFG.idleOpacity)).current;
@@ -193,8 +233,9 @@ function startPlugin() {
     propsRef.current = props;
     const s = React.useRef({
       y: 0, content: 0, view: 0, start: 0, drag: false, box: null, shown: null,
-      timer: null, awake: false, flipped: false, guild: false, target: null,
+      timer: null, awake: false, flipped: false, guild: false, target: null, th: CFG.thumbH,
     }).current;
+    const grow = useGrow(drag);
 
     const setRef = React.useCallback((n) => {
       node.current = n;
@@ -227,7 +268,7 @@ function startPlugin() {
         return { top: startY, height: Math.max(80, maxBottom - startY) };
       };
       const max = () => Math.max(1, s.content - s.view);
-      const travel = () => Math.max(1, getBounds().height - CFG.thumbH);
+      const travel = () => Math.max(1, getBounds().height - s.th);
       const place = () => {
         const r = Math.max(0, Math.min(1, s.y / max()));
         top.setValue((s.flipped ? 1 - r : r) * travel());
@@ -245,6 +286,10 @@ function startPlugin() {
         const b = s.box;
         const next = (b && s.view > CFG.minView && s.content > s.view * 1.02) ? b : null;
         if (!same(s.shown, next)) { s.shown = next; setBox(next); }
+        if (next) {
+          const nt = s.guild ? CFG.thumbH : fitThumb(s.view / Math.max(1, s.content), getBounds().height);
+          if (nt !== s.th) { s.th = nt; setTh(nt); }
+        }
         place();
       };
       const scrollTarget = () => {
@@ -334,24 +379,14 @@ function startPlugin() {
       collapsable: false,
       hitSlop: HIT_SLOP,
       style: {
-        height: TH, width: w,
+        height: th, width: w,
         alignItems: guild ? "flex-start" : "flex-end",
         justifyContent: "center",
         transform: [{ translateY: top }],
       },
-    }), h(RN.Animated.View, {
-      pointerEvents: "none",
-      style: {
-        opacity: fade,
-        marginRight: guild ? 0 : 3,
-        height: Math.min(46, TH - 8),
-        width: drag ? 9 : 6,
-        borderRadius: 5,
-        backgroundColor: thumbColor(),
-      },
-    }))));
+    }), barView(fade, grow, th, guild))));
 
-    return h(React.Fragment, null, list, showBar ? bar : null);
+    return h(React.Fragment, null, list, showBar ? h(SafeBoundary, { key: "zeno-bar-safe" }, bar) : null);
   }
 
   const storeSig = () => {
@@ -364,7 +399,6 @@ function startPlugin() {
   };
 
   function Bar() {
-    const TH = CFG.thumbH;
     const [, refresh] = React.useReducer((x) => x + 1, 0);
     const [drag, setDrag] = React.useState(false);
     const pos = React.useRef(new RN.Animated.Value(1)).current;
@@ -374,7 +408,7 @@ function startPlugin() {
       id: null, cid: null, row: null, rows: 0, rowsFor: 0,
       first: null, oldest: null, inverted: false,
       timer: null, fetching: false, drag: false, last: 0, H: 300, sig: "",
-      span: 0, dateId: null,
+      span: 0, dateId: null, awake: false, wt: null, thNow: 0, Hfull: 300,
     }).current;
 
     const cid = Stores.SelectedChannelStore.getChannelId();
@@ -598,7 +632,14 @@ function startPlugin() {
       });
 
       // gesture-handler signale aussi les annulations par end : release gere les deux
-      return { list, thumb, total, stopAuto, pan, touch: { grant, move, end: release } };
+      const wake = () => {
+        if (!s.awake) { s.awake = true; animate(1); }
+        clearTimeout(s.wt);
+        s.wt = setTimeout(() => {
+          if (!s.drag) { s.awake = false; animate(CFG.chatIdleOpacity); }
+        }, CFG.fadeDelay);
+      };
+      return { list, thumb, total, stopAuto, wake, pan, touch: { grant, move, end: release } };
     }, []);
 
     React.useEffect(() => {
@@ -639,6 +680,11 @@ function startPlugin() {
         }
         s.first = first;
         s.span = Math.max(0, last - first);
+        if (!s.drag) {
+          fn.wake();
+          const nth = fitThumb((s.span + 1) / Math.max(1, rows), s.Hfull);
+          if (Math.abs(nth - s.thNow) > 6) refresh();
+        }
         if (!s.drag) s.row = first;
 
         if (e.dragging && !s.drag) cancelSettle();
@@ -667,6 +713,7 @@ function startPlugin() {
       return () => {
         fn.stopAuto();
         cancelSettle();
+        clearTimeout(s.wt);
         stores.forEach((st) => { if (st && typeof st.removeChangeListener === "function") st.removeChangeListener(onChange); });
       };
     }, []);
@@ -687,6 +734,7 @@ function startPlugin() {
     }, [count]);
 
     const grab = useGrab(fn.touch, fn.pan);
+    const grow = useGrow(drag);
     const anchor = React.useRef(null);
     const [bottom, setBottom] = React.useState(0);
     const measure = React.useCallback(() => {
@@ -711,7 +759,10 @@ function startPlugin() {
     const winH = RN.Dimensions.get("window").height;
     const baseBottom = bottom ? (bottom - 52) : (winH - 150);
     const H = Math.max(140, Math.round(baseBottom - 12 - topY));
-    s.H = Math.max(40, H - TH);
+    const th = fitThumb(((s.span || 0) + 1) / Math.max(1, fn.total()), H);
+    s.Hfull = H;
+    s.thNow = th;
+    s.H = Math.max(40, H - th);
 
     if (!canScroll || !alive) return null;
 
@@ -725,21 +776,18 @@ function startPlugin() {
         date = d.toLocaleDateString(locale, { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
       }
     }
-    const translate = [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [0, H - TH] }) }];
+    const translate = [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [0, H - th] }) }];
 
     return h(RN.View, { ref: anchor, collapsable: false, onLayout: measure, pointerEvents: "box-none", style: { height: 0, zIndex: 20, overflow: "visible" } },
       h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", right: 0, bottom: CFG.chatBottom, height: H, width: 220 } },
         grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
           collapsable: false,
           hitSlop: HIT_SLOP,
-          style: { position: "absolute", right: 0, top: 0, height: TH, width: 46, alignItems: "flex-end", justifyContent: "center", transform: translate },
-        }), h(RN.Animated.View, {
-          pointerEvents: "none",
-          style: { opacity: fade, marginRight: 3, height: 60, width: drag ? 11 : 7, borderRadius: 6, backgroundColor: thumbColor() },
-        }))),
+          style: { position: "absolute", right: 0, top: 0, height: th, width: 46, alignItems: "flex-end", justifyContent: "center", transform: translate },
+        }), barView(fade, grow, th, false))),
         date ? h(RN.Animated.View, {
           pointerEvents: "none",
-          style: { position: "absolute", right: 60, top: 20, transform: translate, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, elevation: 4, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
+          style: { position: "absolute", right: 56, top: Math.round(th / 2 - 15), height: 30, justifyContent: "center", transform: translate, paddingHorizontal: 12, borderRadius: 15, elevation: 4, shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, backgroundColor: color(["BACKGROUND_SURFACE_HIGHEST", "BACKGROUND_SURFACE_HIGH", "BACKGROUND_FLOATING"], "#2B2D31") },
         }, h(RN.Text, { style: { fontSize: 12, fontWeight: "600", color: color(["TEXT_DEFAULT", "TEXT_NORMAL"], "#F2F3F5") } }, date)) : null));
   }
 
@@ -833,7 +881,7 @@ function startPlugin() {
     if (CFG.debug && info && info.seen) seen.add(info.name);
     const el = Reflect.apply(original, R, args);
     if (!info || info.name !== CFG.target) return el;
-    return original.call(R, React.Fragment, { children: [el, original.call(R, Bar, {}, "zeno-sb")] }, args[2]);
+    return original.call(R, React.Fragment, { children: [el, original.call(R, SafeBoundary, { children: original.call(R, Bar, {}, "zeno-sb") }, "zeno-sb-safe")] }, args[2]);
   };
 
   const unpatch = [
