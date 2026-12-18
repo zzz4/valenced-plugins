@@ -9,8 +9,9 @@ const CFG = {
   chatIdleOpacity: 0.5,
   thumbMin: 48,            // hauteur mini de la barre
   thumbMaxShare: 0.5,      // hauteur maxi (part de la piste)
-  memberTop: 20,           // liste des membres : marge en haut de la piste (devant "Inviter")
-  memberBottom: 36,        // liste des membres : marge en bas (s'arrete devant le dernier membre)
+  memberTop: 29,           // liste des membres : marge en haut de la piste (centre la barre sur "Inviter")
+  memberBottom: 18,        // liste des membres : marge en bas (la barre finit au niveau du dernier membre)
+  guildSide: "right",      // liste des serveurs : "right" (evite le trait blanc du serveur actif) ou "left"
   thumbMax: 88,            // hauteur maxi absolue (px)
   fadeDelay: 1400,
   minView: 140,
@@ -91,15 +92,15 @@ function startPlugin() {
     }, [active]);
     return grow;
   };
-  const barView = (fade, grow, height, leftSide) => h(RN.Animated.View, {
+  const barView = (fade, grow, height, leftSide, slim) => h(RN.Animated.View, {
     pointerEvents: "none",
     collapsable: false,
     style: {
       opacity: fade,
       height,
-      width: 8,
-      borderRadius: 4,
-      marginRight: leftSide ? 0 : 3,
+      width: slim ? 6 : 8,
+      borderRadius: slim ? 3 : 4,
+      marginRight: leftSide ? 0 : (slim ? 1 : 3),
       backgroundColor: thumbColor(),
       transform: [
         { translateX: grow.interpolate({ inputRange: [0, 1], outputRange: [leftSide ? -2 : 2, 0] }) },
@@ -385,24 +386,25 @@ function startPlugin() {
     const showBar = Boolean(box && alive);
     const bounds = showBar ? api.getBounds() : { top: 0, height: 0 };
     const guild = s.guild;
-    const w = guild ? 18 : 44;
+    const guildLeft = guild && CFG.guildSide === "left";
+    const w = guild ? 14 : 44;
     const bar = h(RN.View, {
       key: "zeno-bar",
       collapsable: false,
       pointerEvents: "box-none",
-      style: guild
+      style: guildLeft
         ? { position: "absolute", left: 2, top: bounds.top, width: w, height: bounds.height, zIndex: 40, elevation: 40 }
-        : { position: "absolute", right: 0, top: bounds.top, width: w, height: bounds.height, zIndex: 30, elevation: 30 },
+        : { position: "absolute", right: 0, top: bounds.top, width: w, height: bounds.height, zIndex: guild ? 40 : 30, elevation: guild ? 40 : 30 },
     }, grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
       collapsable: false,
       hitSlop: guild ? GUILD_SLOP : HIT_SLOP,
       style: {
         height: th, width: w,
-        alignItems: guild ? "flex-start" : "flex-end",
+        alignItems: guildLeft ? "flex-start" : "flex-end",
         justifyContent: "center",
         transform: [{ translateY: top }],
       },
-    }), barView(fade, grow, th, guild))));
+    }), barView(fade, grow, th, guildLeft, guild))));
 
     return h(React.Fragment, null, list, showBar ? h(SafeBoundary, { key: "zeno-bar-safe" }, bar) : null);
   }
