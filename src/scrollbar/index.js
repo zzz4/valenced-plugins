@@ -5,6 +5,7 @@ const CFG = {
   smoothRows: 2,           // smooth : au-dela de ce nombre de lignes, saut immediat
   target: "ChatInputGuardWrapper",
   thumbH: 56,
+  guildThumbH: 48,         // liste des serveurs : hauteur fixe de la barre (= bouton Messages)
   idleOpacity: 0.5,
   chatIdleOpacity: 0.5,
   thumbMin: 48,            // hauteur mini de la barre
@@ -124,6 +125,7 @@ function startPlugin() {
   } catch (e) {}
 
   const listeners = new Set();
+  let nativeInverted = false, barState = null; // sens de la liste du chat (propre a la version de Discord)
   let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
   // Smooth scroll desactive : commande immediate.
@@ -278,8 +280,8 @@ function startPlugin() {
           const px = dim.scale || 3;
           const topC = Math.max(48, Math.min(winH * 0.25, CFG.guildTopPx / px));
           const botC = Math.max(topC + 120, Math.min(winH * 0.88, CFG.guildBottomPx / px));
-          const t = Math.round(topC - CFG.thumbH / 2);
-          return { top: t, height: Math.max(80, Math.round(botC + CFG.thumbH / 2) - t) };
+          const t = Math.round(topC - CFG.guildThumbH / 2);
+          return { top: t, height: Math.max(80, Math.round(botC + CFG.guildThumbH / 2) - t) };
         }
         const guard = Math.round(winH * 0.122);
         const maxBottom = Math.min(b.y + b.height - 4, winH - guard);
@@ -306,7 +308,7 @@ function startPlugin() {
         const next = (b && s.view > CFG.minView && s.content > s.view * 1.02) ? b : null;
         if (!same(s.shown, next)) { s.shown = next; setBox(next); }
         if (next) {
-          const nt = s.guild ? CFG.thumbH : fitThumb(s.view / Math.max(1, s.content), getBounds().height);
+          const nt = s.guild ? CFG.guildThumbH : fitThumb(s.view / Math.max(1, s.content), getBounds().height);
           if (nt !== s.th) { s.th = nt; setTh(nt); }
         }
         place();
@@ -649,6 +651,7 @@ function startPlugin() {
       span: 0, dateId: null, awake: false, wt: null, thNow: 0, Hfull: 300,
     }).current;
 
+    barState = s;
     const cid = Stores.SelectedChannelStore.getChannelId();
     const messages = cid ? Stores.MessageStore.getMessages(cid) : null;
     const count = (messages && messages._array) ? messages._array.length : 0;
@@ -897,7 +900,14 @@ function startPlugin() {
         let pf = (e.firstVisibleMessagePercentVisible != null) ? e.firstVisibleMessagePercentVisible : 1;
         let pl = (e.lastVisibleMessagePercentVisible != null) ? e.lastVisibleMessagePercentVisible : 1;
         if (pf > 1 || pl > 1) { pf /= 100; pl /= 100; }
-        if (e.isAtBottom && Math.min(first, last) === 0 && l.length > 10) s.inverted = true;
+        if (nativeInverted) s.inverted = true;
+        else if (e.isAtBottom && Math.min(first, last) === 0) {
+          // l'index 0 est en bas => liste inversee. Sur un salon court (<= 10 messages), on le voit a la
+          // visibilite des extremites : le bas est entier, le haut est coupe
+          const lowPct = first === 0 ? pf : pl;
+          const highPct = first === 0 ? pl : pf;
+          if (l.length > 10 || (first !== last && lowPct >= 0.98 && highPct < 0.98)) { s.inverted = true; nativeInverted = true; }
+        }
 
         let rows;
         if (s.rows && s.rowsFor > 0) rows = s.rows + (l.length - s.rowsFor);
@@ -964,7 +974,7 @@ function startPlugin() {
       fn.stopAuto();
       cancelSettle();
       pending = null;
-      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: false, fetching: false, span: 0, dateId: null });
+      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, dateId: null });
       fn.thumb(1);
     }, [cid]);
 
@@ -1164,6 +1174,7 @@ function startPlugin() {
       cible: CFG.target,
     }),
     probe: () => JSON.stringify(events, null, 1),
+    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, rows: barState.rows, rowsFor: barState.rowsFor, span: barState.span, first: barState.first, ratio: barState.ratio }) : "(pas de chat)"),
   };
 
   cleanupFn = stop;
