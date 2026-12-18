@@ -1,7 +1,7 @@
 let un = [];
 let alive = false;
 
-export default {
+return {
   onLoad() {
     const v = valenced, f = v.modules.finders, React = v.react.React, RN = v.react.ReactNative, R = v.react.ReactJSXRuntime;
     const Stores = v.discord.flux.Stores, h = React.createElement;

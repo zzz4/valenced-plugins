@@ -5,7 +5,7 @@
   "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "GameControllerIcon",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
