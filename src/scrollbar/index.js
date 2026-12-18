@@ -125,6 +125,7 @@ function startPlugin() {
   } catch (e) {}
 
   const listeners = new Set();
+  const traceLog = [];
   let nativeInverted = false, barState = null; // sens de la liste du chat (propre a la version de Discord)
   let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
@@ -648,7 +649,7 @@ function startPlugin() {
       id: null, cid: null, row: null, rows: 0, rowsFor: 0,
       first: null, oldest: null, inverted: false,
       timer: null, fetching: false, drag: false, last: 0, H: 300, sig: "",
-      span: 0, dateId: null, awake: false, wt: null, thNow: 0, Hfull: 300,
+      span: 0, dspan: 0, dateId: null, awake: false, wt: null, thNow: 0, Hfull: 300,
     }).current;
 
     barState = s;
@@ -693,8 +694,15 @@ function startPlugin() {
 
       // plage reelle de la ligne du haut : la liste ne peut pas defiler plus loin que (total - lignes visibles),
       // sinon la barre bouge sans que le chat suive (zone morte en bas)
-      const reach = () => Math.max(0, total() - 1 - (s.inverted ? 0 : (s.span || 0)));
-      const rowAt = (r) => Math.round(Math.max(0, Math.min(1, r)) * reach());
+      const reach = () => Math.max(0, total() - 1 - (s.dspan || s.span || 0));
+      // des que la barre quitte le bas, au moins une ligne de decalage (sinon l'arrondi laisse une zone morte)
+      const rowAt = (r) => {
+        const rc = Math.max(0, Math.min(1, r));
+        const rr = reach();
+        if (rr <= 0) return 0;
+        const raw = Math.round(rc * rr);
+        return (rc < 0.985 && raw >= rr) ? rr - 1 : raw;
+      };
       const ratioOf = (row) => Math.max(0, Math.min(1, row / Math.max(1, reach())));
 
       const go = (wanted, forceExtreme) => {
@@ -718,6 +726,8 @@ function startPlugin() {
         else if (forceExtreme === "bottom") idx = l.length - 1;
 
         load(l, idx);
+        traceLog.push([Number(s.ratio.toFixed(3)), Math.round(wanted), row, rows, s.span || 0, s.inverted ? 1 : 0, forceExtreme || ""].join(","));
+        if (traceLog.length > 40) traceLog.shift();
 
         const message = l[idx];
         const span = s.span || 0;
@@ -822,6 +832,7 @@ function startPlugin() {
         s.dateId = null;
         s.base = s.ratio;
         s.baseDy = 0;
+        s.dspan = Math.max(1, s.span || 0);
         s.drag = true;
         setDrag(true);
         animate(1);
@@ -852,6 +863,7 @@ function startPlugin() {
           else if (edgeDir > 0 || s.ratio >= 1) { thumb(1); go(total() - 1, "bottom"); }
           else if (l.length > 1) { s.row = null; go(rowAt(s.ratio)); }
         }
+        s.dspan = 0;
         settle();
         setDrag(false);
         animate(CFG.chatIdleOpacity);
@@ -860,6 +872,7 @@ function startPlugin() {
         stopAuto();
         s.drag = false;
         s.id = null;
+        s.dspan = 0;
         settle();
         setDrag(false);
         animate(CFG.chatIdleOpacity);
@@ -1174,7 +1187,8 @@ function startPlugin() {
       cible: CFG.target,
     }),
     probe: () => JSON.stringify(events, null, 1),
-    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, rows: barState.rows, rowsFor: barState.rowsFor, span: barState.span, first: barState.first, ratio: barState.ratio }) : "(pas de chat)"),
+    trace: () => "ratio,voulu,ligne,total,span,inverse,extreme\n" + traceLog.join("\n"),
+    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, rows: barState.rows, rowsFor: barState.rowsFor, span: barState.span, first: barState.first, ratio: barState.ratio, msgs: (() => { try { const m = Stores.MessageStore.getMessages(Stores.SelectedChannelStore.getChannelId()); return m && m._array ? m._array.length : 0; } catch (e) { return -1; } })() }) : "(pas de chat)"),
   };
 
   cleanupFn = stop;
