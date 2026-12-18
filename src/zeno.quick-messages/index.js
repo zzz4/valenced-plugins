@@ -1,7 +1,7 @@
 (function (exports) {
 const MIN_SPACING = 0;
 const MAX_SPACING = 24;
-const NATIVE_GAP = 8;
+const NATIVE_GAP = 10;
 const BTN_SIZE = 32;
 const HOLD_MS = 180;
 const QM_ICON = "✦";
@@ -22,6 +22,7 @@ let placeCfg = Object.assign({}, DEFAULT_CFG);
 let shortcuts = [];
 let detectedButtons = [];
 let detectedStructSig = "";
+let transitionMetaBySlot = Object.create(null);
 const uiListeners = new Set();
 
 const chatInputRefs = new Set();
@@ -189,6 +190,159 @@ function EditIcon({ color }) {
   }
   return h(RN.Text, { style: { color, fontSize: 13, fontWeight: "700" } }, "✎");
 }
+
+function makeButtonSig(list) {
+  return list
+    .map((m) => `${m.id}:${m.label}:${!!m.icon}:${!!m.source}:${!!m.leafType}:${!!m.empty}:${!!m.exprComp}`)
+    .join("|");
+}
+
+function inferTransitionLabel(elProps, parentProps) {
+  const item = elProps?.item;
+  const raw = typeof item === "string"
+    ? item
+    : (typeof item?.name === "string" ? item.name : (typeof item?.type === "string" ? item.type : (typeof item?.key === "string" ? item.key : "")));
+  const low = raw.toLowerCase();
+  if (/gift|cadeau|nitro/.test(low)) return "Gift";
+  if (/emoji|express|smil/.test(low)) return "Emoji";
+  if (/sticker/.test(low)) return "Sticker";
+  if (/gif/.test(low)) return "GIF";
+  if (/voice|mic|audio/.test(low)) return "Voice";
+  if (/app|command|activit/.test(low)) return "Apps";
+  if (parentProps?.shouldShowGiftButton) return "Gift";
+  if (Array.isArray(parentProps?.suggestedExpressions) && parentProps.suggestedExpressions.length > 0) return "Expression";
+  return "Action";
+}
+
+function extractDeepInfo(root) {
+  if (root == null || typeof root === "boolean") {
+    return { empty: true };
+  }
+  let label = null;
+  let candidateName = null;
+  let icon = undefined;
+  let source = undefined;
+  let iconComp = null;
+  let leafType = null;
+  let leafProps = null;
+  let variant = null;
+  let size = null;
+  let visited = 0;
+
+  const walk = (node, depth) => {
+    if (node == null || typeof node === "boolean" || visited > 24 || depth > 5) return;
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) walk(node[i], depth);
+      return;
+    }
+    if (typeof node !== "object" || !node.$$typeof) return;
+    visited++;
+    const nm = nameOf(node.type);
+    const p = node.props || {};
+    if (!label && typeof p.accessibilityLabel === "string" && p.accessibilityLabel.trim()) {
+      label = p.accessibilityLabel.trim();
+    }
+    if (
+      !candidateName &&
+      nm &&
+      !/^(View|Pressable|TouchableOpacity|TouchableHighlight|Animated\.View|Fragment|ContextMenu|TransitionItem|Symbol\()/i.test(nm)
+    ) {
+      candidateName = nm;
+    }
+    if (p.icon !== undefined && icon === undefined) {
+      icon = p.icon;
+      if (node.type && typeof node.type !== "string") iconComp = node.type;
+      variant = p.variant || variant;
+      size = p.size || size;
+    }
+    if (p.source !== undefined && source === undefined) {
+      if (typeof p.source === "number" || (p.source && typeof p.source === "object" && p.source.uri)) {
+        source = p.source;
+      }
+    }
+    if (!leafType && nm && /(Icon|Glyph|Svg)$/i.test(nm) && typeof node.type !== "string") {
+      leafType = node.type;
+      leafProps = {};
+      for (const k of ["size", "color", "width", "height", "style", "active", "variant", "fill"]) {
+        if (p[k] !== undefined) leafProps[k] = p[k];
+      }
+    }
+    if (p.children != null) walk(p.children, depth + 1);
+  };
+
+  walk(root, 0);
+
+  let rawEl = null;
+  if (
+    root &&
+    typeof root === "object" &&
+    root.$$typeof &&
+    typeof root.type !== "string" &&
+    root.props?.channel === undefined &&
+    !/(ContextMenu|TransitionItem)/i.test(nameOf(root.type) || "")
+  ) {
+    rawEl = { type: root.type, props: Object.assign({}, root.props, { onPress: () => {}, onLongPress: undefined }) };
+  }
+
+  return {
+    empty: false,
+    label: label || candidateName || null,
+    icon,
+    source,
+    iconComp,
+    leafType,
+    leafProps,
+    rawEl,
+    variant,
+    size,
+  };
+}
+
+const renderSpyMap = new WeakMap();
+const getRenderItemSpy = (origRender, slotKey) => {
+  if (typeof origRender !== "function") return origRender;
+  let perSlot = renderSpyMap.get(origRender);
+  if (!perSlot) {
+    perSlot = new Map();
+    renderSpyMap.set(origRender, perSlot);
+  }
+  let spy = perSlot.get(slotKey);
+  if (!spy) {
+    spy = function QmRenderItemSpy() {
+      const rendered = origRender.apply(this, arguments);
+      safe(() => {
+        const info = extractDeepInfo(rendered);
+        const prev = transitionMetaBySlot[slotKey] || {};
+        transitionMetaBySlot[slotKey] = Object.assign({}, prev, info);
+        const target = detectedButtons.find((b) => b.id === slotKey);
+        if (target) {
+          const before = makeButtonSig(detectedButtons);
+          if (info.empty) {
+            target.empty = true;
+          } else {
+            target.empty = false;
+            if (info.label) target.label = info.label;
+            if (info.icon !== undefined) target.icon = info.icon;
+            if (info.source !== undefined) target.source = info.source;
+            if (info.iconComp) target.iconComp = info.iconComp;
+            if (info.leafType) { target.leafType = info.leafType; target.leafProps = info.leafProps; }
+            if (info.rawEl) target.rawEl = info.rawEl;
+            if (info.variant) target.variant = info.variant;
+            if (info.size) target.size = info.size;
+          }
+          const after = makeButtonSig(detectedButtons);
+          if (after !== before) {
+            detectedStructSig = after;
+            setTimeout(emitUi, 0);
+          }
+        }
+      });
+      return rendered;
+    };
+    perSlot.set(slotKey, spy);
+  }
+  return spy;
+};
 
 function startPlugin() {
   const v = valenced, f = v.modules.finders, React = v.react.React, RN = v.react.ReactNative, R = v.react.ReactJSXRuntime;
@@ -392,7 +546,7 @@ function startPlugin() {
     return { outer: null, container: null, items: [] };
   };
 
-  const extractMeta = (items) => {
+  const extractMeta = (items, parentProps) => {
     const used = Object.create(null);
     return items.map((el, i) => {
       const inner = el?.props?.children;
@@ -401,25 +555,37 @@ function startPlugin() {
         : (Array.isArray(inner) ? inner.find((c) => c && typeof c === "object" && c.$$typeof) : null);
       const ep = el?.props || {};
       const ip = innerEl?.props || ep;
+      const rawName = nameOf(el?.type);
       const rawKey = el?.key != null && String(el.key) !== "" ? String(el.key) : null;
 
-      const label = (typeof ep.accessibilityLabel === "string" && ep.accessibilityLabel.trim())
+      let baseId = rawKey;
+      let label = (typeof ep.accessibilityLabel === "string" && ep.accessibilityLabel.trim())
         ? ep.accessibilityLabel.trim()
         : (typeof ip.accessibilityLabel === "string" && ip.accessibilityLabel.trim())
         ? ip.accessibilityLabel.trim()
-        : (nameOf(innerEl?.type) || nameOf(el?.type) || ("Button " + (i + 1)));
+        : null;
+      let exprComp = null;
 
-      let baseId = rawKey;
-      if (!baseId) {
-        const low = label.toLowerCase();
-        if (/emoji|émoti|smiley/.test(low)) baseId = "chat-emoji";
-        else if (/sticker|autocoll/.test(low)) baseId = "chat-sticker";
-        else if (/gif/.test(low)) baseId = "chat-gif";
-        else if (/gift|cadeau|nitro/.test(low)) baseId = "chat-gift";
-        else if (/mic|voice|audio|vocal/.test(low)) baseId = "chat-voice";
-        else if (/app|command|activit/.test(low)) baseId = "chat-apps";
-        else if (/send|envoyer/.test(low)) baseId = "chat-send";
-        else baseId = "label:" + label;
+      if (rawName === "ExpressionButton") {
+        if (!baseId) baseId = "chat-emoji";
+        if (!label) label = "Emoji";
+        exprComp = el?.type || null;
+      } else if (rawName === "TransitionItem") {
+        if (!baseId) baseId = "chat-transition";
+        if (!label) label = inferTransitionLabel(ep, parentProps);
+      } else {
+        if (!label) label = nameOf(innerEl?.type) || rawName || ("Button " + (i + 1));
+        if (!baseId) {
+          const low = label.toLowerCase();
+          if (/emoji|émoti|express|smiley/.test(low)) baseId = "chat-emoji";
+          else if (/sticker|autocoll/.test(low)) baseId = "chat-sticker";
+          else if (/gif/.test(low)) baseId = "chat-gif";
+          else if (/gift|cadeau|nitro/.test(low)) baseId = "chat-gift";
+          else if (/mic|voice|audio|vocal/.test(low)) baseId = "chat-voice";
+          else if (/app|command|activit/.test(low)) baseId = "chat-apps";
+          else if (/send|envoyer/.test(low)) baseId = "chat-send";
+          else baseId = "label:" + label;
+        }
       }
 
       const count = (used[baseId] || 0) + 1;
@@ -432,24 +598,45 @@ function startPlugin() {
         ? innerEl.type
         : (ep.icon !== undefined && el?.type ? el.type : null);
 
-      return {
+      const meta = {
         id,
+        rawName,
         label,
         icon: iconVal,
         source: sourceVal,
         iconComp,
+        exprComp,
+        leafType: null,
+        leafProps: null,
+        rawEl: null,
+        empty: false,
         variant: ip.variant || ep.variant || "tertiary",
         size: ip.size || ep.size || "sm",
       };
+
+      const cached = transitionMetaBySlot[id];
+      if (cached) {
+        if (cached.empty) meta.empty = true;
+        if (cached.label) meta.label = cached.label;
+        if (cached.icon !== undefined) meta.icon = cached.icon;
+        if (cached.source !== undefined) meta.source = cached.source;
+        if (cached.iconComp) meta.iconComp = cached.iconComp;
+        if (cached.leafType) { meta.leafType = cached.leafType; meta.leafProps = cached.leafProps; }
+        if (cached.rawEl) meta.rawEl = cached.rawEl;
+        if (cached.variant) meta.variant = cached.variant;
+        if (cached.size) meta.size = cached.size;
+      }
+
+      return meta;
     });
   };
 
   const recordDetected = (meta) => {
     detectedButtons = meta;
     dbg.detectedCount = meta.length;
-    const structSig = meta.map((m) => m.id + ":" + m.label).join("|");
-    if (structSig !== detectedStructSig) {
-      detectedStructSig = structSig;
+    const sig = makeButtonSig(meta);
+    if (sig !== detectedStructSig) {
+      detectedStructSig = sig;
       setTimeout(emitUi, 0);
     }
   };
@@ -865,12 +1052,13 @@ function startPlugin() {
         uiListeners.add(rerender);
         return () => { uiListeners.delete(rerender); };
       }, []);
+      const hostProps = arguments[0];
       const res = fn.apply(this, arguments);
       if (!alive || !res) return res;
       return safe(() => {
         const { outer, container, items } = unwrapContainer(res);
         if (!items.length) return res;
-        const meta = extractMeta(items);
+        const meta = extractMeta(items, hostProps);
         recordDetected(meta);
         const ids = meta.map((m) => m.id);
         const pos = getInsertIndex(ids, placeCfg);
@@ -881,7 +1069,11 @@ function startPlugin() {
           }
           const el = items[i];
           const k = (el.key != null && String(el.key) !== "") ? el.key : ("qm-ci-" + meta[i].id);
-          out.push(React.cloneElement(el, { key: k }));
+          if (meta[i].rawName === "TransitionItem" && typeof el.props?.renderItem === "function") {
+            out.push(React.cloneElement(el, { key: k, renderItem: getRenderItemSpy(el.props.renderItem, meta[i].id) }));
+          } else {
+            out.push(React.cloneElement(el, { key: k }));
+          }
         }
         if (pos >= items.length) {
           out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: items.length })));
@@ -952,6 +1144,11 @@ function startPlugin() {
   globalThis.__zenoQM = {
     get cfg() { return placeCfg; },
     list: () => JSON.stringify(shortcuts, null, 2),
+    detected: () => JSON.stringify(detectedButtons.map((b) => ({
+      id: b.id, label: b.label, rawName: b.rawName, empty: b.empty,
+      hasIcon: b.icon !== undefined, hasSource: b.source !== undefined,
+      hasLeaf: !!b.leafType, hasExpr: !!b.exprComp,
+    })), null, 2),
     logs: () => logs.join("\n"),
     open: () => globalThis.__zenoQM_open?.(),
     fill: (txt, opts) => fillInput(txt, opts),
@@ -966,6 +1163,9 @@ function onUnload() {
   chatInputRefs.clear();
   lastSendBtnRef = null;
   lastCounterRef = null;
+  detectedButtons = [];
+  detectedStructSig = "";
+  transitionMetaBySlot = Object.create(null);
   delete globalThis.__zenoQM_chatInput;
   delete globalThis.__zenoQM_open;
   delete globalThis.__zenoQM;
@@ -977,48 +1177,97 @@ function onUnload() {
 function FallbackGlyph({ item, tint }) {
   const h = valenced.react.React.createElement;
   const RN = valenced.react.ReactNative;
-  const key = ((item?.id || "") + " " + (item?.label || "")).toLowerCase();
+  const key = ((item?.id || "") + " " + (item?.label || "") + " " + (item?.rawName || "")).toLowerCase();
+  const dim = item?.empty ? 0.45 : 1;
+
   if (/gif/.test(key)) {
-    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
+    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
       h(RN.View, { style: { borderWidth: 1.5, borderColor: tint, borderRadius: 4, paddingHorizontal: 3, paddingVertical: 1 } },
         h(RN.Text, { style: { color: tint, fontSize: 8, fontWeight: "800" } }, "GIF")));
   }
-  let glyph = "\u2022";
-  if (/emoji|émoti|smile/.test(key)) glyph = "\uD83D\uDE0A";
+
+  const svgMod = getSvg();
+  if (svgMod?.Svg && svgMod?.Path) {
+    const { Svg, Path } = svgMod;
+    if (/emoji|émoti|express|smil/.test(key)) {
+      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
+        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
+          h(Path, { d: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", stroke: tint, strokeWidth: 2 }),
+          h(Path, { d: "M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01", stroke: tint, strokeWidth: 2, strokeLinecap: "round" })));
+    }
+    if (/gift|cadeau|nitro/.test(key)) {
+      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
+        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
+          h(Path, { d: "M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z", stroke: tint, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
+    }
+    if (/mic|voice|audio|vocal/.test(key)) {
+      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
+        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
+          h(Path, { d: "M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8", stroke: tint, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
+    }
+    if (/sticker|autocoll/.test(key)) {
+      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
+        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
+          h(Path, { d: "M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2ZM15 21v-6h6", stroke: tint, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
+    }
+    if (/app|command|activit/.test(key)) {
+      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
+        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
+          h(Path, { d: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", stroke: tint, strokeWidth: 2, strokeLinejoin: "round" })));
+    }
+    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
+      h(Svg, { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none" },
+        h(Path, { d: "M12 5v14M5 12h14", stroke: tint, strokeWidth: 2, strokeLinecap: "round" })));
+  }
+
+  let glyph = "\u2727";
+  if (/emoji|émoti|express|smil/.test(key)) glyph = "\uD83D\uDE0A";
   else if (/sticker|autocoll/.test(key)) glyph = "\uD83C\uDFF7";
   else if (/gift|cadeau|nitro/.test(key)) glyph = "\uD83C\uDF81";
   else if (/mic|voice|audio|vocal/.test(key)) glyph = "\uD83C\uDFA4";
   else if (/app|command|activit/.test(key)) glyph = "\uD83E\uDDE9";
-  else if (/send|envoyer/.test(key)) glyph = "\u27A4";
-  else if (/attach|plus|add/.test(key)) glyph = "+";
-  return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
+  return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
     h(RN.Text, { style: { color: tint, fontSize: 16 } }, glyph));
 }
 
 function PreviewNativeBtn({ item, tint }) {
   const h = valenced.react.React.createElement;
   const RN = valenced.react.ReactNative;
+  const fb = h(FallbackGlyph, { item, tint });
+  const wrap = (child) => h(RN.View, {
+    pointerEvents: "none",
+    style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: item.empty ? 0.45 : 1 },
+  }, h(SafeBox, { fallback: fb }, child));
+
   if (item.iconComp && item.icon !== undefined) {
-    return h(RN.View, { pointerEvents: "none", style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
-      h(SafeBox, { fallback: h(FallbackGlyph, { item, tint }) },
-        h(item.iconComp, {
-          icon: item.icon,
-          variant: item.variant || "tertiary",
-          size: item.size || "sm",
-          accessibilityLabel: item.label,
-          onPress: () => {},
-        })));
+    return wrap(h(item.iconComp, {
+      icon: item.icon,
+      variant: item.variant || "tertiary",
+      size: item.size || "sm",
+      accessibilityLabel: item.label,
+      onPress: () => {},
+    }));
+  }
+  if (typeof item.icon === "function") {
+    return wrap(h(item.icon, { size: 22, color: tint }));
   }
   if (item.source && (typeof item.source === "number" || (typeof item.source === "object" && item.source.uri))) {
-    return h(RN.View, { pointerEvents: "none", style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
-      h(SafeBox, { fallback: h(FallbackGlyph, { item, tint }) },
-        h(RN.Image, { source: item.source, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } })));
+    return wrap(h(RN.Image, { source: item.source, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } }));
   }
   if (typeof item.icon === "number") {
-    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
-      h(RN.Image, { source: item.icon, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } }));
+    return wrap(h(RN.Image, { source: item.icon, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } }));
   }
-  return h(FallbackGlyph, { item, tint });
+  if (item.leafType && item.leafProps) {
+    const lp = Object.assign({ size: "sm", color: tint }, item.leafProps);
+    return wrap(h(item.leafType, lp));
+  }
+  if (item.exprComp) {
+    return wrap(h(item.exprComp, { active: false, showKeyboardIcon: false, onPress: () => {} }));
+  }
+  if (!item.empty && item.rawEl?.type) {
+    return wrap(h(item.rawEl.type, item.rawEl.props));
+  }
+  return fb;
 }
 
 function SpacingSlider({ value, min, max, nativeVal, onChange, onCommit, onDragChange, brand, trackBg, thumbBg, textPrimary, textMuted }) {
@@ -1182,9 +1431,8 @@ function Settings({ api }) {
   const list = hasDetected
     ? detectedButtons
     : [
-        { id: "chat-gift", label: "Gift", placeholder: true },
+        { id: "chat-transition", label: "Gift", placeholder: true },
         { id: "chat-emoji", label: "Emoji", placeholder: true },
-        { id: "chat-voice", label: "Voice Message", placeholder: true },
       ];
   const n = list.length;
   const ids = list.map((b) => b.id);
@@ -1373,6 +1621,7 @@ function Settings({ api }) {
 
   const isDefault = pos === 0 && cfg.spacing === NATIVE_GAP;
   const liveLabel = isDraggingCtrl ? describeSlot(list, dragSlot) : "Hold & drag the icon to reorder";
+  const detectedLabels = list.map((b) => b.empty ? `${b.label} (hidden)` : b.label).join(", ");
 
   return h(ScrollView, {
     scrollEnabled: !(sliderLock || dragLock),
@@ -1412,7 +1661,7 @@ function Settings({ api }) {
             h(Text, { style: { color: isDraggingCtrl ? brand : textPrimary, fontSize: 13, fontWeight: "600" } }, liveLabel),
             h(Text, { style: { color: textMuted, fontSize: 11 } },
               hasDetected
-                ? (n + " button" + (n > 1 ? "s" : "") + " detected: " + list.map((b) => b.label).join(", "))
+                ? (n + " button" + (n > 1 ? "s" : "") + " detected: " + detectedLabels)
                 : "Default layout shown. Open a chat once to detect your exact buttons.")),
           !isDefault ? h(Pressable, {
             onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },

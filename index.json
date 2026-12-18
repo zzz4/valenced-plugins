@@ -33,13 +33,13 @@
       "description": "Quick message shortcuts docked in the chat input bar with customizable icon position.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
-        "1.0.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.quick-messages@1.0.2.zip",
-          "sha256": "62c0861c1c51fa823531f2643bdd51092ecb879edff72e76c95a86624ef0db85",
-          "size": 14918,
+        "1.0.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.quick-messages@1.0.3.zip",
+          "sha256": "449039e12391a2798483f893271b097078de4da535aad735c774bf6e3a2db564",
+          "size": 17364,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
