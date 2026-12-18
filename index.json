@@ -9,13 +9,13 @@
       "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.6"
+        "latest": "1.0.7"
       },
       "versions": {
-        "1.0.6": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.6.zip",
-          "sha256": "75f4d591a888fea72080ca12c02eab21732454a10174ba53507b1a98426e8f55",
-          "size": 3260,
+        "1.0.7": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.7.zip",
+          "sha256": "e90c21deb900350366198d99e4b3532289220f9af451477fa93a61615c04110f",
+          "size": 3373,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

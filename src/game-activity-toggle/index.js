@@ -12,15 +12,31 @@ function startPlugin() {
   const CFG = { target: "YouBarNotificationsButton", side: "left", size: 32, margin: 4, marginTop: 0, last: null };
   const showing = () => Stores.UserSettingsProtoStore?.settings?.status?.showCurrentGame?.value !== false;
 
-  // Lazy lookup: modules may not be loaded yet when the plugin starts early
   let M = null;
   const getMod = () => {
-    if (!M) f.getModules(f.filters.withProps("PreloadedUserSettingsActionCreators"), (m) => { M = m; }, { max: 1 });
+    if (!M) {
+      f.getModules(f.filters.withProps("PreloadedUserSettingsActionCreators"), (m) => {
+        if (!M && m?.PreloadedUserSettingsActionCreators) M = m;
+      });
+    }
     return M;
   };
+
   let SVG = null;
   const getSvg = () => {
-    if (!SVG?.Svg) f.getModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"), (m) => { SVG = m.Svg ? m : m.default; }, { max: 1 });
+    if (SVG?.Svg) return SVG;
+    safe(() => f.getModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"), (m) => {
+      if (SVG?.Svg) return;
+      const cand = m?.Svg ? m : m?.default;
+      if (cand?.Svg && cand?.Path) SVG = cand;
+    }));
+    if (!SVG?.Svg) {
+      safe(() => f.getModules(f.filters.withProps("Svg", "Path"), (m) => {
+        if (SVG?.Svg) return;
+        const cand = m?.Svg ? m : m?.default;
+        if (cand?.Svg && cand?.Path) SVG = cand;
+      }));
+    }
     return SVG;
   };
 
@@ -89,7 +105,18 @@ function startPlugin() {
     React.useEffect(() => {
       const s = Stores.UserSettingsProtoStore;
       s.addChangeListener(rerender);
-      return () => s.removeChangeListener(rerender);
+      let tries = 0;
+      const timer = getSvg()?.Svg ? null : setInterval(() => {
+        tries++;
+        if (getSvg()?.Svg || tries >= 20) {
+          clearInterval(timer);
+          if (SVG?.Svg) rerender();
+        }
+      }, 300);
+      return () => {
+        s.removeChangeListener(rerender);
+        if (timer) clearInterval(timer);
+      };
     }, []);
     const on = showing(), S = CFG.size;
     const tint = color(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_NORMAL"], "#fff");
