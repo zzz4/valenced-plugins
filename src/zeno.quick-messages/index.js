@@ -4,7 +4,7 @@ const MAX_SPACING = 24;
 const NATIVE_GAP = 10;
 const BTN_SIZE = 32;
 const HOLD_MS = 180;
-const QM_ICON = "✦";
+const QM_ICON = "\u2726";
 
 const DEFAULT_CFG = {
   anchor: "__start__",
@@ -15,14 +15,699 @@ const DEFAULT_CFG = {
 
 const DEFAULT_STORAGE = Object.assign({}, DEFAULT_CFG, { shortcuts: [] });
 
+// --- Localization (matches Discord locale, falls back to English) ---
+const getLang = () => {
+  try {
+    const stores = valenced.discord?.flux?.Stores;
+    const loc =
+      stores?.LocaleStore?.locale ||
+      stores?.UserSettingsProtoStore?.settings?.localization?.locale?.value ||
+      Intl?.DateTimeFormat?.().resolvedOptions?.().locale ||
+      "en";
+    return String(loc).toLowerCase().split(/[-_]/)[0];
+  } catch (_) {
+    return "en";
+  }
+};
+
+const I18N = {
+  en: {
+    pluginTitle: "Quick Messages",
+    settingsPositionTitle: "CHAT INPUT BAR POSITION",
+    settingsSpacingTitle: "SPACING",
+    openChannelTitle: "Open a channel and come back.",
+    openChannelBody: "Open any channel once so QuickMessages can detect your exact input bar buttons.",
+    previewPlaceholder: "Message #general",
+    holdDragHint: "Hold & drag the icon to reorder",
+    a11yReorder: "Hold and drag to reorder Quick Messages button",
+    slotLeftmost: "Leftmost",
+    slotBefore: (name) => `Before ${name}`,
+    slotAfter: (name) => `After ${name}`,
+    slotBetween: (a, b) => `Between ${a} and ${b}`,
+    detectedCount: (n, labels) => `${n} button${n > 1 ? "s" : ""} detected: ${labels}`,
+    reset: "Reset",
+    spacing: "Spacing",
+    pxNative: (v) => `${v} px (native)`,
+    pxNativeTick: (v) => `${v} px \u00B7 native`,
+    btnGift: "Gift",
+    btnThread: "Thread",
+    btnEmoji: "Emoji",
+    btnVoice: "Voice",
+    btnSend: "Send",
+    btnFallback: (i) => `Button ${i}`,
+    editShortcut: "Edit Shortcut",
+    importFromLink: "Import from link",
+    addManually: "Add manually",
+    back: "Back",
+    noShortcutsTitle: "No shortcuts yet",
+    noShortcutsBody: "Tap Add manually to create one, or Import from link to import a Discord message.",
+    charsCount: (n) => `${n} char${n === 1 ? "" : "s"}`,
+    stickersCount: (n) => `${n} sticker${n > 1 ? "s" : ""}`,
+    pasteLinkHint: "Paste a Discord message link (https://discord.com/channels/...)",
+    fetching: "Fetching\u2026",
+    shortcutNameLabel: "SHORTCUT NAME",
+    shortcutNamePlaceholder: "e.g. gn, gm, greet",
+    partLabel: (i) => `PART ${i}`,
+    remove: "Remove",
+    partPlaceholder: "Text, emojis, GIF URL\u2026",
+    stickerChip: (name) => `Sticker: ${name} \u2715`,
+    cancel: "Cancel",
+    save: "Save",
+    errInvalidLink: "Invalid Discord message link",
+    errNoRestApi: "Message not cached and REST API unavailable",
+    errEmptyMsg: "Message is empty or inaccessible",
+    errFetchFailed: "Failed to fetch message",
+  },
+  fr: {
+    pluginTitle: "Messages rapides",
+    settingsPositionTitle: "POSITION DANS LA BARRE DE SAISIE",
+    settingsSpacingTitle: "ESPACEMENT",
+    openChannelTitle: "Ouvrez un salon et revenez.",
+    openChannelBody: "Ouvrez n'importe quel salon une fois pour que QuickMessages détecte les boutons exacts de votre barre.",
+    previewPlaceholder: "Envoyer un message...",
+    holdDragHint: "Maintenez et glissez l'icône pour réorganiser",
+    a11yReorder: "Maintenez et glissez pour réorganiser le bouton Messages rapides",
+    slotLeftmost: "Tout à gauche",
+    slotBefore: (name) => `Avant ${name}`,
+    slotAfter: (name) => `Après ${name}`,
+    slotBetween: (a, b) => `Entre ${a} et ${b}`,
+    detectedCount: (n, labels) => `${n} bouton${n > 1 ? "s" : ""} détecté${n > 1 ? "s" : ""} : ${labels}`,
+    reset: "Réinitialiser",
+    spacing: "Espacement",
+    pxNative: (v) => `${v} px (natif)`,
+    pxNativeTick: (v) => `${v} px \u00B7 natif`,
+    btnGift: "Cadeau",
+    btnThread: "Fil",
+    btnEmoji: "Émoji",
+    btnVoice: "Vocal",
+    btnSend: "Envoyer",
+    btnFallback: (i) => `Bouton ${i}`,
+    editShortcut: "Modifier le raccourci",
+    importFromLink: "Importer un lien",
+    addManually: "Ajouter",
+    back: "Retour",
+    noShortcutsTitle: "Aucun raccourci",
+    noShortcutsBody: "Appuyez sur Ajouter pour en créer un, ou sur Importer un lien pour importer un message Discord.",
+    charsCount: (n) => `${n} car.`,
+    stickersCount: (n) => `${n} autocollant${n > 1 ? "s" : ""}`,
+    pasteLinkHint: "Collez un lien de message Discord (https://discord.com/channels/...)",
+    fetching: "Chargement\u2026",
+    shortcutNameLabel: "NOM DU RACCOURCI",
+    shortcutNamePlaceholder: "ex. bn, bjr, salut",
+    partLabel: (i) => `PARTIE ${i}`,
+    remove: "Retirer",
+    partPlaceholder: "Texte, émojis, lien GIF\u2026",
+    stickerChip: (name) => `Autocollant : ${name} \u2715`,
+    cancel: "Annuler",
+    save: "Enregistrer",
+    errInvalidLink: "Lien de message Discord invalide",
+    errNoRestApi: "Message non mis en cache et API REST indisponible",
+    errEmptyMsg: "Message vide ou inaccessible",
+    errFetchFailed: "Impossible de récupérer le message",
+  },
+  es: {
+    pluginTitle: "Mensajes rápidos",
+    settingsPositionTitle: "POSICIÓN EN LA BARRA DE TEXTO",
+    settingsSpacingTitle: "ESPACIADO",
+    openChannelTitle: "Abre un canal y vuelve.",
+    openChannelBody: "Abre cualquier canal una vez para que QuickMessages detecte los botones exactos de tu barra.",
+    previewPlaceholder: "Mensaje #general",
+    holdDragHint: "Mantén y arrastra el icono para reordenar",
+    a11yReorder: "Mantén y arrastra para reordenar el botón Mensajes rápidos",
+    slotLeftmost: "Más a la izquierda",
+    slotBefore: (name) => `Antes de ${name}`,
+    slotAfter: (name) => `Después de ${name}`,
+    slotBetween: (a, b) => `Entre ${a} y ${b}`,
+    detectedCount: (n, labels) => `${n} botón${n > 1 ? "es" : ""} detectado${n > 1 ? "s" : ""}: ${labels}`,
+    reset: "Restablecer",
+    spacing: "Espaciado",
+    pxNative: (v) => `${v} px (nativo)`,
+    pxNativeTick: (v) => `${v} px \u00B7 nativo`,
+    btnGift: "Regalo",
+    btnThread: "Hilo",
+    btnEmoji: "Emoji",
+    btnVoice: "Voz",
+    btnSend: "Enviar",
+    btnFallback: (i) => `Botón ${i}`,
+    editShortcut: "Editar atajo",
+    importFromLink: "Importar enlace",
+    addManually: "Añadir",
+    back: "Atrás",
+    noShortcutsTitle: "Sin atajos aún",
+    noShortcutsBody: "Pulsa Añadir para crear uno o Importar enlace para importar un mensaje de Discord.",
+    charsCount: (n) => `${n} car.`,
+    stickersCount: (n) => `${n} sticker${n > 1 ? "s" : ""}`,
+    pasteLinkHint: "Pega un enlace de mensaje de Discord (https://discord.com/channels/...)",
+    fetching: "Cargando\u2026",
+    shortcutNameLabel: "NOMBRE DEL ATAJO",
+    shortcutNamePlaceholder: "ej. hola, bn, gm",
+    partLabel: (i) => `PARTE ${i}`,
+    remove: "Quitar",
+    partPlaceholder: "Texto, emojis, URL de GIF\u2026",
+    stickerChip: (name) => `Sticker: ${name} \u2715`,
+    cancel: "Cancelar",
+    save: "Guardar",
+    errInvalidLink: "Enlace de mensaje de Discord inválido",
+    errNoRestApi: "Mensaje no almacenado en caché y API REST no disponible",
+    errEmptyMsg: "El mensaje está vacío o inaccesible",
+    errFetchFailed: "No se pudo obtener el mensaje",
+  },
+  de: {
+    pluginTitle: "Schnellnachrichten",
+    settingsPositionTitle: "POSITION IN DER EINGABELEISTE",
+    settingsSpacingTitle: "ABSTAND",
+    openChannelTitle: "Öffne einen Kanal und komm zurück.",
+    openChannelBody: "Öffne einmal einen Kanal, damit QuickMessages die genauen Buttons deiner Eingabeleiste erkennt.",
+    previewPlaceholder: "Nachricht an #allgemein",
+    holdDragHint: "Symbol halten & ziehen zum Umsortieren",
+    a11yReorder: "Halten und ziehen, um den Schnellnachrichten-Button zu verschieben",
+    slotLeftmost: "Ganz links",
+    slotBefore: (name) => `Vor ${name}`,
+    slotAfter: (name) => `Nach ${name}`,
+    slotBetween: (a, b) => `Zwischen ${a} und ${b}`,
+    detectedCount: (n, labels) => `${n} Button${n > 1 ? "s" : ""} erkannt: ${labels}`,
+    reset: "Zurücksetzen",
+    spacing: "Abstand",
+    pxNative: (v) => `${v} px (nativ)`,
+    pxNativeTick: (v) => `${v} px \u00B7 nativ`,
+    btnGift: "Geschenk",
+    btnThread: "Thread",
+    btnEmoji: "Emoji",
+    btnVoice: "Sprache",
+    btnSend: "Senden",
+    btnFallback: (i) => `Button ${i}`,
+    editShortcut: "Kürzel bearbeiten",
+    importFromLink: "Per Link importieren",
+    addManually: "Manuell hinzufügen",
+    back: "Zurück",
+    noShortcutsTitle: "Noch keine Kürzel",
+    noShortcutsBody: "Tippe auf Manuell hinzufügen oder Per Link importieren, um eine Discord-Nachricht zu übernehmen.",
+    charsCount: (n) => `${n} Zeichen`,
+    stickersCount: (n) => `${n} Sticker`,
+    pasteLinkHint: "Discord-Nachrichtenlink einfügen (https://discord.com/channels/...)",
+    fetching: "Wird geladen\u2026",
+    shortcutNameLabel: "KÜRZELNAME",
+    shortcutNamePlaceholder: "z. B. gn, gm, hallo",
+    partLabel: (i) => `TEIL ${i}`,
+    remove: "Entfernen",
+    partPlaceholder: "Text, Emojis, GIF-URL\u2026",
+    stickerChip: (name) => `Sticker: ${name} \u2715`,
+    cancel: "Abbrechen",
+    save: "Speichern",
+    errInvalidLink: "Ungültiger Discord-Nachrichtenlink",
+    errNoRestApi: "Nachricht nicht im Cache und REST-API nicht verfügbar",
+    errEmptyMsg: "Nachricht ist leer oder nicht erreichbar",
+    errFetchFailed: "Nachricht konnte nicht abgerufen werden",
+  },
+  pt: {
+    pluginTitle: "Mensagens rápidas",
+    settingsPositionTitle: "POSIÇÃO NA BARRA DE MENSAGEM",
+    settingsSpacingTitle: "ESPAÇAMENTO",
+    openChannelTitle: "Abra um canal e volte.",
+    openChannelBody: "Abra qualquer canal uma vez para que o QuickMessages detecte os botões exatos da sua barra.",
+    previewPlaceholder: "Mensagem #geral",
+    holdDragHint: "Segure e arraste o ícone para reordenar",
+    a11yReorder: "Segure e arraste para reordenar o botão Mensagens rápidas",
+    slotLeftmost: "Mais à esquerda",
+    slotBefore: (name) => `Antes de ${name}`,
+    slotAfter: (name) => `Depois de ${name}`,
+    slotBetween: (a, b) => `Entre ${a} e ${b}`,
+    detectedCount: (n, labels) => `${n} botão${n > 1 ? "ões" : ""} detectado${n > 1 ? "s" : ""}: ${labels}`,
+    reset: "Redefinir",
+    spacing: "Espaçamento",
+    pxNative: (v) => `${v} px (nativo)`,
+    pxNativeTick: (v) => `${v} px \u00B7 nativo`,
+    btnGift: "Presente",
+    btnThread: "Tópico",
+    btnEmoji: "Emoji",
+    btnVoice: "Voz",
+    btnSend: "Enviar",
+    btnFallback: (i) => `Botão ${i}`,
+    editShortcut: "Editar atalho",
+    importFromLink: "Importar link",
+    addManually: "Adicionar",
+    back: "Voltar",
+    noShortcutsTitle: "Nenhum atalho ainda",
+    noShortcutsBody: "Toque em Adicionar para criar um ou Importar link para importar uma mensagem do Discord.",
+    charsCount: (n) => `${n} car.`,
+    stickersCount: (n) => `${n} figurinha${n > 1 ? "s" : ""}`,
+    pasteLinkHint: "Cole um link de mensagem do Discord (https://discord.com/channels/...)",
+    fetching: "Buscando\u2026",
+    shortcutNameLabel: "NOME DO ATALHO",
+    shortcutNamePlaceholder: "ex. boa, oi, gm",
+    partLabel: (i) => `PARTE ${i}`,
+    remove: "Remover",
+    partPlaceholder: "Texto, emojis, URL de GIF\u2026",
+    stickerChip: (name) => `Figurinha: ${name} \u2715`,
+    cancel: "Cancelar",
+    save: "Salvar",
+    errInvalidLink: "Link de mensagem do Discord inválido",
+    errNoRestApi: "Mensagem fora do cache e API REST indisponível",
+    errEmptyMsg: "A mensagem está vazia ou inacessível",
+    errFetchFailed: "Falha ao buscar a mensagem",
+  },
+  it: {
+    pluginTitle: "Messaggi rapidi",
+    settingsPositionTitle: "POSIZIONE NELLA BARRA DI TESTO",
+    settingsSpacingTitle: "SPAZIATURA",
+    openChannelTitle: "Apri un canale e torna qui.",
+    openChannelBody: "Apri un canale una volta affinché QuickMessages rilevi i pulsanti esatti della barra.",
+    previewPlaceholder: "Messaggio #generale",
+    holdDragHint: "Tieni premuto e trascina per riordinare",
+    a11yReorder: "Tieni premuto e trascina per riordinare il pulsante Messaggi rapidi",
+    slotLeftmost: "Più a sinistra",
+    slotBefore: (name) => `Prima di ${name}`,
+    slotAfter: (name) => `Dopo ${name}`,
+    slotBetween: (a, b) => `Tra ${a} e ${b}`,
+    detectedCount: (n, labels) => `${n} pulsant${n > 1 ? "i rilevati" : "e rilevato"}: ${labels}`,
+    reset: "Ripristina",
+    spacing: "Spaziatura",
+    pxNative: (v) => `${v} px (nativo)`,
+    pxNativeTick: (v) => `${v} px \u00B7 nativo`,
+    btnGift: "Regalo",
+    btnThread: "Thread",
+    btnEmoji: "Emoji",
+    btnVoice: "Vocale",
+    btnSend: "Invia",
+    btnFallback: (i) => `Pulsante ${i}`,
+    editShortcut: "Modifica scorciatoia",
+    importFromLink: "Importa link",
+    addManually: "Aggiungi",
+    back: "Indietro",
+    noShortcutsTitle: "Nessuna scorciatoia",
+    noShortcutsBody: "Tocca Aggiungi per crearne una o Importa link per importare un messaggio Discord.",
+    charsCount: (n) => `${n} car.`,
+    stickersCount: (n) => `${n} sticker`,
+    pasteLinkHint: "Incolla un link di messaggio Discord (https://discord.com/channels/...)",
+    fetching: "Caricamento\u2026",
+    shortcutNameLabel: "NOME SCORCIATOIA",
+    shortcutNamePlaceholder: "es. ciao, bn, gm",
+    partLabel: (i) => `PARTE ${i}`,
+    remove: "Rimuovi",
+    partPlaceholder: "Testo, emoji, URL GIF\u2026",
+    stickerChip: (name) => `Sticker: ${name} \u2715`,
+    cancel: "Annulla",
+    save: "Salva",
+    errInvalidLink: "Link del messaggio Discord non valido",
+    errNoRestApi: "Messaggio non in cache e API REST non disponibile",
+    errEmptyMsg: "Messaggio vuoto o inaccessibile",
+    errFetchFailed: "Impossibile recuperare il messaggio",
+  },
+  nl: {
+    pluginTitle: "Snelle berichten",
+    settingsPositionTitle: "POSITIE IN INVOERBALK",
+    settingsSpacingTitle: "AFSTAND",
+    openChannelTitle: "Open een kanaal en kom terug.",
+    openChannelBody: "Open eenmaal een kanaal zodat QuickMessages de exacte knoppen in je invoerbalk kan detecteren.",
+    previewPlaceholder: "Bericht #algemeen",
+    holdDragHint: "Houd vast en sleep om te verplaatsen",
+    a11yReorder: "Houd vast en sleep om de knop Snelle berichten te verplaatsen",
+    slotLeftmost: "Meest links",
+    slotBefore: (name) => `Voor ${name}`,
+    slotAfter: (name) => `Na ${name}`,
+    slotBetween: (a, b) => `Tussen ${a} en ${b}`,
+    detectedCount: (n, labels) => `${n} knop${n > 1 ? "pen" : ""} gedetecteerd: ${labels}`,
+    reset: "Herstellen",
+    spacing: "Afstand",
+    pxNative: (v) => `${v} px (standaard)`,
+    pxNativeTick: (v) => `${v} px \u00B7 standaard`,
+    btnGift: "Cadeau",
+    btnThread: "Thread",
+    btnEmoji: "Emoji",
+    btnVoice: "Spraak",
+    btnSend: "Verzenden",
+    btnFallback: (i) => `Knop ${i}`,
+    editShortcut: "Snelkoppeling bewerken",
+    importFromLink: "Importeer link",
+    addManually: "Toevoegen",
+    back: "Terug",
+    noShortcutsTitle: "Nog geen snelkoppelingen",
+    noShortcutsBody: "Tik op Toevoegen om er een te maken of op Importeer link voor een Discord-bericht.",
+    charsCount: (n) => `${n} tek.`,
+    stickersCount: (n) => `${n} sticker${n > 1 ? "s" : ""}`,
+    pasteLinkHint: "Plak een Discord-berichtlink (https://discord.com/channels/...)",
+    fetching: "Ophalen\u2026",
+    shortcutNameLabel: "NAAM VAN SNELKOPPELING",
+    shortcutNamePlaceholder: "bijv. gn, gm, hoi",
+    partLabel: (i) => `DEEL ${i}`,
+    remove: "Verwijderen",
+    partPlaceholder: "Tekst, emoji's, GIF-URL\u2026",
+    stickerChip: (name) => `Sticker: ${name} \u2715`,
+    cancel: "Annuleren",
+    save: "Opslaan",
+    errInvalidLink: "Ongeldige Discord-berichtlink",
+    errNoRestApi: "Bericht niet in cache en REST-API niet beschikbaar",
+    errEmptyMsg: "Bericht is leeg of ontoegankelijk",
+    errFetchFailed: "Bericht ophalen mislukt",
+  },
+  ru: {
+    pluginTitle: "Быстрые сообщения",
+    settingsPositionTitle: "ПОЗИЦИЯ В ПОЛЕ ВВОДА",
+    settingsSpacingTitle: "ОТСТУП",
+    openChannelTitle: "Откройте канал и вернитесь.",
+    openChannelBody: "Откройте любой канал один раз, чтобы QuickMessages определил точные кнопки вашей панели ввода.",
+    previewPlaceholder: "Написать в #general",
+    holdDragHint: "Удерживайте и перетащите иконку",
+    a11yReorder: "Удерживайте и перетащите, чтобы переместить кнопку быстрых сообщений",
+    slotLeftmost: "Самый левый",
+    slotBefore: (name) => `Перед ${name}`,
+    slotAfter: (name) => `После ${name}`,
+    slotBetween: (a, b) => `Между ${a} и ${b}`,
+    detectedCount: (n, labels) => `Найдено кнопок (${n}): ${labels}`,
+    reset: "Сброс",
+    spacing: "Отступ",
+    pxNative: (v) => `${v} пкс (станд.)`,
+    pxNativeTick: (v) => `${v} пкс \u00B7 станд.`,
+    btnGift: "Подарок",
+    btnThread: "Ветка",
+    btnEmoji: "Эмодзи",
+    btnVoice: "Голос",
+    btnSend: "Отправить",
+    btnFallback: (i) => `Кнопка ${i}`,
+    editShortcut: "Изменить шаблон",
+    importFromLink: "Импорт по ссылке",
+    addManually: "Добавить",
+    back: "Назад",
+    noShortcutsTitle: "Шаблонов пока нет",
+    noShortcutsBody: "Нажмите Добавить, чтобы создать шаблон, или Импорт по ссылке для сообщения Discord.",
+    charsCount: (n) => `${n} симв.`,
+    stickersCount: (n) => `${n} стик.`,
+    pasteLinkHint: "Вставьте ссылку на сообщение Discord (https://discord.com/channels/...)",
+    fetching: "Загрузка\u2026",
+    shortcutNameLabel: "НАЗВАНИЕ ШАБЛОНА",
+    shortcutNamePlaceholder: "напр. gn, gm, привет",
+    partLabel: (i) => `ЧАСТЬ ${i}`,
+    remove: "Удалить",
+    partPlaceholder: "Текст, эмодзи, ссылка на GIF\u2026",
+    stickerChip: (name) => `Стикер: ${name} \u2715`,
+    cancel: "Отмена",
+    save: "Сохранить",
+    errInvalidLink: "Неверная ссылка на сообщение Discord",
+    errNoRestApi: "Сообщение не в кэше, REST API недоступен",
+    errEmptyMsg: "Сообщение пусто или недоступно",
+    errFetchFailed: "Не удалось загрузить сообщение",
+  },
+  pl: {
+    pluginTitle: "Szybkie wiadomości",
+    settingsPositionTitle: "POZYCJA NA PASKU WPISYWANIA",
+    settingsSpacingTitle: "ODSTĘP",
+    openChannelTitle: "Otwórz kanał i wróć.",
+    openChannelBody: "Otwórz dowolny kanał raz, aby QuickMessages wykrył dokładne przyciski na pasku wpisywania.",
+    previewPlaceholder: "Wiadomość #ogólny",
+    holdDragHint: "Przytrzymaj i przeciągnij ikonę",
+    a11yReorder: "Przytrzymaj i przeciągnij, aby zmienić pozycję przycisku Szybkie wiadomości",
+    slotLeftmost: "Najbardziej po lewej",
+    slotBefore: (name) => `Przed ${name}`,
+    slotAfter: (name) => `Po ${name}`,
+    slotBetween: (a, b) => `Między ${a} a ${b}`,
+    detectedCount: (n, labels) => `Wykryte przyciski (${n}): ${labels}`,
+    reset: "Resetuj",
+    spacing: "Odstęp",
+    pxNative: (v) => `${v} px (natywne)`,
+    pxNativeTick: (v) => `${v} px \u00B7 natywne`,
+    btnGift: "Prezent",
+    btnThread: "Wątek",
+    btnEmoji: "Emoji",
+    btnVoice: "Głos",
+    btnSend: "Wyślij",
+    btnFallback: (i) => `Przycisk ${i}`,
+    editShortcut: "Edytuj skrót",
+    importFromLink: "Importuj z linku",
+    addManually: "Dodaj ręcznie",
+    back: "Wstecz",
+    noShortcutsTitle: "Brak skrótów",
+    noShortcutsBody: "Kliknij Dodaj ręcznie lub Importuj z linku, aby dodać wiadomość Discord.",
+    charsCount: (n) => `${n} zn.`,
+    stickersCount: (n) => `${n} nakl.`,
+    pasteLinkHint: "Wklej link do wiadomości Discord (https://discord.com/channels/...)",
+    fetching: "Pobieranie\u2026",
+    shortcutNameLabel: "NAZWA SKRÓTU",
+    shortcutNamePlaceholder: "np. gn, gm, hej",
+    partLabel: (i) => `CZĘŚĆ ${i}`,
+    remove: "Usuń",
+    partPlaceholder: "Tekst, emoji, link GIF\u2026",
+    stickerChip: (name) => `Naklejka: ${name} \u2715`,
+    cancel: "Anuluj",
+    save: "Zapisz",
+    errInvalidLink: "Nieprawidłowy link do wiadomości Discord",
+    errNoRestApi: "Wiadomość nie jest w pamięci podręcznej i REST API jest niedostępne",
+    errEmptyMsg: "Wiadomość jest pusta lub niedostępna",
+    errFetchFailed: "Nie udało się pobrać wiadomości",
+  },
+  tr: {
+    pluginTitle: "Hızlı Mesajlar",
+    settingsPositionTitle: "MESAJ ÇUBUĞU KONUMU",
+    settingsSpacingTitle: "ARALIK",
+    openChannelTitle: "Bir kanal açıp geri dönün.",
+    openChannelBody: "QuickMessages'ın mesaj çubuğunuzdaki butonları algılaması için herhangi bir kanalı bir kez açın.",
+    previewPlaceholder: "#genel kanalına mesaj gönder",
+    holdDragHint: "Sıralamak için simgeyi basılı tutup sürükleyin",
+    a11yReorder: "Hızlı Mesajlar düğmesini taşımak için basılı tutup sürükleyin",
+    slotLeftmost: "En sol",
+    slotBefore: (name) => `${name} öncesinde`,
+    slotAfter: (name) => `${name} sonrasında`,
+    slotBetween: (a, b) => `${a} ile ${b} arasında`,
+    detectedCount: (n, labels) => `${n} düğme algılandı: ${labels}`,
+    reset: "Sıfırla",
+    spacing: "Aralık",
+    pxNative: (v) => `${v} px (varsayılan)`,
+    pxNativeTick: (v) => `${v} px \u00B7 varsayılan`,
+    btnGift: "Hediye",
+    btnThread: "Alt Başlık",
+    btnEmoji: "Emoji",
+    btnVoice: "Ses",
+    btnSend: "Gönder",
+    btnFallback: (i) => `Düğme ${i}`,
+    editShortcut: "Kısayolu Düzenle",
+    importFromLink: "Bağlantıdan içe aktar",
+    addManually: "Elle ekle",
+    back: "Geri",
+    noShortcutsTitle: "Henüz kısayol yok",
+    noShortcutsBody: "Oluşturmak için Elle ekle veya bir Discord mesajı almak için Bağlantıdan içe aktar'a dokunun.",
+    charsCount: (n) => `${n} krk.`,
+    stickersCount: (n) => `${n} çıkartma`,
+    pasteLinkHint: "Bir Discord mesaj bağlantısı yapıştırın (https://discord.com/channels/...)",
+    fetching: "Alınıyor\u2026",
+    shortcutNameLabel: "KISAYOL ADI",
+    shortcutNamePlaceholder: "örn. gn, gm, selam",
+    partLabel: (i) => `BÖLÜM ${i}`,
+    remove: "Kaldır",
+    partPlaceholder: "Metin, emoji, GIF URL\u2026",
+    stickerChip: (name) => `Çıkartma: ${name} \u2715`,
+    cancel: "İptal",
+    save: "Kaydet",
+    errInvalidLink: "Geçersiz Discord mesaj bağlantısı",
+    errNoRestApi: "Mesaj önbellekte değil ve REST API kullanılamıyor",
+    errEmptyMsg: "Mesaj boş veya erişilemiyor",
+    errFetchFailed: "Mesaj alınamadı",
+  },
+  ja: {
+    pluginTitle: "クイックメッセージ",
+    settingsPositionTitle: "入力バーの位置",
+    settingsSpacingTitle: "間隔",
+    openChannelTitle: "チャンネルを開いてから戻ってください。",
+    openChannelBody: "入力バーのボタンを正確に検出するため、一度任意のチャンネルを開いてください。",
+    previewPlaceholder: "#一般 へメッセージ",
+    holdDragHint: "アイコンを長押ししてドラッグで並べ替え",
+    a11yReorder: "長押しとドラッグでクイックメッセージボタンを並べ替え",
+    slotLeftmost: "一番左",
+    slotBefore: (name) => `${name}の前`,
+    slotAfter: (name) => `${name}の後`,
+    slotBetween: (a, b) => `${a}と${b}の間`,
+    detectedCount: (n, labels) => `${n}個のボタンを検出: ${labels}`,
+    reset: "リセット",
+    spacing: "間隔",
+    pxNative: (v) => `${v} px（標準）`,
+    pxNativeTick: (v) => `${v} px \u00B7 標準`,
+    btnGift: "ギフト",
+    btnThread: "スレッド",
+    btnEmoji: "絵文字",
+    btnVoice: "音声",
+    btnSend: "送信",
+    btnFallback: (i) => `ボタン ${i}`,
+    editShortcut: "ショートカットを編集",
+    importFromLink: "リンクから読み込む",
+    addManually: "手動で追加",
+    back: "戻る",
+    noShortcutsTitle: "ショートカットがありません",
+    noShortcutsBody: "「手動で追加」または「リンクから読み込む」で作成してください。",
+    charsCount: (n) => `${n}文字`,
+    stickersCount: (n) => `スタンプ ${n}`,
+    pasteLinkHint: "Discordメッセージのリンクを貼り付け (https://discord.com/channels/...)",
+    fetching: "取得中\u2026",
+    shortcutNameLabel: "ショートカット名",
+    shortcutNamePlaceholder: "例: おやすみ, おはよう",
+    partLabel: (i) => `パート ${i}`,
+    remove: "削除",
+    partPlaceholder: "テキスト、絵文字、GIF URL\u2026",
+    stickerChip: (name) => `スタンプ: ${name} \u2715`,
+    cancel: "キャンセル",
+    save: "保存",
+    errInvalidLink: "無効なDiscordメッセージリンクです",
+    errNoRestApi: "キャッシュに無くREST APIも利用できません",
+    errEmptyMsg: "メッセージが空かアクセスできません",
+    errFetchFailed: "メッセージの取得に失敗しました",
+  },
+  ko: {
+    pluginTitle: "빠른 메시지",
+    settingsPositionTitle: "입력창 버튼 위치",
+    settingsSpacingTitle: "간격",
+    openChannelTitle: "채널을 열었다가 다시 돌아와 주세요.",
+    openChannelBody: "입력창의 정확한 버튼을 감지하려면 아무 채널이나 한 번 열어 주세요.",
+    previewPlaceholder: "#일반에 메시지 보내기",
+    holdDragHint: "아이콘을 길게 눌러 드래그해 순서 변경",
+    a11yReorder: "길게 누르고 드래그하여 빠른 메시지 버튼 위치 변경",
+    slotLeftmost: "맨 왼쪽",
+    slotBefore: (name) => `${name} 앞`,
+    slotAfter: (name) => `${name} 뒤`,
+    slotBetween: (a, b) => `${a}와(과) ${b} 사이`,
+    detectedCount: (n, labels) => `버튼 ${n}개 감지됨: ${labels}`,
+    reset: "초기화",
+    spacing: "간격",
+    pxNative: (v) => `${v} px (기본)`,
+    pxNativeTick: (v) => `${v} px \u00B7 기본`,
+    btnGift: "선물",
+    btnThread: "스레드",
+    btnEmoji: "이모지",
+    btnVoice: "음성",
+    btnSend: "보내기",
+    btnFallback: (i) => `버튼 ${i}`,
+    editShortcut: "단축키 편집",
+    importFromLink: "링크에서 가져오기",
+    addManually: "직접 추가",
+    back: "뒤로",
+    noShortcutsTitle: "아직 단축키가 없습니다",
+    noShortcutsBody: "직접 추가를 누르거나 링크에서 가져오기로 Discord 메시지를 불러오세요.",
+    charsCount: (n) => `${n}자`,
+    stickersCount: (n) => `스티커 ${n}`,
+    pasteLinkHint: "Discord 메시지 링크를 붙여넣으세요 (https://discord.com/channels/...)",
+    fetching: "불러오는 중\u2026",
+    shortcutNameLabel: "단축키 이름",
+    shortcutNamePlaceholder: "예: 잘자, 굿모닝",
+    partLabel: (i) => `항목 ${i}`,
+    remove: "삭제",
+    partPlaceholder: "텍스트, 이모지, GIF URL\u2026",
+    stickerChip: (name) => `스티커: ${name} \u2715`,
+    cancel: "취소",
+    save: "저장",
+    errInvalidLink: "올바르지 않은 Discord 메시지 링크입니다",
+    errNoRestApi: "메시지가 캐시되지 않았고 REST API를 사용할 수 없습니다",
+    errEmptyMsg: "메시지가 비어 있거나 접근할 수 없습니다",
+    errFetchFailed: "메시지를 가져오지 못했습니다",
+  },
+  zh: {
+    pluginTitle: "快捷消息",
+    settingsPositionTitle: "输入框位置",
+    settingsSpacingTitle: "间距",
+    openChannelTitle: "请先打开一个频道再返回。",
+    openChannelBody: "请先打开任意频道一次，以便 QuickMessages 准确检测输入框中的按钮。",
+    previewPlaceholder: "发消息给 #常规",
+    holdDragHint: "长按并拖动图标以调整顺序",
+    a11yReorder: "长按并拖动以调整快捷消息按钮的位置",
+    slotLeftmost: "最左侧",
+    slotBefore: (name) => `在${name}之前`,
+    slotAfter: (name) => `在${name}之后`,
+    slotBetween: (a, b) => `在${a}和${b}之间`,
+    detectedCount: (n, labels) => `已检测到 ${n} 个按钮：${labels}`,
+    reset: "重置",
+    spacing: "间距",
+    pxNative: (v) => `${v} px（默认）`,
+    pxNativeTick: (v) => `${v} px \u00B7 默认`,
+    btnGift: "礼物",
+    btnThread: "子区",
+    btnEmoji: "表情",
+    btnVoice: "语音",
+    btnSend: "发送",
+    btnFallback: (i) => `按钮 ${i}`,
+    editShortcut: "编辑快捷消息",
+    importFromLink: "从链接导入",
+    addManually: "手动添加",
+    back: "返回",
+    noShortcutsTitle: "暂无快捷消息",
+    noShortcutsBody: "点击手动添加来创建，或点击从链接导入以导入 Discord 消息。",
+    charsCount: (n) => `${n} 字符`,
+    stickersCount: (n) => `${n} 个贴纸`,
+    pasteLinkHint: "粘贴 Discord 消息链接 (https://discord.com/channels/...)",
+    fetching: "获取中\u2026",
+    shortcutNameLabel: "快捷名称",
+    shortcutNamePlaceholder: "例如 gn、gm、早安",
+    partLabel: (i) => `第 ${i} 部分`,
+    remove: "移除",
+    partPlaceholder: "文字、表情、GIF 链接\u2026",
+    stickerChip: (name) => `贴纸: ${name} \u2715`,
+    cancel: "取消",
+    save: "保存",
+    errInvalidLink: "无效的 Discord 消息链接",
+    errNoRestApi: "消息未缓存且 REST API 不可用",
+    errEmptyMsg: "消息为空或无法访问",
+    errFetchFailed: "获取消息失败",
+  },
+};
+
+const getDict = () => I18N[getLang()] || I18N.en;
+const pick = (k) => (getDict()[k] !== undefined ? getDict()[k] : I18N.en[k]);
+
+const t = {
+  pluginTitle: () => pick("pluginTitle"),
+  settingsPositionTitle: () => pick("settingsPositionTitle"),
+  settingsSpacingTitle: () => pick("settingsSpacingTitle"),
+  openChannelTitle: () => pick("openChannelTitle"),
+  openChannelBody: () => pick("openChannelBody"),
+  previewPlaceholder: () => pick("previewPlaceholder"),
+  holdDragHint: () => pick("holdDragHint"),
+  a11yReorder: () => pick("a11yReorder"),
+  slotLeftmost: () => pick("slotLeftmost"),
+  slotBefore: (name) => pick("slotBefore")(name),
+  slotAfter: (name) => pick("slotAfter")(name),
+  slotBetween: (a, b) => pick("slotBetween")(a, b),
+  detectedCount: (n, labels) => pick("detectedCount")(n, labels),
+  reset: () => pick("reset"),
+  spacing: () => pick("spacing"),
+  pxNative: (v) => pick("pxNative")(v),
+  pxNativeTick: (v) => pick("pxNativeTick")(v),
+  btnGift: () => pick("btnGift"),
+  btnThread: () => pick("btnThread"),
+  btnEmoji: () => pick("btnEmoji"),
+  btnVoice: () => pick("btnVoice"),
+  btnSend: () => pick("btnSend"),
+  btnFallback: (i) => pick("btnFallback")(i),
+  editShortcut: () => pick("editShortcut"),
+  importFromLink: () => pick("importFromLink"),
+  addManually: () => pick("addManually"),
+  back: () => pick("back"),
+  noShortcutsTitle: () => pick("noShortcutsTitle"),
+  noShortcutsBody: () => pick("noShortcutsBody"),
+  charsCount: (n) => pick("charsCount")(n),
+  stickersCount: (n) => pick("stickersCount")(n),
+  pasteLinkHint: () => pick("pasteLinkHint"),
+  fetching: () => pick("fetching"),
+  shortcutNameLabel: () => pick("shortcutNameLabel"),
+  shortcutNamePlaceholder: () => pick("shortcutNamePlaceholder"),
+  partLabel: (i) => pick("partLabel")(i),
+  remove: () => pick("remove"),
+  partPlaceholder: () => pick("partPlaceholder"),
+  stickerChip: (name) => pick("stickerChip")(name),
+  cancel: () => pick("cancel"),
+  save: () => pick("save"),
+  errInvalidLink: () => pick("errInvalidLink"),
+  errNoRestApi: () => pick("errNoRestApi"),
+  errEmptyMsg: () => pick("errEmptyMsg"),
+  errFetchFailed: () => pick("errFetchFailed"),
+};
+
 let alive = false;
 let un = [];
 let storageApi = null;
 let placeCfg = Object.assign({}, DEFAULT_CFG);
 let shortcuts = [];
-let detectedButtons = [];
-let detectedStructSig = "";
-let transitionMetaBySlot = Object.create(null);
+
+let rightBarMeta = [];
+let hasSendSlot = false;
+let sendSlotCanVoice = true;
+let giftSlotKind = "gift";
+let capturedIcons = { gift: null, voice: null, send: null, emoji: null };
+let rebuildQueued = false;
+let lastDetectedSig = "";
 const uiListeners = new Set();
 
 const chatInputRefs = new Set();
@@ -31,6 +716,7 @@ let lastCounterRef = null;
 
 const dbg = {
   inputHookHits: 0,
+  sendHookHits: 0,
   mountCount: 0,
   pressCount: 0,
   openCount: 0,
@@ -60,6 +746,12 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const uid = () => "qm_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1e5).toString(36);
 const emitUi = () => { uiListeners.forEach((fn) => safe(fn)); };
 
+const normalizeAnchor = (a) => {
+  if (typeof a !== "string") return "__start__";
+  if (a === "chat-transition") return "chat-gift";
+  return a;
+};
+
 const normalizeCfg = (raw) => {
   const r = raw && typeof raw === "object" ? raw : {};
   let spacing = NATIVE_GAP;
@@ -67,7 +759,7 @@ const normalizeCfg = (raw) => {
     spacing = clamp(Math.round(r.spacing), MIN_SPACING, MAX_SPACING);
   }
   return {
-    anchor: typeof r.anchor === "string" ? r.anchor : "__start__",
+    anchor: normalizeAnchor(r.anchor),
     side: r.side === "after" ? "after" : "before",
     index: (typeof r.index === "number" && Number.isFinite(r.index)) ? Math.max(0, Math.round(r.index)) : 0,
     spacing,
@@ -96,10 +788,80 @@ const getColor = (names, fb) => safe(() => {
   return fb;
 }, fb);
 
+const buildDetectedButtons = () => {
+  const list = [];
+  for (let i = 0; i < rightBarMeta.length; i++) {
+    const m = rightBarMeta[i];
+    if (m.kind === "transition") {
+      list.push({
+        id: m.id,
+        label: giftSlotKind === "thread" ? "Thread" : "Gift",
+        kind: giftSlotKind === "thread" ? "thread" : "gift",
+        iconCap: giftSlotKind === "gift" ? capturedIcons.gift : null,
+      });
+    } else if (m.kind === "emoji") {
+      list.push({
+        id: m.id,
+        label: "Emoji",
+        kind: "emoji",
+        exprComp: capturedIcons.emoji?.comp || m.exprComp || null,
+      });
+    } else {
+      list.push({
+        id: m.id,
+        label: m.label,
+        kind: m.kind || "other",
+        iconCap: null,
+      });
+    }
+  }
+  if (hasSendSlot) {
+    const useSend = !sendSlotCanVoice && !!capturedIcons.send;
+    list.push({
+      id: "chat-voice",
+      label: useSend ? "Send" : "Voice",
+      kind: useSend ? "send" : "voice",
+      iconCap: useSend ? capturedIcons.send : capturedIcons.voice,
+      isSendSlot: true,
+    });
+  }
+  return list;
+};
+
+const getButtonLabel = (b, idx) => {
+  if (b?.kind === "gift") return t.btnGift();
+  if (b?.kind === "thread") return t.btnThread();
+  if (b?.kind === "emoji") return t.btnEmoji();
+  if (b?.kind === "voice") return t.btnVoice();
+  if (b?.kind === "send") return t.btnSend();
+  return b?.label || t.btnFallback(idx + 1);
+};
+
+const computeSig = (list) =>
+  list
+    .map((b) => `${b.id}:${b.label}:${b.kind}:${!!b.iconCap?.comp}:${!!b.exprComp}`)
+    .join("|");
+
+const scheduleDetectedRebuild = () => {
+  if (rebuildQueued) return;
+  rebuildQueued = true;
+  setTimeout(() => {
+    rebuildQueued = false;
+    if (!alive) return;
+    const list = buildDetectedButtons();
+    dbg.detectedCount = list.length;
+    const sig = computeSig(list);
+    if (sig !== lastDetectedSig) {
+      lastDetectedSig = sig;
+      emitUi();
+    }
+  }, 0);
+};
+
 const getInsertIndex = (ids, cfg) => {
   const n = ids.length;
   if (n === 0) return 0;
-  const anchor = cfg?.anchor ?? "__start__";
+  const anchor = normalizeAnchor(cfg?.anchor);
   const side = cfg?.side === "after" ? "after" : "before";
   if (anchor === "__start__") return 0;
   if (anchor === "__end__") return n;
@@ -111,6 +873,14 @@ const getInsertIndex = (ids, cfg) => {
   return 0;
 };
 
+const shouldRenderAfterSend = () => {
+  if (!hasSendSlot) return false;
+  const ids = buildDetectedButtons().map((b) => b.id);
+  if (!ids.length) return false;
+  const pos = getInsertIndex(ids, placeCfg);
+  return pos >= ids.length;
+};
+
 const slotToConfig = (ids, k) => {
   const n = ids.length;
   if (k <= 0) return { anchor: "__start__", side: "before", index: 0 };
@@ -119,10 +889,10 @@ const slotToConfig = (ids, k) => {
 };
 
 const describeSlot = (list, k) => {
-  if (!list.length) return "Leftmost";
-  if (k <= 0) return "Before " + list[0].label;
-  if (k >= list.length) return "After " + list[list.length - 1].label;
-  return "Between " + list[k - 1].label + " and " + list[k].label;
+  if (!list.length) return t.slotLeftmost();
+  if (k <= 0) return t.slotBefore(getButtonLabel(list[0], 0));
+  if (k >= list.length) return t.slotAfter(getButtonLabel(list[list.length - 1], list.length - 1));
+  return t.slotBetween(getButtonLabel(list[k - 1], k - 1), getButtonLabel(list[k], k));
 };
 
 const computeLayout = (n, k, spacing) => {
@@ -188,168 +958,44 @@ function EditIcon({ color }) {
       })
     );
   }
-  return h(RN.Text, { style: { color, fontSize: 13, fontWeight: "700" } }, "✎");
+  return h(RN.Text, { style: { color, fontSize: 13, fontWeight: "700" } }, "\u270E");
 }
 
-function makeButtonSig(list) {
-  return list
-    .map((m) => `${m.id}:${m.label}:${!!m.icon}:${!!m.source}:${!!m.leafType}:${!!m.empty}:${!!m.exprComp}`)
-    .join("|");
-}
-
-function inferTransitionLabel(elProps, parentProps) {
-  const item = elProps?.item;
-  const raw = typeof item === "string"
-    ? item
-    : (typeof item?.name === "string" ? item.name : (typeof item?.type === "string" ? item.type : (typeof item?.key === "string" ? item.key : "")));
-  const low = raw.toLowerCase();
-  if (/gift|cadeau|nitro/.test(low)) return "Gift";
-  if (/emoji|express|smil/.test(low)) return "Emoji";
-  if (/sticker/.test(low)) return "Sticker";
-  if (/gif/.test(low)) return "GIF";
-  if (/voice|mic|audio/.test(low)) return "Voice";
-  if (/app|command|activit/.test(low)) return "Apps";
-  if (parentProps?.shouldShowGiftButton) return "Gift";
-  if (Array.isArray(parentProps?.suggestedExpressions) && parentProps.suggestedExpressions.length > 0) return "Expression";
-  return "Action";
-}
-
-function extractDeepInfo(root) {
-  if (root == null || typeof root === "boolean") {
-    return { empty: true };
-  }
-  let label = null;
-  let candidateName = null;
-  let icon = undefined;
-  let source = undefined;
-  let iconComp = null;
-  let leafType = null;
-  let leafProps = null;
-  let variant = null;
-  let size = null;
-  let visited = 0;
-
-  const walk = (node, depth) => {
-    if (node == null || typeof node === "boolean" || visited > 24 || depth > 5) return;
-    if (Array.isArray(node)) {
-      for (let i = 0; i < node.length; i++) walk(node[i], depth);
-      return;
+function saveIconCap(slot, comp, props) {
+  if (!comp || typeof comp === "string") return;
+  const RN = valenced.react.ReactNative;
+  const cleanProps = {};
+  if (props && typeof props === "object") {
+    for (const k of ["size", "color", "width", "height"]) {
+      if (props[k] !== undefined) cleanProps[k] = props[k];
     }
-    if (typeof node !== "object" || !node.$$typeof) return;
-    visited++;
-    const nm = nameOf(node.type);
-    const p = node.props || {};
-    if (!label && typeof p.accessibilityLabel === "string" && p.accessibilityLabel.trim()) {
-      label = p.accessibilityLabel.trim();
-    }
-    if (
-      !candidateName &&
-      nm &&
-      !/^(View|Pressable|TouchableOpacity|TouchableHighlight|Animated\.View|Fragment|ContextMenu|TransitionItem|Symbol\()/i.test(nm)
-    ) {
-      candidateName = nm;
-    }
-    if (p.icon !== undefined && icon === undefined) {
-      icon = p.icon;
-      if (node.type && typeof node.type !== "string") iconComp = node.type;
-      variant = p.variant || variant;
-      size = p.size || size;
-    }
-    if (p.source !== undefined && source === undefined) {
-      if (typeof p.source === "number" || (p.source && typeof p.source === "object" && p.source.uri)) {
-        source = p.source;
-      }
-    }
-    if (!leafType && nm && /(Icon|Glyph|Svg)$/i.test(nm) && typeof node.type !== "string") {
-      leafType = node.type;
-      leafProps = {};
-      for (const k of ["size", "color", "width", "height", "style", "active", "variant", "fill"]) {
-        if (p[k] !== undefined) leafProps[k] = p[k];
-      }
-    }
-    if (p.children != null) walk(p.children, depth + 1);
-  };
-
-  walk(root, 0);
-
-  let rawEl = null;
-  if (
-    root &&
-    typeof root === "object" &&
-    root.$$typeof &&
-    typeof root.type !== "string" &&
-    root.props?.channel === undefined &&
-    !/(ContextMenu|TransitionItem)/i.test(nameOf(root.type) || "")
-  ) {
-    rawEl = { type: root.type, props: Object.assign({}, root.props, { onPress: () => {}, onLongPress: undefined }) };
-  }
-
-  return {
-    empty: false,
-    label: label || candidateName || null,
-    icon,
-    source,
-    iconComp,
-    leafType,
-    leafProps,
-    rawEl,
-    variant,
-    size,
-  };
-}
-
-const renderSpyMap = new WeakMap();
-const getRenderItemSpy = (origRender, slotKey) => {
-  if (typeof origRender !== "function") return origRender;
-  let perSlot = renderSpyMap.get(origRender);
-  if (!perSlot) {
-    perSlot = new Map();
-    renderSpyMap.set(origRender, perSlot);
-  }
-  let spy = perSlot.get(slotKey);
-  if (!spy) {
-    spy = function QmRenderItemSpy() {
-      const rendered = origRender.apply(this, arguments);
-      safe(() => {
-        const info = extractDeepInfo(rendered);
-        const prev = transitionMetaBySlot[slotKey] || {};
-        transitionMetaBySlot[slotKey] = Object.assign({}, prev, info);
-        const target = detectedButtons.find((b) => b.id === slotKey);
-        if (target) {
-          const before = makeButtonSig(detectedButtons);
-          if (info.empty) {
-            target.empty = true;
-          } else {
-            target.empty = false;
-            if (info.label) target.label = info.label;
-            if (info.icon !== undefined) target.icon = info.icon;
-            if (info.source !== undefined) target.source = info.source;
-            if (info.iconComp) target.iconComp = info.iconComp;
-            if (info.leafType) { target.leafType = info.leafType; target.leafProps = info.leafProps; }
-            if (info.rawEl) target.rawEl = info.rawEl;
-            if (info.variant) target.variant = info.variant;
-            if (info.size) target.size = info.size;
-          }
-          const after = makeButtonSig(detectedButtons);
-          if (after !== before) {
-            detectedStructSig = after;
-            setTimeout(emitUi, 0);
-          }
+    if (props.style != null) {
+      const flat = safe(() => RN.StyleSheet?.flatten?.(props.style), null);
+      if (flat && typeof flat === "object") {
+        const st = {};
+        for (const sk of ["width", "height", "tintColor", "opacity"]) {
+          if (flat[sk] !== undefined) st[sk] = flat[sk];
         }
-      });
-      return rendered;
-    };
-    perSlot.set(slotKey, spy);
+        if (Object.keys(st).length) cleanProps.style = st;
+      }
+    }
   }
-  return spy;
-};
+  const prev = capturedIcons[slot];
+  const changed =
+    !prev ||
+    prev.comp !== comp ||
+    prev.props?.color !== cleanProps.color ||
+    prev.props?.size !== cleanProps.size;
+  capturedIcons[slot] = { comp, props: cleanProps };
+  if (changed) scheduleDetectedRebuild();
+}
 
 function startPlugin() {
   const v = valenced, f = v.modules.finders, React = v.react.React, RN = v.react.ReactNative, R = v.react.ReactJSXRuntime;
   const Fragment = React.Fragment;
   const Stores = v.discord.flux.Stores, h = React.createElement;
 
-  const CFG = { target: "ChatInputRightActions", size: BTN_SIZE };
+  const CFG = { target: "ChatInputRightActions", sendTarget: "ChatInputSendButton", size: BTN_SIZE };
   SharedSafe = getSafeComponent();
 
   getSvg();
@@ -399,11 +1045,11 @@ function startPlugin() {
 
   const fetchMessageByLink = async (rawLink) => {
     const parsed = parseMessageLink(rawLink);
-    if (!parsed) return { error: "Invalid Discord message link" };
+    if (!parsed) return { error: t.errInvalidLink() };
     const cached = safe(() => Stores.MessageStore.getMessage?.(parsed.channelId, parsed.messageId), null);
     if (cached) return { part: extractPart(cached) };
     const restApi = restApiSafe();
-    if (!restApi?.get) return { error: "Message not cached and REST API unavailable" };
+    if (!restApi?.get) return { error: t.errNoRestApi() };
     try {
       const res = await restApi.get({
         url: `/channels/${parsed.channelId}/messages/${parsed.messageId}`,
@@ -411,11 +1057,12 @@ function startPlugin() {
       });
       const body = res?.body || res;
       if (!body || (!body.content && !body.sticker_items && !body.embeds?.length)) {
-        return { error: "Message is empty or inaccessible" };
+        return { error: t.errEmptyMsg() };
       }
       return { part: extractPart(body) };
     } catch (e) {
-      return { error: String(e?.body?.message || e?.message || "Failed to fetch message") };
+      const detail = e?.body?.message || e?.message;
+      return { error: detail ? `${t.errFetchFailed()}: ${detail}` : t.errFetchFailed() };
     }
   };
 
@@ -499,11 +1146,11 @@ function startPlugin() {
     const hasGif = parts.some((p) => /tenor\.com|giphy\.com|klipy\.com|\.gif(\?|$)/i.test(p.content || ""));
     const fullText = parts.map((p) => (p.content || "").trim()).filter(Boolean).join("\n");
     const charCount = fullText.length;
-    const tags = [`${charCount} char${charCount === 1 ? "" : "s"}`];
+    const tags = [t.charsCount(charCount)];
     if (hasGif) tags.push("GIF");
-    if (stickers) tags.push(`${stickers} sticker${stickers > 1 ? "s" : ""}`);
+    if (stickers) tags.push(t.stickersCount(stickers));
     const preview = fullText.replace(/\s+/g, " ").slice(0, 44);
-    return { badge: tags.join(" · "), preview };
+    return { badge: tags.join(" \u00B7 "), preview };
   };
 
   const flattenElements = (node, out) => {
@@ -546,106 +1193,49 @@ function startPlugin() {
     return { outer: null, container: null, items: [] };
   };
 
-  const extractMeta = (items, parentProps) => {
+  const extractRightBarMeta = (items) => {
     const used = Object.create(null);
     return items.map((el, i) => {
-      const inner = el?.props?.children;
-      const innerEl = (inner && typeof inner === "object" && inner.$$typeof)
-        ? inner
-        : (Array.isArray(inner) ? inner.find((c) => c && typeof c === "object" && c.$$typeof) : null);
-      const ep = el?.props || {};
-      const ip = innerEl?.props || ep;
       const rawName = nameOf(el?.type);
-      const rawKey = el?.key != null && String(el.key) !== "" ? String(el.key) : null;
-
-      let baseId = rawKey;
-      let label = (typeof ep.accessibilityLabel === "string" && ep.accessibilityLabel.trim())
-        ? ep.accessibilityLabel.trim()
-        : (typeof ip.accessibilityLabel === "string" && ip.accessibilityLabel.trim())
-        ? ip.accessibilityLabel.trim()
-        : null;
+      let baseId = el?.key != null && String(el.key) !== "" ? String(el.key) : null;
+      let kind = "other";
+      let label = rawName || ("Button " + (i + 1));
       let exprComp = null;
 
-      if (rawName === "ExpressionButton") {
+      if (rawName === "TransitionItem") {
+        kind = "transition";
+        if (!baseId) baseId = "chat-gift";
+        label = giftSlotKind === "thread" ? "Thread" : "Gift";
+      } else if (rawName === "ExpressionButton") {
+        kind = "emoji";
         if (!baseId) baseId = "chat-emoji";
-        if (!label) label = "Emoji";
+        label = "Emoji";
         exprComp = el?.type || null;
-      } else if (rawName === "TransitionItem") {
-        if (!baseId) baseId = "chat-transition";
-        if (!label) label = inferTransitionLabel(ep, parentProps);
-      } else {
-        if (!label) label = nameOf(innerEl?.type) || rawName || ("Button " + (i + 1));
-        if (!baseId) {
-          const low = label.toLowerCase();
-          if (/emoji|émoti|express|smiley/.test(low)) baseId = "chat-emoji";
-          else if (/sticker|autocoll/.test(low)) baseId = "chat-sticker";
-          else if (/gif/.test(low)) baseId = "chat-gif";
-          else if (/gift|cadeau|nitro/.test(low)) baseId = "chat-gift";
-          else if (/mic|voice|audio|vocal/.test(low)) baseId = "chat-voice";
-          else if (/app|command|activit/.test(low)) baseId = "chat-apps";
-          else if (/send|envoyer/.test(low)) baseId = "chat-send";
-          else baseId = "label:" + label;
-        }
+        if (exprComp) capturedIcons.emoji = { comp: exprComp };
+      } else if (!baseId) {
+        baseId = "label:" + label;
       }
 
       const count = (used[baseId] || 0) + 1;
       used[baseId] = count;
       const id = count === 1 ? baseId : (baseId + "#" + count);
-
-      const iconVal = ip.icon !== undefined ? ip.icon : ep.icon;
-      const sourceVal = ip.source !== undefined ? ip.source : ep.source;
-      const iconComp = (innerEl?.type && (iconVal !== undefined || sourceVal !== undefined))
-        ? innerEl.type
-        : (ep.icon !== undefined && el?.type ? el.type : null);
-
-      const meta = {
-        id,
-        rawName,
-        label,
-        icon: iconVal,
-        source: sourceVal,
-        iconComp,
-        exprComp,
-        leafType: null,
-        leafProps: null,
-        rawEl: null,
-        empty: false,
-        variant: ip.variant || ep.variant || "tertiary",
-        size: ip.size || ep.size || "sm",
-      };
-
-      const cached = transitionMetaBySlot[id];
-      if (cached) {
-        if (cached.empty) meta.empty = true;
-        if (cached.label) meta.label = cached.label;
-        if (cached.icon !== undefined) meta.icon = cached.icon;
-        if (cached.source !== undefined) meta.source = cached.source;
-        if (cached.iconComp) meta.iconComp = cached.iconComp;
-        if (cached.leafType) { meta.leafType = cached.leafType; meta.leafProps = cached.leafProps; }
-        if (cached.rawEl) meta.rawEl = cached.rawEl;
-        if (cached.variant) meta.variant = cached.variant;
-        if (cached.size) meta.size = cached.size;
-      }
-
-      return meta;
+      return { id, kind, label, rawName, exprComp };
     });
   };
 
-  const recordDetected = (meta) => {
-    detectedButtons = meta;
-    dbg.detectedCount = meta.length;
-    const sig = makeButtonSig(meta);
-    if (sig !== detectedStructSig) {
-      detectedStructSig = sig;
-      setTimeout(emitUi, 0);
-    }
+  const recordRightBar = (meta) => {
+    const prevSig = rightBarMeta.map((m) => `${m.id}:${m.kind}`).join("|");
+    const nextSig = meta.map((m) => `${m.id}:${m.kind}`).join("|");
+    rightBarMeta = meta;
+    if (nextSig !== prevSig) scheduleDetectedRebuild();
   };
 
-  function QmBtn({ pos = 0, total = 0 }) {
+  function QmBtn({ pos = 0, total = 0, insideSend = false }) {
     const [, rerender] = React.useReducer((x) => x + 1, 0);
     const [open, setOpen] = React.useState(false);
     const [view, setView] = React.useState("list");
     const [linkInput, setLinkInput] = React.useState("");
+    const [linkError, setLinkError] = React.useState("");
     const [loadingLink, setLoadingLink] = React.useState(false);
     const [draft, setDraft] = React.useState(null);
     const [kbHeight, setKbHeight] = React.useState(0);
@@ -653,7 +1243,7 @@ function startPlugin() {
     React.useEffect(() => {
       dbg.mountCount++;
       uiListeners.add(rerender);
-      globalThis.__zenoQM_open = () => { setOpen((o) => !o); setView("list"); };
+      globalThis.__zenoQM_open = () => { setOpen((o) => !o); setView("list"); setLinkError(""); };
 
       const s1 = RN.Keyboard?.addListener?.("keyboardWillShow", (e) => setKbHeight(e?.endCoordinates?.height || 0));
       const s2 = RN.Keyboard?.addListener?.("keyboardDidShow", (e) => setKbHeight(e?.endCoordinates?.height || 0));
@@ -688,18 +1278,23 @@ function startPlugin() {
       dbg.pressCount++;
       setOpen((prev) => {
         const next = !prev;
-        if (next) { dbg.openCount++; setView("list"); }
+        if (next) { dbg.openCount++; setView("list"); setLinkError(""); }
         return next;
       });
     };
 
     const submitLink = async () => {
       if (loadingLink) return;
+      setLinkError("");
       setLoadingLink(true);
       const res = await fetchMessageByLink(linkInput);
       setLoadingLink(false);
-      if (res.error) return log("ERR", res.error);
+      if (res.error) {
+        setLinkError(res.error);
+        return log("ERR", res.error);
+      }
       setLinkInput("");
+      setLinkError("");
       const part = res.part;
       if (draft) {
         setDraft((prev) => {
@@ -736,15 +1331,19 @@ function startPlugin() {
       h(
         RN.Text,
         { style: { color: fg, fontSize: 15, fontWeight: "800" } },
-        view === "edit" ? "Edit Shortcut" : view === "link" ? "Import from link" : "Quick Messages"
+        view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()
       ),
       h(
         RN.TouchableOpacity,
         {
-          onPress: () => { if (view === "link") setView(draft ? "edit" : "list"); else setOpen(false); },
+          onPress: () => {
+            setLinkError("");
+            if (view === "link") setView(draft ? "edit" : "list");
+            else setOpen(false);
+          },
           style: { paddingHorizontal: 6, paddingVertical: 2 },
         },
-        h(RN.Text, { style: { color: muted, fontSize: 15, fontWeight: "700" } }, view === "link" ? "Back" : "✕")
+        h(RN.Text, { style: { color: muted, fontSize: 15, fontWeight: "700" } }, view === "link" ? t.back() : "\u2715")
       )
     );
 
@@ -758,11 +1357,11 @@ function startPlugin() {
           ? h(
               RN.View,
               { style: { backgroundColor: cardBg, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: border } },
-              h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700", marginBottom: 4 } }, "No shortcuts yet"),
+              h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700", marginBottom: 4 } }, t.noShortcutsTitle()),
               h(
                 RN.Text,
                 { style: { color: muted, fontSize: 12, lineHeight: 17 } },
-                "Tap Add manually to create one, or Import from link to import a Discord message."
+                t.noShortcutsBody()
               )
             )
           : shortcuts.map((c) => {
@@ -816,7 +1415,7 @@ function startPlugin() {
                     onPress: () => persistShortcuts(shortcuts.filter((x) => x.id !== c.id)),
                     style: { paddingHorizontal: 10, paddingVertical: 12 },
                   },
-                  h(RN.Text, { style: { color: danger, fontSize: 14, fontWeight: "700" } }, "✕")
+                  h(RN.Text, { style: { color: danger, fontSize: 14, fontWeight: "700" } }, "\u2715")
                 )
               );
             })
@@ -827,10 +1426,10 @@ function startPlugin() {
         h(
           RN.TouchableOpacity,
           {
-            onPress: () => { setDraft(null); setView("link"); },
+            onPress: () => { setDraft(null); setLinkError(""); setView("link"); },
             style: { flex: 1, backgroundColor: accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 8, alignItems: "center", marginRight: 6 },
           },
-          h(RN.Text, { numberOfLines: 1, style: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" } }, "Import from link")
+          h(RN.Text, { numberOfLines: 1, style: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" } }, t.importFromLink())
         ),
         h(
           RN.TouchableOpacity,
@@ -838,7 +1437,7 @@ function startPlugin() {
             onPress: () => { setDraft({ id: uid(), name: "", parts: [{ content: "", stickers: [] }] }); setView("edit"); },
             style: { flex: 1, backgroundColor: cardBg, borderRadius: 10, borderWidth: 1, borderColor: border, paddingVertical: 10, paddingHorizontal: 8, alignItems: "center" },
           },
-          h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 12, fontWeight: "700" } }, "Add manually")
+          h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 12, fontWeight: "700" } }, t.addManually())
         )
       )
     );
@@ -846,33 +1445,36 @@ function startPlugin() {
     const linkBody = h(
       Fragment,
       null,
-      h(RN.Text, { style: { color: muted, fontSize: 11, marginBottom: 6 } }, "Paste a Discord message link (https://discord.com/channels/...)"),
+      h(RN.Text, { style: { color: muted, fontSize: 11, marginBottom: 6 } }, t.pasteLinkHint()),
       h(RN.TextInput, {
         value: linkInput,
         placeholder: "https://discord.com/channels/...",
         placeholderTextColor: muted,
         autoCapitalize: "none",
         autoCorrect: false,
-        onChangeText: setLinkInput,
+        onChangeText: (val) => { setLinkInput(val); if (linkError) setLinkError(""); },
         style: {
           backgroundColor: inputBg,
           color: fg,
           borderRadius: 9,
           borderWidth: 1,
-          borderColor: border,
+          borderColor: linkError ? danger : border,
           paddingHorizontal: 10,
           paddingVertical: 9,
           fontSize: 12,
-          marginBottom: 10,
+          marginBottom: linkError ? 6 : 10,
         },
       }),
+      linkError
+        ? h(RN.Text, { style: { color: danger, fontSize: 11, marginBottom: 8 } }, linkError)
+        : null,
       h(
         RN.TouchableOpacity,
         {
           onPress: submitLink,
           style: { backgroundColor: accent, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
         },
-        h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, loadingLink ? "Fetching…" : "Import from link")
+        h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, loadingLink ? t.fetching() : t.importFromLink())
       )
     );
 
@@ -883,12 +1485,12 @@ function startPlugin() {
           h(
             RN.ScrollView,
             { style: { maxHeight: 300 }, keyboardShouldPersistTaps: "handled" },
-            h(RN.Text, { style: { color: muted, fontSize: 11, fontWeight: "700", marginBottom: 4 } }, "SHORTCUT NAME"),
+            h(RN.Text, { style: { color: muted, fontSize: 11, fontWeight: "700", marginBottom: 4 } }, t.shortcutNameLabel()),
             h(RN.TextInput, {
               value: draft.name || "",
-              placeholder: "e.g. gn, gm, greet",
+              placeholder: t.shortcutNamePlaceholder(),
               placeholderTextColor: muted,
-              onChangeText: (t) => setDraft((p) => Object.assign({}, p, { name: t })),
+              onChangeText: (val) => setDraft((p) => Object.assign({}, p, { name: val })),
               style: {
                 backgroundColor: inputBg,
                 color: fg,
@@ -912,20 +1514,20 @@ function startPlugin() {
                   ? h(
                       RN.View,
                       { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } },
-                      h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "700" } }, `PART ${idx + 1}`),
+                      h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "700" } }, t.partLabel(idx + 1)),
                       h(
                         RN.TouchableOpacity,
                         { onPress: () => setDraft((p) => { const next = clone(p); next.parts.splice(idx, 1); return next; }) },
-                        h(RN.Text, { style: { color: danger, fontSize: 11, fontWeight: "700" } }, "Remove")
+                        h(RN.Text, { style: { color: danger, fontSize: 11, fontWeight: "700" } }, t.remove())
                       )
                     )
                   : null,
                 h(RN.TextInput, {
                   value: part.content || "",
                   multiline: true,
-                  placeholder: "Text, emojis, GIF URL…",
+                  placeholder: t.partPlaceholder(),
                   placeholderTextColor: muted,
-                  onChangeText: (t) => setDraft((p) => { const next = clone(p); next.parts[idx].content = t; return next; }),
+                  onChangeText: (val) => setDraft((p) => { const next = clone(p); next.parts[idx].content = val; return next; }),
                   style: { backgroundColor: inputBg, color: fg, borderRadius: 8, padding: 8, fontSize: 13, minHeight: 54, textAlignVertical: "top" },
                 }),
                 part.stickers?.length
@@ -940,7 +1542,7 @@ function startPlugin() {
                             onPress: () => setDraft((p) => { const next = clone(p); next.parts[idx].stickers.splice(si, 1); return next; }),
                             style: { backgroundColor: inputBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginRight: 6, marginTop: 4 },
                           },
-                          h(RN.Text, { style: { color: fg, fontSize: 11 } }, `Sticker: ${st.name} ✕`)
+                          h(RN.Text, { style: { color: fg, fontSize: 11 } }, t.stickerChip(st.name))
                         )
                       )
                     )
@@ -957,7 +1559,7 @@ function startPlugin() {
                 onPress: () => { setDraft(null); setView("list"); },
                 style: { flex: 1, backgroundColor: cardBg, borderRadius: 10, borderWidth: 1, borderColor: border, paddingVertical: 10, alignItems: "center", marginRight: 8 },
               },
-              h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700" } }, "Cancel")
+              h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700" } }, t.cancel())
             ),
             h(
               RN.TouchableOpacity,
@@ -965,7 +1567,7 @@ function startPlugin() {
                 onPress: saveDraft,
                 style: { flex: 1, backgroundColor: accent, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
               },
-              h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, "Save")
+              h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, t.save())
             )
           )
         )
@@ -1023,12 +1625,12 @@ function startPlugin() {
           onPress: toggle,
           hitSlop: 8,
           accessibilityRole: "button",
-          accessibilityLabel: "Quick Messages",
+          accessibilityLabel: t.pluginTitle(),
           style: ({ pressed }) => ({
             minWidth: 0, width: S, height: S, borderRadius: S / 2,
             alignItems: "center", justifyContent: "center",
-            marginLeft: hasLeft ? delta : 0,
-            marginRight: hasRight ? delta : 0,
+            marginLeft: insideSend ? placeCfg.spacing : (hasLeft ? delta : 0),
+            marginRight: insideSend ? 0 : (hasRight ? delta : 0),
             marginTop: 0,
             backgroundColor: "transparent",
             borderWidth: 0,
@@ -1044,48 +1646,8 @@ function startPlugin() {
   const wrappedCache = new WeakMap();
   const wrappedSet = new WeakSet();
 
-  const wrapCIRA = (origType) => {
+  const makeWrapper = (origType, makeFn) => {
     if (wrappedCache.has(origType)) return wrappedCache.get(origType);
-    const makeFn = (fn) => function QmChatBarHost() {
-      const [, rerender] = React.useReducer((x) => x + 1, 0);
-      React.useEffect(() => {
-        uiListeners.add(rerender);
-        return () => { uiListeners.delete(rerender); };
-      }, []);
-      const hostProps = arguments[0];
-      const res = fn.apply(this, arguments);
-      if (!alive || !res) return res;
-      return safe(() => {
-        const { outer, container, items } = unwrapContainer(res);
-        if (!items.length) return res;
-        const meta = extractMeta(items, hostProps);
-        recordDetected(meta);
-        const ids = meta.map((m) => m.id);
-        const pos = getInsertIndex(ids, placeCfg);
-        const out = [];
-        for (let i = 0; i < items.length; i++) {
-          if (i === pos) {
-            out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: items.length })));
-          }
-          const el = items[i];
-          const k = (el.key != null && String(el.key) !== "") ? el.key : ("qm-ci-" + meta[i].id);
-          if (meta[i].rawName === "TransitionItem" && typeof el.props?.renderItem === "function") {
-            out.push(React.cloneElement(el, { key: k, renderItem: getRenderItemSpy(el.props.renderItem, meta[i].id) }));
-          } else {
-            out.push(React.cloneElement(el, { key: k }));
-          }
-        }
-        if (pos >= items.length) {
-          out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: items.length })));
-        }
-        if (container) {
-          const nextContainer = React.cloneElement(container, null, ...out);
-          return outer ? React.cloneElement(outer, null, nextContainer) : nextContainer;
-        }
-        return h(Fragment, null, out);
-      }, res);
-    };
-
     let spy = origType;
     if (typeof origType === "function" && !(origType.prototype && origType.prototype.isReactComponent)) {
       spy = makeFn(origType);
@@ -1103,6 +1665,67 @@ function startPlugin() {
     return spy;
   };
 
+  const wrapCIRA = (origType) =>
+    makeWrapper(origType, (fn) => function QmChatBarHost() {
+      const [, rerender] = React.useReducer((x) => x + 1, 0);
+      React.useEffect(() => {
+        uiListeners.add(rerender);
+        return () => { uiListeners.delete(rerender); };
+      }, []);
+      const res = fn.apply(this, arguments);
+      if (!alive || !res) return res;
+      return safe(() => {
+        const { outer, container, items } = unwrapContainer(res);
+        if (!items.length) return res;
+        const meta = extractRightBarMeta(items);
+        recordRightBar(meta);
+
+        const rightIds = meta.map((m) => m.id);
+        const allIds = hasSendSlot ? rightIds.concat(["chat-voice"]) : rightIds;
+        const pos = getInsertIndex(allIds, placeCfg);
+        const skipInsideRight = hasSendSlot && pos >= allIds.length;
+
+        const out = [];
+        for (let i = 0; i < items.length; i++) {
+          if (!skipInsideRight && i === pos) {
+            out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: allIds.length, insideSend: false })));
+          }
+          const el = items[i];
+          const k = (el.key != null && String(el.key) !== "") ? el.key : ("qm-ci-" + meta[i].id);
+          out.push(React.cloneElement(el, { key: k }));
+        }
+        if (!skipInsideRight && pos >= items.length) {
+          out.push(h(SafeBox, { key: "qm-safe" }, h(QmBtn, { key: "qm", pos, total: allIds.length, insideSend: false })));
+        }
+        if (container) {
+          const nextContainer = React.cloneElement(container, null, ...out);
+          return outer ? React.cloneElement(outer, null, nextContainer) : nextContainer;
+        }
+        return h(Fragment, null, out);
+      }, res);
+    });
+
+  const wrapSend = (origType) =>
+    makeWrapper(origType, (fn) => function QmSendHost() {
+      const [, rerender] = React.useReducer((x) => x + 1, 0);
+      React.useEffect(() => {
+        uiListeners.add(rerender);
+        return () => { uiListeners.delete(rerender); };
+      }, []);
+      const res = fn.apply(this, arguments);
+      if (!alive || !res) return res;
+      if (!shouldRenderAfterSend()) return res;
+      return safe(() => {
+        const ids = buildDetectedButtons().map((b) => b.id);
+        return h(
+          RN.View,
+          { style: { flexDirection: "row", alignItems: "center", flexShrink: 0 } },
+          React.cloneElement(res, { key: "qm-send-orig" }),
+          h(SafeBox, { key: "qm-send-safe" }, h(QmBtn, { key: "qm", pos: ids.length, total: ids.length, insideSend: true }))
+        );
+      }, res);
+    });
+
   alive = true;
   const hook = (args, orig) => {
     if (!alive) return Reflect.apply(orig, R, args);
@@ -1110,11 +1733,51 @@ function startPlugin() {
     let props = args[1];
     const name = nameOf(t);
 
+    if (t && typeof t !== "string") {
+      if (name === "GiftIcon") {
+        saveIconCap("gift", t, props);
+      } else if (name === "MicrophoneIcon") {
+        saveIconCap("voice", t, props);
+      } else if (name === "SendMessageIcon") {
+        saveIconCap("send", t, props);
+      } else if (name === "ExpressionButton") {
+        if (!capturedIcons.emoji || capturedIcons.emoji.comp !== t) {
+          capturedIcons.emoji = { comp: t };
+          scheduleDetectedRebuild();
+        }
+      }
+    }
+
+    if (name === "ChatInputActionButtonGift") {
+      if (giftSlotKind !== "gift") {
+        giftSlotKind = "gift";
+        scheduleDetectedRebuild();
+      }
+    } else if (name === "ChatInputActionButtonGiftOrThread" && props && typeof props === "object") {
+      const nextKind = props.shouldShowThread ? "thread" : "gift";
+      if (giftSlotKind !== nextKind) {
+        giftSlotKind = nextKind;
+        scheduleDetectedRebuild();
+      }
+    } else if (name === "VoiceMessageButton") {
+      if (!hasSendSlot || !sendSlotCanVoice) {
+        hasSendSlot = true;
+        sendSlotCanVoice = true;
+        scheduleDetectedRebuild();
+      }
+    }
+
     if (props && typeof props === "object") {
       if (name === "ChatInput") {
         props = Object.assign({}, props, { ref: attachRef(props.ref, "input") });
         args = [t, props].concat(Array.prototype.slice.call(args, 2));
       } else if (name === "ChatInputSendButton") {
+        const nextCanVoice = props.canSendVoiceMessage !== false;
+        if (!hasSendSlot || sendSlotCanVoice !== nextCanVoice) {
+          hasSendSlot = true;
+          sendSlotCanVoice = nextCanVoice;
+          scheduleDetectedRebuild();
+        }
         props = Object.assign({}, props, { ref: attachRef(props.ref, "send") });
         args = [t, props].concat(Array.prototype.slice.call(args, 2));
       } else if (name === "ChatInputCharCounter") {
@@ -1123,19 +1786,30 @@ function startPlugin() {
       }
     }
 
-    if (t && (typeof t === "function" || typeof t === "object") && !wrappedSet.has(t) && name === CFG.target) {
-      dbg.inputHookHits++;
-      dbg.lastInputTarget = name;
-      const spy = wrapCIRA(t);
-      if (spy !== t) {
-        const next = args.slice();
-        next[0] = spy;
-        return Reflect.apply(orig, R, next);
+    if (t && (typeof t === "function" || typeof t === "object") && !wrappedSet.has(t)) {
+      if (name === CFG.target) {
+        dbg.inputHookHits++;
+        dbg.lastInputTarget = name;
+        const spy = wrapCIRA(t);
+        if (spy !== t) {
+          const next = args.slice();
+          next[0] = spy;
+          return Reflect.apply(orig, R, next);
+        }
+        const el = Reflect.apply(orig, R, args);
+        const isEnd = placeCfg.anchor === "__end__";
+        const btn = orig.call(R, SafeBox, { children: orig.call(R, QmBtn, { pos: isEnd ? 1 : 0, total: 1 }, "qm") }, "qm-safe");
+        return orig.call(R, Fragment, { children: isEnd ? [el, btn] : [btn, el] }, args[2]);
       }
-      const el = Reflect.apply(orig, R, args);
-      const isEnd = placeCfg.anchor === "__end__";
-      const btn = orig.call(R, SafeBox, { children: orig.call(R, QmBtn, { pos: isEnd ? 1 : 0, total: 1 }, "qm") }, "qm-safe");
-      return orig.call(R, Fragment, { children: isEnd ? [el, btn] : [btn, el] }, args[2]);
+      if (name === CFG.sendTarget) {
+        dbg.sendHookHits++;
+        const spy = wrapSend(t);
+        if (spy !== t) {
+          const next = args.slice();
+          next[0] = spy;
+          return Reflect.apply(orig, R, next);
+        }
+      }
     }
     return Reflect.apply(orig, R, args);
   };
@@ -1143,11 +1817,11 @@ function startPlugin() {
 
   globalThis.__zenoQM = {
     get cfg() { return placeCfg; },
+    lang: () => getLang(),
     list: () => JSON.stringify(shortcuts, null, 2),
-    detected: () => JSON.stringify(detectedButtons.map((b) => ({
-      id: b.id, label: b.label, rawName: b.rawName, empty: b.empty,
-      hasIcon: b.icon !== undefined, hasSource: b.source !== undefined,
-      hasLeaf: !!b.leafType, hasExpr: !!b.exprComp,
+    detected: () => JSON.stringify(buildDetectedButtons().map((b) => ({
+      id: b.id, label: b.label, kind: b.kind,
+      hasIconCap: !!b.iconCap?.comp, hasExpr: !!b.exprComp, isSendSlot: !!b.isSendSlot,
     })), null, 2),
     logs: () => logs.join("\n"),
     open: () => globalThis.__zenoQM_open?.(),
@@ -1163,9 +1837,13 @@ function onUnload() {
   chatInputRefs.clear();
   lastSendBtnRef = null;
   lastCounterRef = null;
-  detectedButtons = [];
-  detectedStructSig = "";
-  transitionMetaBySlot = Object.create(null);
+  rightBarMeta = [];
+  hasSendSlot = false;
+  sendSlotCanVoice = true;
+  giftSlotKind = "gift";
+  capturedIcons = { gift: null, voice: null, send: null, emoji: null };
+  rebuildQueued = false;
+  lastDetectedSig = "";
   delete globalThis.__zenoQM_chatInput;
   delete globalThis.__zenoQM_open;
   delete globalThis.__zenoQM;
@@ -1177,57 +1855,43 @@ function onUnload() {
 function FallbackGlyph({ item, tint }) {
   const h = valenced.react.React.createElement;
   const RN = valenced.react.ReactNative;
-  const key = ((item?.id || "") + " " + (item?.label || "") + " " + (item?.rawName || "")).toLowerCase();
-  const dim = item?.empty ? 0.45 : 1;
+  const View = RN.View;
+  const kind = item?.kind || "";
 
-  if (/gif/.test(key)) {
-    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-      h(RN.View, { style: { borderWidth: 1.5, borderColor: tint, borderRadius: 4, paddingHorizontal: 3, paddingVertical: 1 } },
-        h(RN.Text, { style: { color: tint, fontSize: 8, fontWeight: "800" } }, "GIF")));
+  if (kind === "gift") {
+    return h(View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
+      h(View, { style: { width: 18, height: 17, alignItems: "center", justifyContent: "flex-end" } },
+        h(View, { style: { flexDirection: "row", marginBottom: -1 } },
+          h(View, { style: { width: 5, height: 4, borderWidth: 1.5, borderColor: tint, borderTopLeftRadius: 3, borderTopRightRadius: 3, borderBottomLeftRadius: 1, marginRight: -1 } }),
+          h(View, { style: { width: 5, height: 4, borderWidth: 1.5, borderColor: tint, borderTopLeftRadius: 3, borderTopRightRadius: 3, borderBottomRightRadius: 1 } })),
+        h(View, { style: { width: 17, height: 4, borderWidth: 1.5, borderColor: tint, borderRadius: 1.5 } }),
+        h(View, { style: { width: 14, height: 9, borderWidth: 1.5, borderTopWidth: 0, borderColor: tint, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, alignItems: "center" } },
+          h(View, { style: { width: 1.5, height: 9, backgroundColor: tint } }))));
   }
 
-  const svgMod = getSvg();
-  if (svgMod?.Svg && svgMod?.Path) {
-    const { Svg, Path } = svgMod;
-    if (/emoji|émoti|express|smil/.test(key)) {
-      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
-          h(Path, { d: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", stroke: tint, strokeWidth: 2 }),
-          h(Path, { d: "M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01", stroke: tint, strokeWidth: 2, strokeLinecap: "round" })));
-    }
-    if (/gift|cadeau|nitro/.test(key)) {
-      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
-          h(Path, { d: "M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z", stroke: tint, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
-    }
-    if (/mic|voice|audio|vocal/.test(key)) {
-      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
-          h(Path, { d: "M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8", stroke: tint, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
-    }
-    if (/sticker|autocoll/.test(key)) {
-      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
-          h(Path, { d: "M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2ZM15 21v-6h6", stroke: tint, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" })));
-    }
-    if (/app|command|activit/.test(key)) {
-      return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-        h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none" },
-          h(Path, { d: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", stroke: tint, strokeWidth: 2, strokeLinejoin: "round" })));
-    }
-    return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-      h(Svg, { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none" },
-        h(Path, { d: "M12 5v14M5 12h14", stroke: tint, strokeWidth: 2, strokeLinecap: "round" })));
+  if (kind === "emoji") {
+    return h(View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
+      h(View, { style: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.8, borderColor: tint, alignItems: "center", justifyContent: "center" } },
+        h(View, { style: { flexDirection: "row", gap: 4, marginTop: -2, marginBottom: 2 } },
+          h(View, { style: { width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: tint } }),
+          h(View, { style: { width: 2.5, height: 2.5, borderRadius: 2, backgroundColor: tint } })),
+        h(View, { style: { width: 8, height: 4, borderBottomWidth: 1.6, borderLeftWidth: 1, borderRightWidth: 1, borderColor: tint, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 } })));
   }
 
-  let glyph = "\u2727";
-  if (/emoji|émoti|express|smil/.test(key)) glyph = "\uD83D\uDE0A";
-  else if (/sticker|autocoll/.test(key)) glyph = "\uD83C\uDFF7";
-  else if (/gift|cadeau|nitro/.test(key)) glyph = "\uD83C\uDF81";
-  else if (/mic|voice|audio|vocal/.test(key)) glyph = "\uD83C\uDFA4";
-  else if (/app|command|activit/.test(key)) glyph = "\uD83E\uDDE9";
-  return h(RN.View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", opacity: dim } },
-    h(RN.Text, { style: { color: tint, fontSize: 16 } }, glyph));
+  if (kind === "voice") {
+    return h(View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
+      h(View, { style: { alignItems: "center" } },
+        h(View, { style: { width: 7, height: 11, borderRadius: 3.5, backgroundColor: tint } }),
+        h(View, { style: { width: 13, height: 7, borderWidth: 1.7, borderTopWidth: 0, borderColor: tint, borderBottomLeftRadius: 6.5, borderBottomRightRadius: 6.5, marginTop: -5 } }),
+        h(View, { style: { width: 1.8, height: 3, backgroundColor: tint } }),
+        h(View, { style: { width: 8, height: 1.8, borderRadius: 1, backgroundColor: tint } })));
+  }
+
+  let glyph = "\u27A4";
+  if (kind === "thread") glyph = "#";
+  else if (kind === "send") glyph = "\u27A4";
+  return h(View, { style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center" } },
+    h(RN.Text, { style: { color: tint, fontSize: 15, fontWeight: "700" } }, glyph));
 }
 
 function PreviewNativeBtn({ item, tint }) {
@@ -1236,36 +1900,14 @@ function PreviewNativeBtn({ item, tint }) {
   const fb = h(FallbackGlyph, { item, tint });
   const wrap = (child) => h(RN.View, {
     pointerEvents: "none",
-    style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: item.empty ? 0.45 : 1 },
+    style: { width: BTN_SIZE, height: BTN_SIZE, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   }, h(SafeBox, { fallback: fb }, child));
 
-  if (item.iconComp && item.icon !== undefined) {
-    return wrap(h(item.iconComp, {
-      icon: item.icon,
-      variant: item.variant || "tertiary",
-      size: item.size || "sm",
-      accessibilityLabel: item.label,
-      onPress: () => {},
-    }));
-  }
-  if (typeof item.icon === "function") {
-    return wrap(h(item.icon, { size: 22, color: tint }));
-  }
-  if (item.source && (typeof item.source === "number" || (typeof item.source === "object" && item.source.uri))) {
-    return wrap(h(RN.Image, { source: item.source, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } }));
-  }
-  if (typeof item.icon === "number") {
-    return wrap(h(RN.Image, { source: item.icon, resizeMode: "contain", style: { width: 20, height: 20, tintColor: tint } }));
-  }
-  if (item.leafType && item.leafProps) {
-    const lp = Object.assign({ size: "sm", color: tint }, item.leafProps);
-    return wrap(h(item.leafType, lp));
+  if (item.iconCap?.comp) {
+    return wrap(h(item.iconCap.comp, item.iconCap.props));
   }
   if (item.exprComp) {
     return wrap(h(item.exprComp, { active: false, showKeyboardIcon: false, onPress: () => {} }));
-  }
-  if (!item.empty && item.rawEl?.type) {
-    return wrap(h(item.rawEl.type, item.rawEl.props));
   }
   return fb;
 }
@@ -1336,9 +1978,9 @@ function SpacingSlider({ value, min, max, nativeVal, onChange, onCommit, onDragC
 
   return h(View, { style: { gap: 4 } },
     h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
-      h(Text, { style: { color: textPrimary, fontSize: 14, fontWeight: "600" } }, "Spacing"),
+      h(Text, { style: { color: textPrimary, fontSize: 14, fontWeight: "600" } }, t.spacing()),
       h(Text, { style: { color: value === nativeVal ? textMuted : brand, fontSize: 13, fontWeight: "700" } },
-        value === nativeVal ? (value + " px (native)") : (value + " px"))),
+        value === nativeVal ? t.pxNative(value) : (value + " px"))),
 
     h(View, Object.assign({
       collapsable: false,
@@ -1391,7 +2033,7 @@ function SpacingSlider({ value, min, max, nativeVal, onChange, onCommit, onDragC
         hitSlop: 8,
         onPress: () => { onChange(nativeVal); onCommit(nativeVal); },
       }, h(Text, { style: { color: value === nativeVal ? textMuted : brand, fontSize: 11, fontWeight: "600" } },
-        nativeVal + " px \u00B7 native")),
+        t.pxNativeTick(nativeVal))),
       h(Text, { style: { color: textMuted, fontSize: 11 } }, max + " px")));
 }
 
@@ -1427,13 +2069,8 @@ function Settings({ api }) {
     emitUi();
   };
 
-  const hasDetected = detectedButtons.length > 0;
-  const list = hasDetected
-    ? detectedButtons
-    : [
-        { id: "chat-transition", label: "Gift", placeholder: true },
-        { id: "chat-emoji", label: "Emoji", placeholder: true },
-      ];
+  const list = buildDetectedButtons();
+  const hasDetected = list.length > 0;
   const n = list.length;
   const ids = list.map((b) => b.id);
   const pos = getInsertIndex(ids, cfg);
@@ -1502,17 +2139,19 @@ function Settings({ api }) {
     };
 
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => latestRef.current.n > 0,
       onMoveShouldSetPanResponder: () => dragBtnRef.current.active,
       onPanResponderTerminationRequest: () => !dragBtnRef.current.active,
       onShouldBlockNativeResponder: () => dragBtnRef.current.active,
       onPanResponderGrant: () => {
         clearHold();
+        if (latestRef.current.n === 0) return;
         dragBtnRef.current.active = false;
         dragBtnRef.current.lastDx = 0;
         holdTimerRef.current = setTimeout(() => {
           holdTimerRef.current = null;
           const cur = latestRef.current;
+          if (cur.n === 0) return;
           const baseXs = computeLayout(cur.n, cur.pos, cur.spacing);
           const minDx = computeLayout(cur.n, 0, cur.spacing)[0] - baseXs[cur.pos];
           const maxDx = computeLayout(cur.n, cur.n, cur.spacing)[cur.n] - baseXs[cur.pos];
@@ -1584,92 +2223,134 @@ function Settings({ api }) {
 
   const isDraggingCtrl = dragSlot !== null;
   const delta = spacing - NATIVE_GAP;
+  const isDefault = hasDetected
+    ? (pos === 0 && cfg.spacing === NATIVE_GAP)
+    : (cfg.anchor === "__start__" && cfg.spacing === NATIVE_GAP);
 
-  const ctrlEl = h(Animated.View, Object.assign({
-    key: "p-qm",
-    collapsable: false,
-    accessibilityRole: "adjustable",
-    accessibilityLabel: "Hold and drag to reorder Quick Messages button",
-    style: {
-      width: BTN_SIZE, height: BTN_SIZE, borderRadius: BTN_SIZE / 2,
-      alignItems: "center", justifyContent: "center",
-      marginLeft: pos > 0 ? delta : 0,
-      marginRight: pos < n ? delta : 0,
-      borderWidth: 1.5,
-      borderColor: brand,
-      backgroundColor: isDraggingCtrl ? "rgba(88,101,242,0.34)" : "rgba(88,101,242,0.18)",
-      zIndex: isDraggingCtrl ? 50 : 2,
-      elevation: isDraggingCtrl ? 10 : 0,
-      transform: [{ translateX: panX }, { scale: scaleAnim }],
-    },
-  }, dragPan.panHandlers),
-    h(Text, { style: { color: tint, fontSize: 18, fontWeight: "400" } }, QM_ICON));
-
-  const previewBtns = [];
-  for (let i = 0; i < n; i++) {
-    if (i === pos) previewBtns.push(ctrlEl);
-    previewBtns.push(h(Animated.View, {
-      key: "p-" + list[i].id,
-      pointerEvents: "none",
-      style: {
-        zIndex: 1,
-        transform: [{ translateX: nativeAnimsRef.current[i] }],
+  let positionCardBody;
+  if (!hasDetected) {
+    positionCardBody = h(View, { style: { gap: 10 } },
+      h(View, {
+        style: {
+          backgroundColor: pillBg,
+          borderRadius: 14,
+          paddingVertical: 18,
+          paddingHorizontal: 14,
+          alignItems: "center",
+          justifyContent: "center",
+          borderWidth: 1,
+          borderColor: pillBorder,
+          gap: 6,
+        },
       },
-    }, h(PreviewNativeBtn, { item: list[i], tint })));
-  }
-  if (pos >= n) previewBtns.push(ctrlEl);
+        h(View, {
+          style: {
+            width: 34,
+            height: 34,
+            borderRadius: 17,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "rgba(88,101,242,0.16)",
+            borderWidth: 1,
+            borderColor: brand,
+            marginBottom: 2,
+          },
+        }, h(Text, { style: { color: tint, fontSize: 18, fontWeight: "400" } }, QM_ICON)),
+        h(Text, {
+          style: { color: textPrimary, fontSize: 14, fontWeight: "700", textAlign: "center" },
+        }, t.openChannelTitle()),
+        h(Text, {
+          style: { color: textMuted, fontSize: 12, lineHeight: 17, textAlign: "center" },
+        }, t.openChannelBody())),
+      !isDefault ? h(View, { style: { flexDirection: "row", justifyContent: "flex-end" } },
+        h(Pressable, {
+          onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },
+          hitSlop: 8,
+        }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600" } }, t.reset()))) : null);
+  } else {
+    const ctrlEl = h(Animated.View, Object.assign({
+      key: "p-qm",
+      collapsable: false,
+      accessibilityRole: "adjustable",
+      accessibilityLabel: t.a11yReorder(),
+      style: {
+        width: BTN_SIZE, height: BTN_SIZE, borderRadius: BTN_SIZE / 2,
+        alignItems: "center", justifyContent: "center",
+        marginLeft: pos > 0 ? delta : 0,
+        marginRight: pos < n ? delta : 0,
+        borderWidth: 1.5,
+        borderColor: brand,
+        backgroundColor: isDraggingCtrl ? "rgba(88,101,242,0.34)" : "rgba(88,101,242,0.18)",
+        zIndex: isDraggingCtrl ? 50 : 2,
+        elevation: isDraggingCtrl ? 10 : 0,
+        transform: [{ translateX: panX }, { scale: scaleAnim }],
+      },
+    }, dragPan.panHandlers),
+      h(Text, { style: { color: tint, fontSize: 18, fontWeight: "400" } }, QM_ICON));
 
-  const isDefault = pos === 0 && cfg.spacing === NATIVE_GAP;
-  const liveLabel = isDraggingCtrl ? describeSlot(list, dragSlot) : "Hold & drag the icon to reorder";
-  const detectedLabels = list.map((b) => b.empty ? `${b.label} (hidden)` : b.label).join(", ");
+    const previewBtns = [];
+    for (let i = 0; i < n; i++) {
+      if (i === pos) previewBtns.push(ctrlEl);
+      previewBtns.push(h(Animated.View, {
+        key: "p-" + list[i].id,
+        pointerEvents: "none",
+        style: {
+          zIndex: 1,
+          transform: [{ translateX: nativeAnimsRef.current[i] }],
+        },
+      }, h(PreviewNativeBtn, { item: list[i], tint })));
+    }
+    if (pos >= n) previewBtns.push(ctrlEl);
+
+    const liveLabel = isDraggingCtrl ? describeSlot(list, dragSlot) : t.holdDragHint();
+    const detectedLabels = list.map((b, i) => getButtonLabel(b, i)).join(", ");
+
+    positionCardBody = h(View, { style: { gap: 12 } },
+      h(View, {
+        style: {
+          backgroundColor: pillBg,
+          borderRadius: 26,
+          height: 52,
+          paddingLeft: 16,
+          paddingRight: 10,
+          flexDirection: "row",
+          alignItems: "center",
+          borderWidth: 1,
+          borderColor: isDraggingCtrl ? brand : pillBorder,
+          gap: 8,
+        },
+      },
+        h(Text, { numberOfLines: 1, style: { flex: 1, minWidth: 0, color: textMuted, fontSize: 14 } }, t.previewPlaceholder()),
+        h(View, { style: { flexDirection: "row", alignItems: "center", flexShrink: 0, gap: NATIVE_GAP } }, previewBtns)),
+
+      h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
+        h(View, { style: { flex: 1, gap: 2 } },
+          h(Text, { style: { color: isDraggingCtrl ? brand : textPrimary, fontSize: 13, fontWeight: "600" } }, liveLabel),
+          h(Text, { style: { color: textMuted, fontSize: 11 } }, t.detectedCount(n, detectedLabels))),
+        !isDefault ? h(Pressable, {
+          onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },
+          hitSlop: 8,
+        }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600", marginLeft: 10 } }, t.reset())) : null));
+  }
 
   return h(ScrollView, {
     scrollEnabled: !(sliderLock || dragLock),
     contentContainerStyle: { padding: 16, gap: 16 },
   },
     h(View, { style: { gap: 8 } },
-      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, "CHAT INPUT BAR POSITION"),
+      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, t.settingsPositionTitle()),
       h(View, {
         style: {
           backgroundColor: cardBg,
           borderRadius: 16,
           padding: 14,
-          gap: 12,
           borderWidth: 1,
           borderColor: pillBorder,
         },
-      },
-        h(View, {
-          style: {
-            backgroundColor: pillBg,
-            borderRadius: 26,
-            height: 52,
-            paddingLeft: 16,
-            paddingRight: 10,
-            flexDirection: "row",
-            alignItems: "center",
-            borderWidth: 1,
-            borderColor: isDraggingCtrl ? brand : pillBorder,
-            gap: 8,
-          },
-        },
-          h(Text, { numberOfLines: 1, style: { flex: 1, minWidth: 0, color: textMuted, fontSize: 14 } }, "Message #general"),
-          h(View, { style: { flexDirection: "row", alignItems: "center", flexShrink: 0, gap: NATIVE_GAP } }, previewBtns)),
-
-        h(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
-          h(View, { style: { flex: 1, gap: 2 } },
-            h(Text, { style: { color: isDraggingCtrl ? brand : textPrimary, fontSize: 13, fontWeight: "600" } }, liveLabel),
-            h(Text, { style: { color: textMuted, fontSize: 11 } },
-              hasDetected
-                ? (n + " button" + (n > 1 ? "s" : "") + " detected: " + detectedLabels)
-                : "Default layout shown. Open a chat once to detect your exact buttons.")),
-          !isDefault ? h(Pressable, {
-            onPress: () => { setDragSpacing(null); updateCfg(DEFAULT_CFG); },
-            hitSlop: 8,
-          }, h(Text, { style: { color: brand, fontSize: 12, fontWeight: "600", marginLeft: 10 } }, "Reset")) : null))),
+      }, positionCardBody)),
 
     h(View, { style: { gap: 8 } },
-      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, "SPACING"),
+      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, t.settingsSpacingTitle()),
       h(View, {
         style: {
           backgroundColor: cardBg,
@@ -1706,7 +2387,14 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 exports.default = plugin({
   jsonStorage: { load: true, default: DEFAULT_STORAGE },
   SettingsComponent: Settings,
-  start({ cleanup, jsonStorage }) {
+  start({ cleanup, jsonStorage, plugin: self }) {
+    if (self?.startedLate) {
+      try { self?.requireReload?.(); } catch (e) {}
+    }
+    cleanup(() => {
+      try { self?.requireReload?.(); } catch (e) {}
+    });
+
     storageApi = jsonStorage;
     const apply = () => {
       const raw = jsonStorage.cache;
