@@ -9,7 +9,7 @@ const CFG = {
   chatIdleOpacity: 0.82,
   fadeDelay: 1400,
   minView: 140,
-  chatBottom: 64,          // bas de la barre du chat (px au-dessus de la zone de saisie)
+  chatBottom: 80,          // bas de la barre du chat (px au-dessus de la zone de saisie)
   guildTopPx: 135 + 72,
   guildBottomPx: 2286 + 72,
 };
@@ -374,6 +374,7 @@ function startPlugin() {
       id: null, cid: null, row: null, rows: 0, rowsFor: 0,
       first: null, oldest: null, inverted: false,
       timer: null, fetching: false, drag: false, last: 0, H: 300, sig: "",
+      span: 0, dateId: null,
     }).current;
 
     const cid = Stores.SelectedChannelStore.getChannelId();
@@ -438,6 +439,11 @@ function startPlugin() {
         load(l, idx);
 
         const message = l[idx];
+        const span = s.span || 0;
+        const topRow = Math.min(row, Math.max(0, rows - 1 - span));
+        const frontRow = Math.max(0, Math.min(rows - 1, topRow + Math.round(s.ratio * span)));
+        const frontIdx = Math.max(0, Math.min(l.length - 1, Math.round((frontRow / Math.max(1, rows - 1)) * (l.length - 1))));
+        if (s.dateId !== l[frontIdx].id) { s.dateId = l[frontIdx].id; refresh(); }
         if (row === s.row && s.id === message.id && forceExtreme == null) return;
         quietUntil = Date.now() + 1800;
         findCommands();
@@ -522,6 +528,7 @@ function startPlugin() {
         s.row = (s.first != null) ? s.first : Math.round(s.ratio * Math.max(0, total() - 1));
         s.oldest = (l[0] && l[0].id) ? l[0].id : null;
         s.id = null;
+        s.dateId = null;
         s.base = s.ratio;
         s.baseDy = 0;
         s.drag = true;
@@ -621,6 +628,7 @@ function startPlugin() {
           const tp = pf; pf = pl; pl = tp;
         }
         s.first = first;
+        s.span = Math.max(0, last - first);
         if (!s.drag) s.row = first;
 
         if (e.dragging && !s.drag) cancelSettle();
@@ -657,7 +665,7 @@ function startPlugin() {
       fn.stopAuto();
       cancelSettle();
       pending = null;
-      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: false, fetching: false });
+      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: false, fetching: false, span: 0, dateId: null });
       fn.thumb(1);
     }, [cid]);
 
@@ -698,8 +706,9 @@ function startPlugin() {
     if (!canScroll || !alive) return null;
 
     let date = "";
-    if (drag && s.id) {
-      const current = fn.list().find((m) => m.id === s.id);
+    const dateKey = s.dateId || s.id;
+    if (drag && dateKey) {
+      const current = fn.list().find((m) => m.id === dateKey);
       if (current) {
         const d = new Date(Number(current.timestamp));
         const locale = getLocale();
