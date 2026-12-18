@@ -5,13 +5,13 @@
   "description": "Quick message shortcuts docked in the chat input bar with customizable icon position, optional instant send, and sticker support.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "ChatIcon",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "dependencies": {
     "valenced.api": {
-      "version": ">=1 <2"
+      "version": "1.0.7"
     },
     "discord": {
-      "version": "*"
+      "version": "1.0.7"
     }
   },
   "dist": {

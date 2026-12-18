@@ -1444,6 +1444,24 @@ function startPlugin() {
     }
     if (!body.content && !body.sticker_ids) return { ok: false, error: t.toastEmpty() };
 
+    if (body.sticker_ids?.length) {
+      const msgActions = safe(() => {
+        for (const pair of f.lookupModules(f.filters.withProps("sendStickers", "receiveMessage")) || []) {
+          if (pair?.[0] && typeof pair[0].sendStickers === "function") return pair[0];
+        }
+        return null;
+      }, null);
+      if (msgActions) {
+        await msgActions.sendStickers(
+          channelId,
+          body.sticker_ids,
+          { content: body.content || "", tts: false, invalidEmojis: [], validNonShortcutEmojis: [] },
+          { location: "sticker_reply" }
+        );
+        return { ok: true, method: "msgActions.sendStickers" };
+      }
+    }
+
     const restApi = restApiSafe();
     if (restApi?.post) {
       try {
