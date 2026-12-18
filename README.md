@@ -44,3 +44,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 - **Smooth scroll** setting: glides on slow drags in chats. Off by default for instant scrolling.
 
 </details>
+
+<details>
+<summary><b>Game Activity Toggle</b> : toggle your Game Activity status directly from the YouBar</summary>
+
+- Adds a controller button in the YouBar to turn Game Activity on or off in one tap.
+- Shows your current status at a glance (red crossed-out icon when hidden) and syncs live across Discord.
+- Automatically detects the other buttons in your YouBar.
+- Settings with a live YouBar preview to adjust button position and spacing (`0–24 px`, `12 px` native default), plus reset.
+
+</details>
