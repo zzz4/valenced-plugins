@@ -1,4 +1,4 @@
-﻿let un = [];
+let un = [];
 let alive = false;
 
 export default {
