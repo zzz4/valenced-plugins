@@ -442,7 +442,17 @@ function startPlugin() {
         const span = s.span || 0;
         const topRow = Math.min(row, Math.max(0, rows - 1 - span));
         const frontRow = Math.max(0, Math.min(rows - 1, topRow + Math.round(s.ratio * span)));
-        const frontIdx = Math.max(0, Math.min(l.length - 1, Math.round((frontRow / Math.max(1, rows - 1)) * (l.length - 1))));
+        // lignes reelles du chat : en-tete (si debut du salon), separateur de jour, messages
+        const table = [];
+        if (!(msgs() && msgs().hasMoreBefore)) table.push(0);
+        let day = null;
+        l.forEach((x, i) => {
+          const d = new Date(Number(x.timestamp)).toDateString();
+          if (d !== day) { day = d; table.push(i); }
+          table.push(i);
+        });
+        const k = Math.round(frontRow * (table.length - 1) / Math.max(1, rows - 1));
+        const frontIdx = table[Math.max(0, Math.min(table.length - 1, k))];
         if (s.dateId !== l[frontIdx].id) { s.dateId = l[frontIdx].id; refresh(); }
         if (row === s.row && s.id === message.id && forceExtreme == null) return;
         quietUntil = Date.now() + 1800;
