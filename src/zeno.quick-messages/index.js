@@ -1084,11 +1084,20 @@ const getColor = (names, fb) => safe(() => {
   return fb;
 }, fb);
 
-const showToast = (text, variant = "default", duration = 2200) => {
+let toastSeq = 0;
+let lastToastKey = null;
+
+const showToast = (text, variant = "default", duration = 2200, { replace = false } = {}) => {
   safe(() => {
     const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
+    if (!ToastActionCreators?.open) return;
     const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("ChatIcon");
-    ToastActionCreators?.open?.("quick-messages-toast", {
+    if (replace && lastToastKey) {
+      try { ToastActionCreators.close?.(lastToastKey); } catch (_) {}
+    }
+    const key = replace ? `quick-messages-toast-${++toastSeq}` : "quick-messages-toast";
+    lastToastKey = key;
+    ToastActionCreators.open(key, {
       text,
       icon,
       variant,
@@ -1587,7 +1596,7 @@ function startPlugin() {
     }
 
     sendingNow = true;
-    showToast(t.toastSending(), "default", 15000);
+    showToast(t.toastSending(), "default", 60000, { replace: true });
     try {
       for (let i = 0; i < payloads.length; i++) {
         const res = await postMessagePayload(channelId, payloads[i]);
@@ -1596,12 +1605,12 @@ function startPlugin() {
       }
       dbg.lastError = null;
       log("INFO", `Sent shortcut (${payloads.length} msg) to ${channelId}`);
-      showToast(t.toastSent(), "success");
+      showToast(t.toastSent(), "success", 2400, { replace: true });
     } catch (e) {
       const msg = String(e?.message || e || "").slice(0, 120);
       dbg.lastError = msg;
       log("ERR", "sendShortcut failed: " + msg);
-      showToast(t.toastSendFailed(msg), "critical", 3500);
+      showToast(t.toastSendFailed(msg), "critical", 3500, { replace: true });
     } finally {
       sendingNow = false;
     }
