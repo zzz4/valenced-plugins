@@ -14,8 +14,8 @@
       "versions": {
         "1.0.0": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.0.zip",
-          "sha256": "1073a843c52c7aace823b601932a3804b00f5bfd9b5d43c2d85aa8a7dbea12bd",
-          "size": 3042,
+          "sha256": "c7570ea07ed20a12be65ba48f6d5acd2660a5b90a8da106b03e61601069a60c8",
+          "size": 3119,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
