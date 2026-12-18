@@ -12,23 +12,31 @@ function startPlugin() {
   const CFG = { target: "YouBarNotificationsButton", side: "left", size: 32, margin: 4, marginTop: 0, last: null };
   const showing = () => Stores.UserSettingsProtoStore?.settings?.status?.showCurrentGame?.value !== false;
 
+  // Lazy lookup: modules may not be loaded yet when the plugin starts early
   let M = null;
-  f.getModules(f.filters.withProps("PreloadedUserSettingsActionCreators"), (m) => { M = m; }, { max: 1 });
+  const getMod = () => {
+    if (!M) f.getModules(f.filters.withProps("PreloadedUserSettingsActionCreators"), (m) => { M = m; }, { max: 1 });
+    return M;
+  };
   let SVG = null;
-  f.getModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"), (m) => { SVG = m.Svg ? m : m.default; }, { max: 1 });
+  const getSvg = () => {
+    if (!SVG?.Svg) f.getModules(f.filters.withProps("Svg", "Path", "Mask", "Rect"), (m) => { SVG = m.Svg ? m : m.default; }, { max: 1 });
+    return SVG;
+  };
 
   const upd = (next) => (s) => { if (s.showCurrentGame) s.showCurrentGame.value = next; else s.showCurrentGame = { value: next }; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let goodPath = null;
 
   const setShowing = async (next) => {
-    if (!M) throw new Error("module not found");
-    const delay = M.UserSettingsDelay?.INFREQUENT_USER_ACTION ?? 0;
+    const mod = getMod();
+    if (!mod) throw new Error("module not found");
+    const delay = mod.UserSettingsDelay?.INFREQUENT_USER_ACTION ?? 0;
     const paths = [
-      ["Preloaded.updateAsync", () => M.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), delay)],
-      ["Preloaded.updateAsync(0)", () => M.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), 0)],
-      ["Proto.updateAsync", () => M.UserSettingsProtoActionCreators.updateAsync("status", upd(next), 0)],
-      ["ByType.status.updateAsync", () => M.UserSettingsActionCreatorsByType.status.updateAsync("status", upd(next), 0)],
+      ["Preloaded.updateAsync", () => mod.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), delay)],
+      ["Preloaded.updateAsync(0)", () => mod.PreloadedUserSettingsActionCreators.updateAsync("status", upd(next), 0)],
+      ["Proto.updateAsync", () => mod.UserSettingsProtoActionCreators.updateAsync("status", upd(next), 0)],
+      ["ByType.status.updateAsync", () => mod.UserSettingsActionCreatorsByType.status.updateAsync("status", upd(next), 0)],
     ];
     const ordered = goodPath ? paths.filter((p) => p[0] === goodPath).concat(paths) : paths;
     for (const [label, run] of ordered) {
@@ -57,8 +65,9 @@ function startPlugin() {
   const MASK_BLACK = "M23.27 4.73 19.27 .73 -.27 20.27 3.73 24.27Z";
 
   function Icon({ on, tint, red }) {
-    if (!SVG?.Svg) return h(RN.Text, { style: { color: on ? tint : red, fontSize: 18 } }, "\uD83C\uDFAE");
-    const { Svg, Path, Mask, Rect } = SVG;
+    const svgMod = getSvg();
+    if (!svgMod?.Svg) return h(RN.Text, { style: { color: on ? tint : red, fontSize: 18 } }, "\uD83C\uDFAE");
+    const { Svg, Path, Mask, Rect } = svgMod;
     return h(Svg, { width: 20, height: 20, viewBox: "0 0 24 24" },
       h(Path, { d: GAME, fill: on ? tint : red, mask: !on && Mask ? "url(#gameActivityMask)" : undefined }),
       on ? null : [
