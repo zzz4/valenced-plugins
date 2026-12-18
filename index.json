@@ -38,8 +38,8 @@
       "versions": {
         "1.0.0": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.quick-messages@1.0.0.zip",
-          "sha256": "96fac3823f8075fd65beb8a17484056f0e36444422bebef7f0624d00700d441c",
-          "size": 9395,
+          "sha256": "4b35b8f23f970e738164e339083a9d22e83b60828c90fbf16542e360ee8603c6",
+          "size": 9396,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -50,7 +50,7 @@
           }
         }
       },
-      "icon": "GameControllerIcon"
+      "icon": "ChatIcon"
     },
     "zeno.reply-ping-highlight": {
       "name": "Always Ping Replies",

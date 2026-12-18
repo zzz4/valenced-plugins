@@ -4,7 +4,6 @@
     "name":  "QuickMessages",
     "description":  "Quick message shortcuts docked in the chat input bar with customizable icon position.",
     "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
-    "icon":  "GameControllerIcon",
     "version":  "1.0.0",
     "dependencies":  {
                          "valenced.api":  {
@@ -14,5 +13,8 @@
                                          "version":  "*"
                                      }
                      },
-    "dist":  "index.js"
+    "dist":  {
+                 "script":  "index.js"
+             },
+    "icon":  "ChatIcon"
 }
