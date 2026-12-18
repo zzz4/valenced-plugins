@@ -152,6 +152,9 @@ function startPlugin() {
 
   const hooks = [];
   const findCommands = (force) => {
+    try { findCommandsUnsafe(force); } catch (e) {}
+  };
+  const findCommandsUnsafe = (force) => {
     if (commands) return;
     const now = Date.now();
     if (!force && now - lastLookup < 2000) return;
@@ -163,7 +166,8 @@ function startPlugin() {
       commands = c;
       ["scrollTo", "scrollIntoView", "scrollToBottom"].forEach((key) => {
         if (typeof c[key] !== "function") return;
-        hooks.push(valenced.patcher.instead(c, key, (args, original) => {
+        const safeHook = (k, fnHook) => { try { hooks.push(valenced.patcher.instead(c, k, fnHook)); } catch (e) { /* deja patche par autre chose : on continue sans ce hook */ } };
+        safeHook(key, (args, original) => {
           if (args[0]) chatRef = args[0];
           if (alive && !mine) {
             if (key === "scrollToBottom") cancelSettle();
@@ -177,14 +181,16 @@ function startPlugin() {
             }
           }
           return original.apply(c, args);
-        }));
+        });
       });
       ["updateRows", "clearRows"].forEach((key) => {
         if (typeof c[key] !== "function") return;
-        hooks.push(valenced.patcher.instead(c, key, (args, original) => {
-          if (args[0]) chatRef = args[0];
-          return original.apply(c, args);
-        }));
+        try {
+          hooks.push(valenced.patcher.instead(c, key, (args, original) => {
+            if (args[0]) chatRef = args[0];
+            return original.apply(c, args);
+          }));
+        } catch (e) { /* idem */ }
       });
       return;
     }
@@ -409,7 +415,9 @@ function startPlugin() {
       },
     }), barView(fade, grow, th, guildLeft, guild))));
 
-    return h(React.Fragment, null, list, showBar ? h(SafeBoundary, { key: "zeno-bar-safe" }, bar) : null);
+    // toujours monte (meme vue, memes cles) : evite d'inserer un voisin apres coup dans le parent de la liste
+    const idle = h(RN.View, { key: "zeno-bar", collapsable: false, pointerEvents: "none", style: { position: "absolute", width: 0, height: 0 } });
+    return h(React.Fragment, null, list, h(SafeBoundary, { key: "zeno-bar-safe" }, showBar ? bar : idle));
   }
 
   // ---------- liste des membres ----------
@@ -1029,7 +1037,9 @@ function startPlugin() {
     s.thNow = th;
     s.H = Math.max(40, H - th);
 
-    if (!canScroll || !alive) return null;
+    if (!alive) return null;
+    // ancre toujours montee : monter/demonter la barre selon le salon deplace les vues voisines (crash Fabric)
+    if (!canScroll) return h(RN.View, { ref: anchor, collapsable: false, pointerEvents: "none", style: { height: 0, zIndex: 20 } });
 
     let date = "";
     const dateKey = s.dateId || s.id;
