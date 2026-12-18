@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.game-activity-toggle": {
       "name": "Game Activity Toggle",
-      "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off, with drag-to-reorder and spacing settings.",
+      "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.10"
+        "latest": "1.0.11"
       },
       "versions": {
-        "1.0.10": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.10.zip",
-          "sha256": "a6612b79669fcc94cc7b740029ae022320a8916d3c2b3ea8c375051443bb01e1",
-          "size": 12209,
+        "1.0.11": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.11.zip",
+          "sha256": "76b42db55f6aee3b7e6f589f284a30473f3d147da59f9150ab559eff1ffd2e54",
+          "size": 12181,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
