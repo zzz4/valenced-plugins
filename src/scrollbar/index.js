@@ -688,6 +688,12 @@ function startPlugin() {
         return Math.max(1, l.length + days + (more ? 0 : 1));
       };
 
+      // plage reelle de la ligne du haut : la liste ne peut pas defiler plus loin que (total - lignes visibles),
+      // sinon la barre bouge sans que le chat suive (zone morte en bas)
+      const reach = () => Math.max(0, total() - 1 - (s.inverted ? 0 : (s.span || 0)));
+      const rowAt = (r) => Math.round(Math.max(0, Math.min(1, r)) * reach());
+      const ratioOf = (row) => Math.max(0, Math.min(1, row / Math.max(1, reach())));
+
       const go = (wanted, forceExtreme) => {
         const l = list();
         if (!l.length || !s.cid) return;
@@ -807,7 +813,7 @@ function startPlugin() {
         pending = null;
         s.cid = Stores.SelectedChannelStore.getChannelId();
         const l = list();
-        s.row = (s.first != null) ? s.first : Math.round(s.ratio * Math.max(0, total() - 1));
+        s.row = (s.first != null) ? s.first : rowAt(s.ratio);
         s.oldest = (l[0] && l[0].id) ? l[0].id : null;
         s.id = null;
         s.dateId = null;
@@ -824,12 +830,12 @@ function startPlugin() {
           s.peak = s.edge < 0 ? Math.min(s.peak, dy) : Math.max(s.peak, dy);
           if ((dy - s.peak) * -s.edge < 10) return;
           stopAuto();
-          s.base = Math.max(0.05, Math.min(0.95, ((s.row != null) ? s.row : 0) / Math.max(1, total() - 1)));
+          s.base = Math.max(0.05, Math.min(0.95, ratioOf((s.row != null) ? s.row : 0)));
           s.baseDy = dy;
         }
         const raw = s.base + (dy - s.baseDy) / s.H;
         thumb(raw);
-        go(Math.round(s.ratio * Math.max(0, total() - 1)));
+        go(rowAt(s.ratio));
       };
       const release = () => {
         const l = list();
@@ -841,7 +847,7 @@ function startPlugin() {
           s.last = 0;
           if (edgeDir < 0 || s.ratio <= 0) { thumb(0); go(0, "top"); }
           else if (edgeDir > 0 || s.ratio >= 1) { thumb(1); go(total() - 1, "bottom"); }
-          else if (l.length > 1) { s.row = null; go(Math.round(s.ratio * Math.max(0, total() - 1))); }
+          else if (l.length > 1) { s.row = null; go(rowAt(s.ratio)); }
         }
         settle();
         setDrag(false);
