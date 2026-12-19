@@ -1,4 +1,4 @@
-{
+﻿{
   "format": 1,
   "id": "zeno.video-shrink",
   "name": "Video Shrink",
@@ -8,10 +8,10 @@
   "version": "1.15.13",
   "dependencies": {
     "valenced.api": {
-      "version": "1.15.13"
+      "version": ">=1 <2"
     },
     "discord": {
-      "version": "1.15.13"
+      "version": "*"
     }
   },
   "dist": {
