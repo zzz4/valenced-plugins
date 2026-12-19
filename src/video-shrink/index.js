@@ -16,7 +16,8 @@
   const REDDIT_REGEX = /https?:\/\/(?:www\.|m\.|old\.)?(?:reddit\.com\/[^\s<>]+|redd\.it\/[^\s<>]+|v\.redd\.it\/[^\s<>]+)/i;
   const PIXIV_REGEX = /https?:\/\/(?:www\.|m\.)?pixiv\.net\/(?:(?:[a-z]{2}\/)?artworks\/(\d+)|member_illust\.php\?[^\s<>]*illust_id=(\d+))/i;
   const PIXIV_REFERER = "https://www.pixiv.net/";
-  const PIXIV_MIRRORS = ["i.pixiv.re", "i.pixiv.cat", "i.pixiv.nl"];
+  const PIXIV_MIRRORS = ["i.pximg.net", "i.pixiv.re", "i.pixiv.cat", "i.pixiv.nl"];
+
 
   const PLATFORMS = [
     { id: "tiktok", label: "TikTok", desc: "tiktok.com, vm.tiktok.com, vt.tiktok.com", regex: TIKTOK_REGEX },
@@ -144,6 +145,8 @@
       detectTitle: "Media Link Detected", detectBody: "Upload this video/photo directly as a file, or send the link normally?",
       uploadMedia: "Upload Media", sendLinkNormally: "Send Link Normally",
       settingsTitle: "Supported Platforms", qualityTitle: "Upload quality", settingsNote: "Disable a platform to send its links normally without showing the upload popup.",
+      spoiler: "Spoiler",
+
     },
     fr: {
       preparing: "Pr\u00e9paration...", readingIndex: "Lecture de l'index...", preparingUpload: "Pr\u00e9paration de l'envoi...",
@@ -163,6 +166,8 @@
       detectTitle: "Lien m\u00e9dia d\u00e9tect\u00e9", detectBody: "Envoyer cette vid\u00e9o/photo directement en fichier, ou envoyer le lien normalement ?",
       uploadMedia: "Envoyer le m\u00e9dia", sendLinkNormally: "Envoyer le lien",
       settingsTitle: "Plateformes prises en charge", qualityTitle: "Qualit\u00e9 d'envoi", settingsNote: "D\u00e9sactive une plateforme pour envoyer ses liens normalement sans afficher le popup.",
+      spoiler: "Spoiler",
+
     },
     es: {
       preparing: "Preparando...", readingIndex: "Leyendo \u00edndice...", preparingUpload: "Preparando subida...",
@@ -324,7 +329,13 @@
     settingsTitle: () => getDict().settingsTitle || I18N.en.settingsTitle,
     qualityTitle: () => getDict().qualityTitle || I18N.en.qualityTitle,
     settingsNote: () => getDict().settingsNote || I18N.en.settingsNote,
+    spoiler: () => getDict().spoiler || I18N.en.spoiler,
   };
+  function withSpoilerPrefix(filename, spoiler) {
+    if (!spoiler || !filename) return filename;
+    return String(filename).startsWith("SPOILER_") ? filename : `SPOILER_${filename}`;
+  }
+
   let progressText = "";
   const progressSubs = new Set();
   function setProgress(text) {
@@ -1292,7 +1303,8 @@
 
   // --- 5. PIXIV (/touch API + R-18 + multi-pages + direct i.pximg.net + Ugoira->GIF89a) ---
   const PIXIV_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-  let lastPixivMirror = "i.pximg.net";
+  let lastPixivMirror = "";
+
 
   const isPixivPlaceholder = (url) =>
     !url ||
@@ -1374,10 +1386,9 @@
     if (!/^https?:\/\/i(?:-cf)?\.pximg\.net/i.test(pxUrl)) {
       return [{ host: null, url: pxUrl, referer: false }];
     }
-    const hosts = ["i.pximg.net", ...PIXIV_MIRRORS];
-    const order = lastPixivMirror && hosts.includes(lastPixivMirror)
-      ? [lastPixivMirror, ...hosts.filter((h) => h !== lastPixivMirror)]
-      : hosts;
+    const order = lastPixivMirror && PIXIV_MIRRORS.includes(lastPixivMirror)
+      ? [lastPixivMirror, ...PIXIV_MIRRORS.filter((h) => h !== lastPixivMirror)]
+      : PIXIV_MIRRORS;
     return order.map((host) => ({
       host,
       url: host === "i.pximg.net"
@@ -1386,6 +1397,7 @@
       referer: host === "i.pximg.net",
     }));
   }
+
 
   async function probePixivSize(pxUrl, qualityLabel, baseName, job) {
     for (const cand of pixivMirrorUrls(pxUrl)) {
@@ -1420,227 +1432,416 @@
     return null;
   }
 
-  async function downloadPixivBytes(pxUrl, baseName, maxBytes, job, onProgress, ua, expectZip) { if (ua === undefined) ua = PIXIV_UA; if (expectZip === undefined) expectZip = false;
-    let lastErr = null;
-    for (const cand of pixivMirrorUrls(pxUrl)) {
-      job?.check();
-      const res = await new Promise((resolve) => {
-        if (job?.cancelled) return resolve({ aborted: true });
-        let settled = false;
-        let expectedTotal = 0;
-        let ct = "";
-        let lastUi = 0;
-        const xhr = new XMLHttpRequest();
-        job?.xhrs?.add(xhr);
+  const _safeJson = (v) => {
+    if (typeof v === "object" && v !== null) return v;
+    try { return JSON.parse(String(v || "")); } catch (_) { return null; }
+  };
 
-        const timeoutMs = expectZip ? 35000 : 22000;
-        const timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          job?.xhrs?.delete(xhr);
-          try { xhr.abort(); } catch (_) {}
-          resolve({ error: "Timeout" });
-        }, timeoutMs + 1000);
-
-        const finish = (obj) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          job?.xhrs?.delete(xhr);
-          resolve(obj);
-        };
-
-        xhr.open("GET", cand.url);
-        xhr.responseType = "arraybuffer";
-        xhr.timeout = timeoutMs;
-        try { xhr.setRequestHeader("User-Agent", ua); } catch (_) {}
-        if (cand.referer) {
-          try { xhr.setRequestHeader("Referer", PIXIV_REFERER); } catch (_) {}
-        }
-
-        xhr.onreadystatechange = () => {
-          if (xhr.readyState === 2 && !settled) {
-            const st = xhr.status;
-            ct = String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
-            const cl = Number(xhr.getResponseHeader("Content-Length") || 0);
-            expectedTotal = cl > 0 ? cl : 0;
-            if (st < 200 || st >= 300) {
-              finish({ error: `HTTP ${st}` });
-              try { xhr.abort(); } catch (_) {}
-              return;
-            }
-            if (expectZip) {
-              if (!ct.includes("zip") && !ct.includes("octet-stream")) {
-                finish({ error: `Unexpected type ${ct || "unknown"}` });
-                try { xhr.abort(); } catch (_) {}
-                return;
-              }
-            } else if (!ct.startsWith("image/")) {
-              finish({ error: `Unexpected type ${ct || "unknown"}` });
-              try { xhr.abort(); } catch (_) {}
-              return;
-            }
-            if (expectedTotal > 0 && expectedTotal > maxBytes) {
-              finish({ tooLarge: true, sizeBytes: expectedTotal });
-              try { xhr.abort(); } catch (_) {}
-            }
-          }
-        };
-
-        xhr.onprogress = (e) => {
-          if (settled) return;
-          if (e && e.loaded > maxBytes) {
-            finish({ tooLarge: true, sizeBytes: e.total > 0 ? e.total : e.loaded });
-            try { xhr.abort(); } catch (_) {}
-            return;
-          }
-          const tot = (e && e.total > 0) ? e.total : expectedTotal;
-          if (onProgress && tot > 0 && e && e.loaded >= 0) {
-            const now = Date.now();
-            if (now - lastUi >= 120 || e.loaded >= tot) {
-              lastUi = now;
-              onProgress(Math.min(99, Math.floor((e.loaded * 100) / tot)));
-            }
-          }
-        };
-
-        xhr.onload = () => {
-          if (settled) return;
-          if (xhr.status < 200 || xhr.status >= 300) {
-            return finish({ error: `HTTP ${xhr.status}` });
-          }
-          const buf = xhr.response;
-          const bytes = buf ? new Uint8Array(buf) : new Uint8Array(0);
-          if (!bytes.length) return finish({ error: "Empty body" });
-          if (bytes.length > maxBytes) return finish({ tooLarge: true, sizeBytes: bytes.length });
-          if (cand.host) lastPixivMirror = cand.host;
-          if (expectZip) {
-            return finish({ ok: true, bytes, size: bytes.length, mimeType: "application/zip", filename: `${baseName}.zip` });
-          }
-          const finalUrl = xhr.responseURL || cand.url;
-          const finalCt = ct || String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
-          const info = inferMimeAndExt(finalUrl, finalCt, true);
-          finish({
-            ok: true,
-            bytes,
-            size: bytes.length,
-            mimeType: info.mimeType,
-            filename: `${baseName}.${info.ext}`,
-          });
-        };
-
-        xhr.onerror = () => finish({ error: "Network error" });
-        xhr.ontimeout = () => finish({ error: "Timeout" });
-        xhr.onabort = () => finish({ aborted: true });
+  function getRestApi() {
+    const isRest = (o) =>
+      o &&
+      typeof o.post === "function" &&
+      typeof o.get === "function" &&
+      (typeof o.put === "function" ||
+        typeof o.patch === "function" ||
+        typeof o.del === "function" ||
+        typeof o.getAPIBaseURL === "function");
+    const check = (m) => {
+      if (isRest(m)) return m;
+      if (isRest(m?.default)) return m.default;
+      if (isRest(m?.HTTPUtils)) return m.HTTPUtils;
+      if (isRest(m?.HTTP)) return m.HTTP;
+      if (isRest(m?.RestAPI)) return m.RestAPI;
+      return null;
+    };
+    for (const root of [valenced.discord?.modules, valenced.discord?.utils, valenced.discord?.common]) {
+      if (!root || typeof root !== "object") continue;
+      for (const k of Object.keys(root)) {
         try {
-          xhr.send();
-        } catch (e) {
-          finish({ error: String(e) });
-        }
-      });
-
-      if (res.aborted) {
-        job?.check();
-        lastErr = "Aborted";
-        continue;
+          const hit = check(root[k]);
+          if (hit) return hit;
+        } catch (_) {}
       }
-      if (res.tooLarge) return res;
-      if (res.ok) return res;
-      lastErr = res.error || "Mirror error";
     }
-    return { ok: false, error: lastErr || "Mirror unavailable" };
+    const finders = valenced.modules?.finders;
+    if (finders) {
+      for (const props of [
+        ["getAPIBaseURL", "post"],
+        ["get", "post", "put", "patch", "del"],
+        ["HTTPUtils"],
+        ["RestAPI"],
+      ]) {
+        try {
+          const hit = check(finders.byProps?.(...props));
+          if (hit) return hit;
+          const many = finders.findByPropsAll?.(...props);
+          if (Array.isArray(many)) {
+            for (const m of many) {
+              const h2 = check(m);
+              if (h2) return h2;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+    return null;
   }
 
-  // Telechargement d'un zip (ugoira) : GET arraybuffer + onload, comme le script de test (pas d'abandon en cours
-  // de route). Ecrit en chaine de promesses (sans async/await) ; zipTrace garde les etapes pour les diagnostics.
-  const zipTrace = [];
-  function fetchZipOnce(cand, maxBytes, job, onProgress) {
-    return new Promise((resolve) => {
-      const xhr = new XMLHttpRequest();
-      let settled = false;
-      let timer = null;
-      let lastUi = 0;
-      const timeoutMs = 40000;
-      if (job && job.xhrs) job.xhrs.add(xhr);
-      const done = (o) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        if (job && job.xhrs) job.xhrs.delete(xhr);
-        resolve(o);
-      };
-      timer = setTimeout(() => {
-        try { xhr.abort(); } catch (_) {}
-        done({ error: "timeout" });
-      }, timeoutMs + 1000);
-      xhr.open("GET", cand.url);
-      xhr.responseType = "arraybuffer";
-      xhr.timeout = timeoutMs;
-      try { xhr.setRequestHeader("User-Agent", PIXIV_UA); } catch (_) {}
-      if (cand.referer) {
-        try { xhr.setRequestHeader("Referer", PIXIV_REFERER); } catch (_) {}
+  async function discordJsonPost(path, body, TokenStore, job) {
+    const token = TokenStore?.getToken?.();
+    if (token) {
+      const x = await xhrRequest(
+        "POST",
+        `https://discord.com/api/v9${path}`,
+        {
+          headers: { Authorization: token, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        job
+      );
+      if (x.status !== 401) {
+        return { status: x.status, data: _safeJson(x.responseText), raw: String(x.responseText || "") };
       }
-      xhr.onprogress = (e) => {
-        if (!onProgress || !e || !(e.total > 0)) return;
-        const now = Date.now();
-        if (now - lastUi >= 120) {
-          lastUi = now;
-          try { onProgress(Math.min(99, Math.floor((e.loaded * 100) / e.total))); } catch (_) {}
+      const restFallback = getRestApi();
+      if (!restFallback) {
+        return { status: x.status, data: _safeJson(x.responseText), raw: String(x.responseText || "") };
+      }
+    }
+    const rest = getRestApi();
+    if (!rest) throw new Error("Missing Discord auth token");
+    job?.check();
+    try {
+      const r = await rest.post({ url: path, body });
+      const data = typeof r?.body === "object" && r.body !== null ? r.body : _safeJson(r?.body ?? r?.text);
+      const raw = String(r?.text || (r?.body ? JSON.stringify(r.body) : ""));
+      return { status: Number(r?.status ?? (r?.ok ? 200 : 500)), data, raw };
+    } catch (e) {
+      const data = typeof e?.body === "object" && e.body !== null ? e.body : _safeJson(e?.body ?? e?.text);
+      const raw = String(e?.text || (e?.body ? JSON.stringify(e.body) : "") || e?.message || "");
+      return { status: Number(e?.status ?? e?.body?.status ?? 500), data, raw };
+    }
+  }
+
+  const PX_DL_CONN = 8;
+  const PX_DL_PROBE = 1 * MB;
+  const PX_DL_SEG_MIN = 1 * MB;
+  const PX_DL_SEG_MAX = 4 * MB;
+  const PX_DL_STAGGER = 1200;
+  const PX_DL_IDLE = 12000;
+
+  const _pxLimiter = (n) => {
+    let active = 0;
+    const q = [];
+    const pump = () => {
+      while (active < n && q.length) {
+        const item = q.shift();
+        active++;
+        let p;
+        try { p = Promise.resolve(item.fn()); } catch (e) { p = Promise.reject(e); }
+        p.then(
+          (v) => { active--; item.res(v); pump(); },
+          (e) => { active--; item.rej(e); pump(); }
+        );
+      }
+    };
+    return (fn) => new Promise((res, rej) => { q.push({ fn, res, rej }); pump(); });
+  };
+  const pxSlot = _pxLimiter(PX_DL_CONN);
+
+  const pxCheckCt = (ct, expectZip) =>
+    expectZip ? (!ct.includes("zip") && !ct.includes("octet-stream")) : !ct.startsWith("image/");
+
+  const pxHeaders = (cand, ua) => {
+    const h = { "User-Agent": ua || PIXIV_UA };
+    if (cand.referer) h.Referer = PIXIV_REFERER;
+    return h;
+  };
+
+  function pxGetBin(url, opts, job) {
+    const headers = opts?.headers || {};
+    const idle = opts?.idle || PX_DL_IDLE;
+    const onHead = opts?.onHead;
+    if (job?.cancelled) {
+      return { promise: Promise.resolve({ aborted: true }), abort: () => {} };
+    }
+    const x = new XMLHttpRequest();
+    job?.xhrs?.add(x);
+    let done = false, tid = 0, headed = false, resolveP;
+    const promise = new Promise((resolve) => { resolveP = resolve; });
+    const end = (v) => {
+      if (done) return;
+      done = true;
+      clearTimeout(tid);
+      job?.xhrs?.delete(x);
+      resolveP(v);
+    };
+    const arm = () => {
+      clearTimeout(tid);
+      tid = setTimeout(() => { try { x.abort(); } catch (_) {} end({ error: "Timeout" }); }, idle);
+    };
+    const abort = () => { try { x.abort(); } catch (_) {} end({ aborted: true }); };
+    x.open("GET", url);
+    x.responseType = "arraybuffer";
+    for (const k of Object.keys(headers)) { try { x.setRequestHeader(k, headers[k]); } catch (_) {} }
+    x.onreadystatechange = () => {
+      if (done) return;
+      arm();
+      if (x.readyState >= 2 && x.status > 0 && !headed) {
+        headed = true;
+        let keep = true;
+        try { keep = onHead ? onHead(x) !== false : true; } catch (_) {}
+        if (!keep) abort();
+      }
+    };
+    x.onprogress = () => { if (!done) arm(); };
+    x.onload = () => end({ x });
+    x.onerror = () => end({ error: "Network error" });
+    x.ontimeout = () => end({ error: "Timeout" });
+    x.onabort = () => end({ aborted: true });
+    arm();
+    try { x.send(null); } catch (e) { end({ error: (e && e.message) || "send failed" }); }
+    return { promise, abort };
+  }
+
+  function pxStartProbe(cand, limit, expectZip, ua, job) {
+    const info = { total: 0, ranged: false, ct: "", big: false, bad: "" };
+    const hdrs = pxHeaders(cand, ua);
+    hdrs.Range = `bytes=0-${PX_DL_PROBE - 1}`;
+    const h = pxGetBin(cand.url, {
+      headers: hdrs,
+      onHead: (x) => {
+        info.ct = String(x.getResponseHeader("Content-Type") || "").toLowerCase();
+        if (x.status === 206) {
+          const m = /\/(\d+)\s*$/.exec(String(x.getResponseHeader("Content-Range") || ""));
+          info.total = m ? Number(m[1]) : 0;
+          info.ranged = true;
+        } else {
+          info.total = Number(x.getResponseHeader("Content-Length")) || 0;
         }
+        if (x.status < 200 || x.status >= 300) { info.bad = `HTTP ${x.status}`; return false; }
+        if (pxCheckCt(info.ct, expectZip)) { info.bad = `Type ${info.ct || "unknown"}`; return false; }
+        if (info.total > limit) { info.big = true; return false; }
+        return true;
+      },
+    }, job);
+    const promise = h.promise.then((r) => {
+      if (info.big) return { tooLarge: true, size: info.total, sizeBytes: info.total };
+      if (info.bad) return { ok: false, error: info.bad };
+      if (r.error) return { ok: false, error: r.error };
+      if (r.aborted) return { ok: false, error: "Aborted", aborted: true };
+      const x = r.x;
+      if (x.status < 200 || x.status >= 300) return { ok: false, error: `HTTP ${x.status}` };
+      const first = new Uint8Array(x.response || 0);
+      if (!first.length) return { ok: false, error: "Empty" };
+      return { ok: true, c: cand, info, first, finalUrl: x.responseURL || cand.url };
+    });
+    return { promise, abort: h.abort };
+  }
+
+  function pxRaceProbes(cands, limit, expectZip, ua, job) {
+    return new Promise((resolve) => {
+      const hs = [], timers = [];
+      let finished = false, failures = 0, lastErr = "Mirror unavailable";
+      const stopAll = (keepIdx) => {
+        timers.forEach(clearTimeout);
+        hs.forEach((o, j) => { if (o && j !== keepIdx) o.abort(); });
       };
-      xhr.onload = () => {
-        if (xhr.status < 200 || xhr.status >= 300) return done({ error: "HTTP " + xhr.status });
-        const ct = String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
-        if (ct.indexOf("zip") < 0 && ct.indexOf("octet-stream") < 0) return done({ error: "type " + (ct || "unknown") });
-        const bytes = xhr.response ? new Uint8Array(xhr.response) : new Uint8Array(0);
-        if (!bytes.length) return done({ error: "empty body" });
-        if (bytes.length > maxBytes) return done({ tooLarge: true, size: bytes.length });
-        done({ ok: true, bytes });
+      const launch = (i) => {
+        if (finished || i >= cands.length || hs[i]) return;
+        if (job?.cancelled) {
+          finished = true;
+          stopAll(-1);
+          resolve({ aborted: true });
+          return;
+        }
+        const h = pxStartProbe(cands[i], limit, expectZip, ua, job);
+        hs[i] = h;
+        h.promise.then((r) => {
+          if (finished) return;
+          if (job?.cancelled) {
+            finished = true;
+            stopAll(-1);
+            resolve({ aborted: true });
+            return;
+          }
+          if (r.ok || r.tooLarge) {
+            finished = true;
+            stopAll(i);
+            resolve(r);
+            return;
+          }
+          lastErr = r.error || lastErr;
+          failures++;
+          if (failures >= cands.length) {
+            finished = true;
+            stopAll(-1);
+            resolve({ ok: false, error: lastErr });
+            return;
+          }
+          launch(i + 1);
+        });
       };
-      xhr.onerror = () => done({ error: "network error" });
-      xhr.ontimeout = () => done({ error: "timeout" });
-      xhr.onabort = () => done({ aborted: true });
-      try {
-        xhr.send();
-      } catch (e) {
-        done({ error: String(e) });
-      }
+      launch(0);
+      for (let i = 1; i < cands.length; i++) timers.push(setTimeout(() => launch(i), i * PX_DL_STAGGER));
     });
   }
 
-  function downloadPixivZip(pxUrl, baseName, maxBytes, job, onProgress) {
-    const cands = pixivMirrorUrls(pxUrl);
-    const reasons = [];
-    zipTrace.push("start:" + cands.length);
-    const attempt = (i) => {
-      if (i >= cands.length) {
-        zipTrace.push("end");
-        return Promise.resolve({ ok: false, error: reasons.length ? reasons.join(", ") : "no mirror to try" });
+  async function pxFetchRange(cand, a, b, ua, state, job) {
+    for (let t = 0; t < 3 && !state.dead && !job?.cancelled; t++) {
+      const hdrs = pxHeaders(cand, ua);
+      hdrs.Range = `bytes=${a}-${b}`;
+      const r = await pxSlot(() => (state.dead || job?.cancelled ? Promise.resolve({}) : pxGetBin(cand.url, { headers: hdrs }, job).promise));
+      const x = r.x;
+      if (x && x.status === 206 && x.response && x.response.byteLength === b - a + 1) {
+        return new Uint8Array(x.response);
       }
-      if (job && job.cancelled) return Promise.reject(new Error(CANCELLED));
-      const cand = cands[i];
-      const label = cand.host || "direct";
-      zipTrace.push("try:" + label);
-      return fetchZipOnce(cand, maxBytes, job, onProgress).then((res) => {
-        zipTrace.push("res:" + label + ":" + (res.ok ? "ok" : res.tooLarge ? "big" : res.aborted ? "abort" : res.error));
-        if (res.aborted) {
-          if (job && job.cancelled) throw new Error(CANCELLED);
-          reasons.push(label + ": aborted");
-          return attempt(i + 1);
-        }
-        if (res.tooLarge) {
-          return { ok: false, tooLarge: true, sizeBytes: res.size, error: "too large (" + (res.size / MB).toFixed(1) + " MB)" };
-        }
-        if (res.ok) {
-          if (cand.host) lastPixivMirror = cand.host;
-          return { ok: true, bytes: res.bytes, size: res.bytes.length, mimeType: "application/zip", filename: baseName + ".zip" };
-        }
-        reasons.push(label + ": " + res.error);
-        return attempt(i + 1);
-      });
-    };
-    return attempt(0);
+    }
+    return null;
   }
+
+  async function pxFetchWhole(cand, limit, ua, job) {
+    let big = 0;
+    const r = await pxSlot(() => pxGetBin(cand.url, {
+      headers: pxHeaders(cand, ua),
+      onHead: (x) => {
+        const len = Number(x.getResponseHeader("Content-Length")) || 0;
+        if (len > limit) { big = len; return false; }
+        return true;
+      },
+    }, job).promise);
+    if (big) return { tooLarge: true, size: big, sizeBytes: big };
+    if (!r.x || r.x.status < 200 || r.x.status >= 300) return null;
+    return { bytes: new Uint8Array(r.x.response || 0), finalUrl: r.x.responseURL || cand.url };
+  }
+
+  async function pxFetchBody(won, limit, ua, onProgress, job) {
+    const c = won.c, info = won.info, first = won.first;
+    if (!info.ranged || (info.total && first.length >= info.total)) {
+      if (onProgress) onProgress(100);
+      return { bytes: first, finalUrl: won.finalUrl };
+    }
+    if (!info.total) {
+      const w = await pxFetchWhole(c, limit, ua, job);
+      if (!w) return { fail: "Download failed" };
+      if (w.tooLarge) return { tooLarge: true, size: w.size, sizeBytes: w.size };
+      if (onProgress) onProgress(100);
+      return { bytes: w.bytes, finalUrl: w.finalUrl };
+    }
+    const total = info.total;
+    const out = new Uint8Array(total);
+    out.set(first, 0);
+    const state = { dead: false };
+    let got = first.length;
+    if (onProgress) onProgress(Math.min(100, Math.floor((got * 100) / total)));
+    const jobs = [];
+    const seg = Math.max(PX_DL_SEG_MIN, Math.min(PX_DL_SEG_MAX, Math.ceil((total - first.length) / PX_DL_CONN / 65536) * 65536));
+    const addJob = (a, b) => {
+      jobs.push(pxFetchRange(c, a, b, ua, state, job).then((u8) => {
+        if (!u8) { state.dead = true; return false; }
+        out.set(u8, a);
+        got += u8.length;
+        if (onProgress) onProgress(Math.min(100, Math.floor((got * 100) / total)));
+        return true;
+      }));
+    };
+    for (let a = first.length; a < total; a += seg) addJob(a, Math.min(a + seg, total) - 1);
+    const oks = await Promise.all(jobs);
+    for (let i = 0; i < oks.length; i++) if (!oks[i]) { state.dead = true; return { fail: "Segment failed" }; }
+    return { bytes: out, finalUrl: won.finalUrl };
+  }
+
+  async function pxTryDownload(pxUrl, baseName, limit, job, onProgress, ua, expectZip, skipHost) {
+    const all = pixivMirrorUrls(pxUrl);
+    const cands = skipHost ? all.filter((c) => c.host !== skipHost) : all;
+    if (!cands.length) return { ok: false, error: "Mirror unavailable" };
+    let won = await pxRaceProbes(cands, limit, expectZip, ua, job);
+    if (won?.aborted) return won;
+    if (!won) {
+      for (let i = 0; i < cands.length && !(won && (won.ok || won.tooLarge)); i++) {
+        job?.check();
+        won = await pxStartProbe(cands[i], limit, expectZip, ua, job).promise;
+      }
+    }
+    if (!won) return { ok: false, error: "No response" };
+    if (won.tooLarge) return { tooLarge: true, size: won.size, sizeBytes: won.size };
+    if (!won.ok) return { ok: false, error: won.error || "Mirror unavailable" };
+    let body = null, err = "";
+    try { body = await pxFetchBody(won, limit, ua, onProgress, job); } catch (e) { err = (e && e.message) || String(e); }
+    job?.check();
+    if (!body || body.fail) {
+      return { ok: false, error: err || (body && body.fail) || "Download failed", retryHost: won.c.host };
+    }
+    if (body.tooLarge) return { tooLarge: true, size: body.size, sizeBytes: body.size };
+    const bytes = body.bytes;
+    if (bytes.length > limit) return { tooLarge: true, size: bytes.length, sizeBytes: bytes.length };
+    if (won.c.host) lastPixivMirror = won.c.host;
+    if (expectZip) return { ok: true, bytes, size: bytes.length, mimeType: "application/zip", filename: `${baseName}.zip` };
+    const inf = inferMimeAndExt(body.finalUrl, won.info.ct, true);
+    return { ok: true, bytes, size: bytes.length, mimeType: inf.mimeType, filename: `${baseName}.${inf.ext}` };
+  }
+
+  async function pxDownloadLegacy(pxUrl, baseName, limit, job, onProgress, ua, expectZip) {
+    let lastErr = "Mirror unavailable";
+    for (const c of pixivMirrorUrls(pxUrl)) {
+      job?.check();
+      const res = await new Promise((resolve) => {
+        if (job?.cancelled) return resolve({ aborted: true });
+        const x = new XMLHttpRequest();
+        job?.xhrs?.add(x);
+        const finish = (v) => { job?.xhrs?.delete(x); resolve(v); };
+        x.open("GET", c.url);
+        x.responseType = "arraybuffer";
+        x.timeout = expectZip ? 20000 : 10000;
+        const hdrs = pxHeaders(c, ua);
+        for (const k of Object.keys(hdrs)) { try { x.setRequestHeader(k, hdrs[k]); } catch (_) {} }
+        if (onProgress) {
+          x.onprogress = (e) => {
+            if (e && e.lengthComputable && e.total > 0) {
+              onProgress(Math.min(100, Math.floor((e.loaded * 100) / e.total)));
+            }
+          };
+        }
+        x.onload = () => finish({ x });
+        x.onerror = () => finish({ error: "Network error" });
+        x.ontimeout = () => finish({ error: "Timeout" });
+        x.onabort = () => finish({ aborted: true });
+        try { x.send(null); } catch (e) { finish({ error: (e && e.message) || "send failed" }); }
+      });
+      if (res.aborted) { job?.check(); continue; }
+      if (res.error) { lastErr = res.error; continue; }
+      const x = res.x;
+      if (x.status < 200 || x.status >= 300) { lastErr = `HTTP ${x.status}`; continue; }
+      const ct = String(x.getResponseHeader("Content-Type") || "").toLowerCase();
+      if (pxCheckCt(ct, expectZip)) { lastErr = `Type ${ct || "unknown"}`; continue; }
+      const bytes = new Uint8Array(x.response || 0);
+      if (!bytes.length) { lastErr = "Empty"; continue; }
+      if (bytes.length > limit) return { tooLarge: true, size: bytes.length, sizeBytes: bytes.length };
+      if (c.host) lastPixivMirror = c.host;
+      if (onProgress) onProgress(100);
+      if (expectZip) return { ok: true, bytes, size: bytes.length, mimeType: "application/zip", filename: `${baseName}.zip` };
+      const inf = inferMimeAndExt(x.responseURL || c.url, ct, true);
+      return { ok: true, bytes, size: bytes.length, mimeType: inf.mimeType, filename: `${baseName}.${inf.ext}` };
+    }
+    return { ok: false, error: lastErr };
+  }
+
+  async function pxDownload(pxUrl, baseName, maxBytes, job, onProgress, ua = PIXIV_UA, expectZip = false) {
+    let r = null;
+    try {
+      r = await pxTryDownload(pxUrl, baseName, maxBytes, job, onProgress, ua, expectZip, null);
+      job?.check();
+      if (r && r.retryHost) {
+        r = await pxTryDownload(pxUrl, baseName, maxBytes, job, onProgress, ua, expectZip, r.retryHost);
+        job?.check();
+      }
+    } catch (e) {
+      if (e?.message === CANCELLED || job?.cancelled) throw e;
+      r = { ok: false, error: "exception: " + ((e && e.message) || String(e)) };
+    }
+    if (r && (r.ok || r.tooLarge)) return r;
+    return await pxDownloadLegacy(pxUrl, baseName, maxBytes, job, onProgress, ua, expectZip);
+  }
+
 
   // --- ZIP reader (STORE + DEFLATE via DecompressionStream) ---
   const _u16le = (b, o) => b[o] | (b[o + 1] << 8);
@@ -2129,23 +2330,36 @@
   const H264Mp4Writer = (w, h, qpIn = 20) => {
     w &= ~1; h &= ~1;
     const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16), cw = mbW * 16, ch = mbH * 16, hw = cw >> 1, hh = ch >> 1;
-    const QP = Math.max(14, Math.min(46, qpIn | 0));
-    const QPC = QP < 30 ? QP : _QPC_TAB[QP - 30];
     const mkQ = (qp) => {
       const mft = _MFt[qp % 6], vt = _Vt[qp % 6], sh = (qp / 6) | 0, qbits = 15 + sh;
       const mfMap = new Int32Array(16), vMap = new Int32Array(16);
       for (let i = 0; i < 16; i++) { mfMap[i] = mft[_CLS[i]]; vMap[i] = vt[_CLS[i]]; }
       return { qp, mft, mf0: mft[0], v0: vt[0], mfMap, vMap, sh, qbits, f: ((1 << qbits) / 3) | 0, fi: ((1 << qbits) / 6) | 0 };
     };
-    const QL = mkQ(QP), QC = mkQ(QPC);
-    const qLmf = QL.mfMap, qLv = QL.vMap, qLmf0 = QL.mf0, qLv0 = QL.v0, qLf = QL.f, qLfi = QL.fi, qLqb = QL.qbits, qLsh = QL.sh, qLshDC = qLsh - 2;
-    const qCmf = QC.mfMap, qCv = QC.vMap, qCmf0 = QC.mf0, qCv0 = QC.v0, qCf = QC.f, qCfi = QC.fi, qCqb = QC.qbits, qCsh = QC.sh;
     const zthr = (Q, mf) => (((1 << Q.qbits) - Q.fi - 1) / mf);
-    const safeD = Math.max(0, Math.floor(Math.min(
-      zthr(QL, QL.mft[0]) / 16, zthr(QL, QL.mft[2]) / 24, zthr(QL, QL.mft[1]) / 36,
-      zthr(QC, QC.mft[0]) / 16, zthr(QC, QC.mft[2]) / 24, zthr(QC, QC.mft[1]) / 36,
-      ((2 * ((1 << QC.qbits) - QC.fi) - 1) / QC.mf0) / 64
-    )));
+    const qCache = new Map();
+    const tabFor = (qpRaw) => {
+      const qp = Math.max(14, Math.min(46, qpRaw | 0));
+      let t = qCache.get(qp);
+      if (t) return t;
+      const qpc = qp < 30 ? qp : _QPC_TAB[qp - 30];
+      const QL = mkQ(qp), QC = mkQ(qpc);
+      const lumaD = Math.min(zthr(QL, QL.mft[0]) / 16, zthr(QL, QL.mft[2]) / 24, zthr(QL, QL.mft[1]) / 36);
+      const chromaD = Math.min(zthr(QC, QC.mft[0]) / 16, zthr(QC, QC.mft[2]) / 24, zthr(QC, QC.mft[1]) / 36);
+      const dcD = ((2 * ((1 << QC.qbits) - QC.fi) - 1) / QC.mf0) / 64;
+      t = {
+        qp,
+        qLmf: QL.mfMap, qLv: QL.vMap, qLmf0: QL.mf0, qLv0: QL.v0, qLf: QL.f, qLfi: QL.fi, qLqb: QL.qbits, qLsh: QL.sh, qLshDC: QL.sh - 2,
+        qCmf: QC.mfMap, qCv: QC.vMap, qCmf0: QC.mf0, qCv0: QC.v0, qCf: QC.f, qCfi: QC.fi, qCqb: QC.qbits, qCsh: QC.sh,
+        safeD: Math.max(0, Math.floor(Math.min(lumaD, chromaD, dcD))),
+        safeDL: Math.max(0, Math.floor(lumaD)),
+        safeDC: Math.max(0, Math.floor(chromaD)),
+      };
+      qCache.set(qp, t);
+      return t;
+    };
+    let cur = tabFor(qpIn), lastIntra = false;
+
 
     const samples = []; let total = 0;
     const Y = new Uint8Array(cw * ch), U = new Uint8Array(hw * hh), V = new Uint8Array(hw * hh);
@@ -2297,7 +2511,9 @@
     };
 
     const encodeIntra = () => {
+      const { qLmf, qLv, qLmf0, qLv0, qLf, qLqb, qLsh, qLshDC, qCmf, qCv, qCmf0, qCv0, qCf, qCqb, qCsh } = cur;
       tcY.fill(0); tcU.fill(0); tcV.fill(0);
+
       for (let my = 0; my < mbH; my++) {
         const hasT = my > 0, y0 = my << 4, cy0 = my << 3;
         for (let mx = 0; mx < mbW; mx++) {
@@ -2469,8 +2685,10 @@
     };
 
     const encodeP = () => {
+      const { qLmf, qLv, qLfi, qLqb, qLsh, qCmf, qCv, qCmf0, qCv0, qCfi, qCqb, qCsh, safeD, safeDL, safeDC } = cur;
       tcY.fill(0); tcU.fill(0); tcV.fill(0);
       let skipRun = 0;
+
       for (let my = 0; my < mbH; my++) {
         const y0 = my << 4, cy0 = my << 3;
         for (let mx = 0; mx < mbW; mx++) {
@@ -2492,11 +2710,15 @@
           let cbpL = 0;
           for (let bi = 0; bi < 16; bi++) {
             const ox = x0 + ((bi & 3) << 2), oy = y0 + ((bi >> 2) << 2);
+            let mb = 0;
             for (let y = 0; y < 4; y++) {
               const o = (oy + y) * cw + ox, ro = y << 2;
-              res[ro] = Y[o] - RY[o]; res[ro + 1] = Y[o + 1] - RY[o + 1];
-              res[ro + 2] = Y[o + 2] - RY[o + 2]; res[ro + 3] = Y[o + 3] - RY[o + 3];
+              const e0 = Y[o] - RY[o], e1 = Y[o + 1] - RY[o + 1], e2 = Y[o + 2] - RY[o + 2], e3 = Y[o + 3] - RY[o + 3];
+              res[ro] = e0; res[ro + 1] = e1; res[ro + 2] = e2; res[ro + 3] = e3;
+              const m0 = e0 < 0 ? -e0 : e0, m1 = e1 < 0 ? -e1 : e1, m2 = e2 < 0 ? -e2 : e2, m3 = e3 < 0 ? -e3 : e3;
+              if (m0 > mb) mb = m0; if (m1 > mb) mb = m1; if (m2 > mb) mb = m2; if (m3 > mb) mb = m3;
             }
+            if (mb <= safeDL) { nzL[bi] = 0; lvL[bi].fill(0); continue; }
             fwd4(res, Wc);
             const lv = lvL[bi];
             let nz = 0;
@@ -2515,14 +2737,19 @@
             const S = pp === 0 ? U : V, R = pp === 0 ? RU : RV, dcv = dcC[pp];
             for (let bi = 0; bi < 4; bi++) {
               const ox = cx0 + ((bi & 1) << 2), oy = cy0 + ((bi >> 1) << 2);
+              let mb = 0, sm = 0;
               for (let y = 0; y < 4; y++) {
                 const o = (oy + y) * hw + ox, ro = y << 2;
-                res[ro] = S[o] - R[o]; res[ro + 1] = S[o + 1] - R[o + 1];
-                res[ro + 2] = S[o + 2] - R[o + 2]; res[ro + 3] = S[o + 3] - R[o + 3];
+                const e0 = S[o] - R[o], e1 = S[o + 1] - R[o + 1], e2 = S[o + 2] - R[o + 2], e3 = S[o + 3] - R[o + 3];
+                res[ro] = e0; res[ro + 1] = e1; res[ro + 2] = e2; res[ro + 3] = e3;
+                sm += e0 + e1 + e2 + e3;
+                const m0 = e0 < 0 ? -e0 : e0, m1 = e1 < 0 ? -e1 : e1, m2 = e2 < 0 ? -e2 : e2, m3 = e3 < 0 ? -e3 : e3;
+                if (m0 > mb) mb = m0; if (m1 > mb) mb = m1; if (m2 > mb) mb = m2; if (m3 > mb) mb = m3;
               }
+              const blk = acC[pp][bi];
+              if (mb <= safeDC) { dcv[bi] = sm; blk.fill(0); continue; }
               fwd4(res, Wc);
               dcv[bi] = Wc[0];
-              const blk = acC[pp][bi];
               for (let k = 1; k < 16; k++) {
                 const pz = _H264_ZZ[k], wv = Wc[pz];
                 let z = ((wv < 0 ? -wv : wv) * qCmf[pz] + qCfi) >> qCqb;
@@ -2620,20 +2847,23 @@
       return true;
     };
 
-    const addFrame = (delayCs, forceIntra = false) => {
+    const addFrame = (delayCs, forceIntra = false, qp = -1) => {
+      if (qp >= 0) cur = tabFor(qp);
       const intra = forceIntra || !hasRef || sceneCut();
+      lastIntra = intra;
       rbspLen = 0; bAcc = 0; bN = 0;
       if (intra) {
         bUe(0); bUe(7); bUe(0); bPut(0, 4); bUe(samples.length & 0xffff);
-        bPut(0, 1); bPut(0, 1); bSe(QP - 26); bUe(1);
+        bPut(0, 1); bPut(0, 1); bSe(cur.qp - 26); bUe(1);
         encodeIntra();
         fnum = 1;
       } else {
         bUe(0); bUe(5); bUe(0); bPut(fnum, 4);
-        bPut(0, 1); bPut(0, 1); bPut(0, 1); bSe(QP - 26); bUe(1);
+        bPut(0, 1); bPut(0, 1); bPut(0, 1); bSe(cur.qp - 26); bUe(1);
         encodeP();
         fnum = (fnum + 1) & 15;
       }
+
       hasRef = true;
       bPut(1, 1);
       if (bN) bPut(0, 8 - bN);
@@ -2681,7 +2911,8 @@
       for (const s of samples) { out.set(s.data, pp); pp += s.data.length; } out.set(moov, pp);
       return out;
     };
-    return { Y, U, V, RY, RU, RV, cw, ch, hw, hh, addFrame, extendLast, finish, get count() { return samples.length; }, get bytes() { return total; } };
+    return { Y, U, V, RY, RU, RV, cw, ch, hw, hh, addFrame, extendLast, finish, get count() { return samples.length; }, get bytes() { return total; }, get lastIntra() { return lastIntra; } };
+
   };
 
   function sampleUgoiraFrames(frames, maxFrames = 45) {
@@ -2862,13 +3093,60 @@
     const list = ugoiraMeta.frames.filter((f) => fileMap.has(f.file));
     if (!list.length) return null;
     const yieldUi = () => new Promise((r) => setTimeout(r, 0));
-    const qps = isHd ? [20, 24, 28, 32, 36, 40, 44] : [18, 22, 26, 30, 34, 38, 42];
+    const log2 = Math.log2 || ((v) => Math.log(v) / Math.LN2);
     const sameBytes = (a, b) => {
       if (a === b) return true;
       if (!a || !b || a.length !== b.length) return false;
       for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
       return true;
     };
+    const dataOf = (file) => fileMap.get(file).data;
+    const qpMin = isHd ? 20 : 18, qpMax = isHd ? 44 : 42;
+
+    const encodeAbr = async (picked, same, W, H, budget, startQp) => {
+      const n = picked.length;
+      const remUniq = new Int32Array(n + 1);
+      for (let i = n - 1; i >= 0; i--) remUniq[i] = remUniq[i + 1] + (same[i] ? 0 : 1);
+      const wr = H264Mp4Writer(W, H, startQp);
+      let qp = startQp, avg = 0, nP = 0, prev = 0, coded = 0, lastYield = Date.now(), lastToast = 0;
+      for (let i = 0; i < n; i++) {
+        job?.check();
+        if (same[i] && wr.extendLast(picked[i].delayCs)) continue;
+        decodeJpegToYuv420(dataOf(picked[i].file), wr.Y, wr.U, wr.V, W, H, wr.cw, wr.ch, wr.hw, wr.hh);
+        const total = wr.addFrame(picked[i].delayCs, false, coded === 0 ? Math.max(qpMin, qp - 4) : qp);
+        const fsz = total - prev;
+        prev = total;
+        coded++;
+        if (total + 4096 > maxMp4Bytes) return { over: true };
+        if (coded > 1 && !wr.lastIntra) {
+          const norm = fsz * Math.pow(2, (qp - 26) / 6);
+          const w = Math.max(0.15, 1 / (nP + 1));
+          avg = nP ? avg * (1 - w) + norm * w : norm;
+          nP++;
+        }
+        const rem = remUniq[i + 1];
+        if (rem > 0 && nP >= 2) {
+          const avail = budget - total;
+          const want = avail > 0 ? 26 - 6 * log2(avail / (rem * Math.max(avg, 1))) : 99;
+          if (coded >= 6 && want > qpMax + 4) return { hopeless: true };
+          const target = Math.max(qpMin, Math.min(qpMax, Math.round(want)));
+          qp += Math.max(-2, Math.min(2, target - qp));
+        }
+        const now = Date.now();
+        if (i === n - 1 || now - lastYield >= 120) {
+          lastYield = now;
+          if (onProgress && (now - lastToast >= 500 || i === n - 1)) {
+            lastToast = now;
+            const pct = Math.floor(((i + 1) * 100) / n);
+            onProgress(pct, `MP4 ${W}x${H} QP${qp}: ${pct}%`);
+          }
+          await yieldUi();
+        }
+      }
+      if (onProgress) onProgress(100, `MP4 ${W}x${H} QP${qp}: 100%`);
+      return { out: wr.finish() };
+    };
+
     try {
       const baseCap = Math.min(list.length, MAX_UGOIRA_FRAMES);
       const capList = [...new Set([
@@ -2889,45 +3167,20 @@
 
         let s0, sLast;
         try {
-          s0 = probeJpegSize(fileMap.get(picked[0].file).data);
-          sLast = probeJpegSize(fileMap.get(picked[picked.length - 1].file).data);
+          s0 = probeJpegSize(dataOf(picked[0].file));
+          sLast = probeJpegSize(dataOf(picked[picked.length - 1].file));
         } catch (_) { break; }
         const W = s0.w & ~1, H = s0.h & ~1;
         if (W < 16 || H < 16 || s0.w !== sLast.w || s0.h !== sLast.h) break;
 
-        let lastYield = Date.now(), lastToast = 0;
-        for (let qi = 0; qi < qps.length; qi++) {
-          const qp = qps[qi];
-          const wr = H264Mp4Writer(W, H, qp);
-          let over = false, firstSz = 0, coded = 0, prevData = null;
-          for (let i = 0; i < picked.length; i++) {
-            job?.check();
-            const data = fileMap.get(picked[i].file).data;
-            if (prevData && sameBytes(data, prevData) && wr.extendLast(picked[i].delayCs)) continue;
-            prevData = data;
-            decodeJpegToYuv420(data, wr.Y, wr.U, wr.V, W, H, wr.cw, wr.ch, wr.hw, wr.hh);
-            const sz = wr.addFrame(picked[i].delayCs);
-            coded++;
-            if (coded === 1) firstSz = sz;
-            if (sz + 4096 > maxMp4Bytes) { over = true; break; }
-            if (coded >= 4) {
-              const avg = (sz - firstSz) / (coded - 1);
-              if (sz + avg * (picked.length - 1 - i) * 0.9 > maxMp4Bytes * 1.15) { over = true; break; }
-            }
-            const now = Date.now();
-            if (i === picked.length - 1 || now - lastYield >= 120) {
-              lastYield = now;
-              if (onProgress && (now - lastToast >= 350 || i === picked.length - 1)) {
-                lastToast = now;
-                const pct = Math.floor(((i + 1) * 100) / picked.length);
-                onProgress(pct, `MP4 ${W}x${H} QP${qp}: ${pct}%`);
-              }
-              await yieldUi();
-            }
-          }
-          if (over) continue;
-          const out = wr.finish();
-          if (out.length <= maxMp4Bytes) return out;
+        const same = picked.map((p, i) => i > 0 && sameBytes(dataOf(p.file), dataOf(picked[i - 1].file)));
+        let budget = maxMp4Bytes * 0.93 - 8192;
+        const startQp = Math.max(qpMin, Math.min(30, Math.round(qpMin + 6 * log2(Math.max(1, zipBytes.length / Math.max(budget, 1))))));
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const r = await encodeAbr(picked, same, W, H, budget, startQp);
+          if (r.hopeless) break;
+          if (r.out && r.out.length <= maxMp4Bytes) return r.out;
+          budget *= r.out ? Math.min(0.97, (maxMp4Bytes * 0.95) / r.out.length) : 0.82;
         }
       }
       return null;
@@ -2936,6 +3189,7 @@
       return null;
     }
   }
+
 
   async function resolvePixiv(videoUrl, maxBytes, errorsLog, job) {
     const m = videoUrl.match(PIXIV_REGEX);
@@ -3028,14 +3282,10 @@
           setProgress(t.downloading(0));
           let zipDl = null;
           let zipErr = "";
-          zipTrace.length = 0;
           try {
-            const pending = downloadPixivZip(
-              src, baseName, maxZip, jb, (pct) => setProgress(t.downloading(pct))
+            zipDl = await pxDownload(
+              src, baseName, maxZip, jb, (pct) => setProgress(t.downloading(pct)), PIXIV_UA, true
             );
-            zipTrace.push("call:" + typeof pending + (pending && typeof pending.then === "function" ? ":thenable" : ""));
-            zipDl = await pending;
-            zipTrace.push("awaited:" + typeof zipDl);
           } catch (e) {
             if (e?.message === CANCELLED || jb?.cancelled) throw e;
             zipErr = `exception ${e?.message || String(e)}`;
@@ -3043,14 +3293,15 @@
           jb?.check();
           if (!zipDl?.ok || !zipDl.bytes) {
             const tail = String(src).split("/").slice(-1)[0];
-            const shape = zipDl
-              ? `result {${Object.keys(zipDl).join("/")}} ok=${zipDl.ok} bytes=${typeof zipDl.bytes}`
-              : `result ${String(zipDl)}`;
-            errorsLog?.push(`Pixiv ugoira zip (${tail}): ${zipErr || zipDl?.error || shape} [trace ${zipTrace.join(">")}]`);
+            const why = zipDl?.tooLarge
+              ? `ZIP > ${(maxZip / MB).toFixed(0)} MB`
+              : (zipErr || zipDl?.error || `result ${String(zipDl)}`);
+            errorsLog?.push(`Pixiv ugoira zip (${tail}): ${why}`);
             return null;
           }
           zipBytes = zipDl.bytes;
         }
+
         for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
           jb?.check();
           const name = kind === "mp4" ? "MP4" : "GIF";
@@ -3132,10 +3383,15 @@
       }
       if (p.orig) {
         setProgress(t.downloading(0));
-        const origDl = await downloadPixivBytes(p.orig, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
+        const origDl = await pxDownload(p.orig, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
         job?.check();
         if (origDl.ok) {
-          return { pixivUpload: true, readyFiles: [origDl], maxBytes };
+          return {
+            pixivUpload: true,
+            readyFiles: [origDl],
+            maxBytes,
+            rebuildAtLimit: (newLimit) => ({ pixivUpload: true, pages: [{ orig: p.orig, reg: p.reg, baseName }], maxBytes: newLimit }),
+          };
         }
         if (origDl.tooLarge) {
           if (p.reg) {
@@ -3158,10 +3414,15 @@
       }
       if (p.reg) {
         setProgress(t.downloading(0));
-        const regDl = await downloadPixivBytes(p.reg, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
+        const regDl = await pxDownload(p.reg, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
         job?.check();
         if (regDl.ok) {
-          return { pixivUpload: true, readyFiles: [regDl], maxBytes };
+          return {
+            pixivUpload: true,
+            readyFiles: [regDl],
+            maxBytes,
+            rebuildAtLimit: (newLimit) => ({ pixivUpload: true, pages: [{ orig: null, reg: p.reg, baseName }], maxBytes: newLimit }),
+          };
         }
         if (regDl.tooLarge) {
           errorsLog?.push("Pixiv: media exceeds size limit");
@@ -3172,6 +3433,7 @@
       }
       errorsLog?.push("Pixiv: mirror unavailable");
       return null;
+
     }
 
     // 5) Multi-page manga/illustration
@@ -3193,12 +3455,11 @@
     return null;
   }
 
-  async function uploadPixivToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job) {
-    const token = TokenStore?.getToken?.();
-    if (!token) throw new Error("Missing Discord auth token");
-    const authHeaders = { Authorization: token, "Content-Type": "application/json" };
+  async function uploadPixivToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job, spoiler = false) {
+    if (!TokenStore?.getToken?.() && !getRestApi()) {
+      throw new Error("Missing Discord auth token");
+    }
 
-    // Choix de qualite fait avant : le telechargement / encodage se fait maintenant, uniquement pour ce choix.
     if (typeof info.lazy === "function") {
       const built = await info.lazy(job);
       job.check();
@@ -3213,27 +3474,38 @@
     if (!files.length && Array.isArray(info.pages) && info.pages.length > 0) {
       const pages = info.pages;
       const ua = info.ua || PIXIV_UA;
-      for (let i = 0; i < pages.length; i++) {
-        job.check();
-        const p = pages[i];
-        const prefix = pages.length > 1 ? `(${i + 1}/${pages.length}) ` : "";
-        const progressCb = (pct) => setProgress(pages.length > 1 ? `${prefix}${t.downloading(pct)}` : t.downloading(pct));
-        setProgress(pages.length > 1 ? `${prefix}${t.downloading(0)}` : t.downloading(0));
-
-        let dl = null;
-        if (p.orig) {
-          dl = await downloadPixivBytes(p.orig, p.baseName, info.maxBytes, job, progressCb, ua);
+      const pagePct = new Array(pages.length).fill(0);
+      let lastDlUi = 0;
+      const reportDl = (i, pct) => {
+        pagePct[i] = Math.max(pagePct[i], pct);
+        const avg = Math.floor(pagePct.reduce((s, v) => s + v, 0) / pages.length);
+        const now = Date.now();
+        if (now - lastDlUi >= 120 || avg >= 100) {
+          lastDlUi = now;
+          setProgress(t.downloading(avg));
+        }
+      };
+      setProgress(t.downloading(0));
+      const dlResults = await Promise.all(
+        pages.map(async (p, i) => {
           job.check();
-        }
-        if ((!dl || !dl.ok) && p.reg) {
-          dl = await downloadPixivBytes(p.reg, p.baseName, info.maxBytes, job, progressCb, ua);
-          job.check();
-        }
-        if (dl?.ok) {
-          files.push(dl);
-        } else if (dl?.tooLarge) {
-          skipped++;
-        }
+          const cb = (pct) => reportDl(i, pct);
+          let dl = null;
+          if (p.orig) {
+            dl = await pxDownload(p.orig, p.baseName, info.maxBytes, job, cb, ua);
+            job.check();
+          }
+          if ((!dl || !dl.ok) && p.reg) {
+            dl = await pxDownload(p.reg, p.baseName, info.maxBytes, job, cb, ua);
+            job.check();
+          }
+          reportDl(i, 100);
+          return dl;
+        })
+      );
+      for (const dl of dlResults) {
+        if (dl?.ok) files.push(dl);
+        else if (dl?.tooLarge) skipped++;
       }
     }
 
@@ -3242,33 +3514,36 @@
       throw new Error("Pixiv: mirror unavailable");
     }
 
+    const uploadFilesList = files.map((f) => ({
+      ...f,
+      filename: withSpoilerPrefix(f.filename, spoiler),
+    }));
+
     setProgress(t.preparingUpload());
-    const attRes = await xhrRequest(
-      "POST",
-      `https://discord.com/api/v9/channels/${channelId}/attachments`,
+    const attRes = await discordJsonPost(
+      `/channels/${channelId}/attachments`,
       {
-        headers: authHeaders,
-        body: JSON.stringify({
-          files: files.map((f, i) => ({ filename: f.filename, file_size: f.size, id: String(i) })),
-        }),
+        files: uploadFilesList.map((f, i) => ({ filename: f.filename, file_size: f.size, id: String(i) })),
       },
+      TokenStore,
       job
     );
     if (attRes.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
-    if (attRes.status !== 200) {
-      throw new Error(`Attachments HTTP ${attRes.status}: ${String(attRes.responseText || "").slice(0, 160)}`);
+    if (attRes.status !== 200 || !Array.isArray(attRes.data?.attachments)) {
+      throw new Error(`Attachments HTTP ${attRes.status}: ${attRes.raw.slice(0, 160)}`);
     }
-    const attachments = JSON.parse(attRes.responseText).attachments;
-    if (!Array.isArray(attachments) || attachments.length !== files.length) {
+    const attachments = attRes.data.attachments;
+    if (attachments.length !== uploadFilesList.length) {
       throw new Error("Attachments response mismatch");
     }
 
-    const totalAll = Math.max(1, files.reduce((s, f) => s + f.size, 0));
-    let doneBefore = 0;
+    const totalAll = Math.max(1, uploadFilesList.reduce((s, f) => s + f.size, 0));
+    const sentByFile = new Array(uploadFilesList.length).fill(0);
     let maxSent = 0;
     let lastUi = 0;
-    const reportUp = (uploadedBytes) => {
-      const clamped = Math.min(totalAll, Math.max(0, uploadedBytes));
+    const reportUp = () => {
+      const sum = sentByFile.reduce((s, v) => s + v, 0);
+      const clamped = Math.min(totalAll, Math.max(0, sum));
       if (clamped > maxSent) maxSent = clamped;
       const now = Date.now();
       if (now - lastUi >= 120 || maxSent >= totalAll) {
@@ -3277,77 +3552,78 @@
       }
     };
 
-    const uploadedMeta = [];
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i];
-      const att = attachments[i];
-      const total = f.size;
-      let sent = 0;
-      while (sent < total) {
-        job.check();
-        const end = Math.min(total, sent + CHUNK);
-        const part = sent === 0 && end === total ? f.bytes : f.bytes.slice(sent, end);
-        const last = end - 1;
-        const isFinal = end === total;
+    const uploadedMeta = await Promise.all(
+      uploadFilesList.map(async (f, i) => {
+        const att = attachments[i];
+        const total = f.size;
+        let sent = 0;
+        while (sent < total) {
+          job.check();
+          const end = Math.min(total, sent + CHUNK);
+          const part = sent === 0 && end === total ? f.bytes : f.bytes.slice(sent, end);
+          const last = end - 1;
+          const isFinal = end === total;
 
-        const x = await retryAsync(
-          () =>
-            new Promise((resolve, reject) => {
-              job.check();
-              const xhr = new XMLHttpRequest();
-              job.xhrs.add(xhr);
-              xhr.onloadend = () => job.xhrs.delete(xhr);
-              xhr.onabort = () => reject(new Error(CANCELLED));
-              xhr.open("PUT", att.upload_url);
-              xhr.timeout = 45000;
-              xhr.setRequestHeader("Content-Type", f.mimeType || "application/octet-stream");
-              xhr.setRequestHeader("Content-Range", `bytes ${sent}-${last}/${total}`);
-              if (xhr.upload) {
-                xhr.upload.onprogress = (e) => {
-                  if (e && e.lengthComputable) reportUp(doneBefore + sent + e.loaded);
+          const x = await retryAsync(
+            () =>
+              new Promise((resolve, reject) => {
+                job.check();
+                const xhr = new XMLHttpRequest();
+                job.xhrs.add(xhr);
+                xhr.onloadend = () => job.xhrs.delete(xhr);
+                xhr.onabort = () => reject(new Error(CANCELLED));
+                xhr.open("PUT", att.upload_url);
+                xhr.timeout = 45000;
+                xhr.setRequestHeader("Content-Type", f.mimeType || "application/octet-stream");
+                xhr.setRequestHeader("Content-Range", `bytes ${sent}-${last}/${total}`);
+                if (xhr.upload) {
+                  xhr.upload.onprogress = (e) => {
+                    if (e && e.lengthComputable) {
+                      sentByFile[i] = sent + e.loaded;
+                      reportUp();
+                    }
+                  };
+                }
+                xhr.onload = () => {
+                  if (xhr.status >= 500) reject(new Error(`Upload HTTP ${xhr.status}`));
+                  else resolve(xhr);
                 };
-              }
-              xhr.onload = () => {
-                if (xhr.status >= 500) reject(new Error(`Upload HTTP ${xhr.status}`));
-                else resolve(xhr);
-              };
-              xhr.onerror = () => reject(new Error("Network error"));
-              xhr.ontimeout = () => reject(new Error("Upload timed out"));
-              xhr.send(part);
-            }),
-          job
-        );
+                xhr.onerror = () => reject(new Error("Network error"));
+                xhr.ontimeout = () => reject(new Error("Upload timed out"));
+                xhr.send(part);
+              }),
+            job
+          );
 
-        if (isFinal ? (x.status !== 200 && x.status !== 201) : x.status !== 308) {
-          if (x.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
-          throw new Error(`Upload HTTP ${x.status}: ${String(x.responseText || "").slice(0, 160)}`);
+          if (isFinal ? (x.status !== 200 && x.status !== 201) : x.status !== 308) {
+            if (x.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
+            throw new Error(`Upload HTTP ${x.status}: ${String(x.responseText || "").slice(0, 160)}`);
+          }
+          sent = end;
+          sentByFile[i] = sent;
+          reportUp();
         }
-        sent = end;
-        reportUp(doneBefore + sent);
-      }
-      doneBefore += total;
-      f.bytes = null;
-      uploadedMeta.push({ id: String(i), filename: f.filename, uploaded_filename: att.upload_filename });
-    }
+        f.bytes = null;
+        return { id: String(i), filename: f.filename, uploaded_filename: att.upload_filename };
+      })
+    );
 
-    const msgRes = await xhrRequest(
-      "POST",
-      `https://discord.com/api/v9/channels/${channelId}/messages`,
+    const msgRes = await discordJsonPost(
+      `/channels/${channelId}/messages`,
       {
-        headers: authHeaders,
-        body: JSON.stringify({
-          content: extraText || "",
-          attachments: uploadedMeta,
-          ...(replyPayload || {}),
-        }),
+        content: extraText || "",
+        attachments: uploadedMeta,
+        ...(replyPayload || {}),
       },
+      TokenStore,
       job
     );
     if (msgRes.status !== 200 && msgRes.status !== 201) {
-      throw new Error(`Message HTTP ${msgRes.status}: ${String(msgRes.responseText || "").slice(0, 160)}`);
+      throw new Error(`Message HTTP ${msgRes.status}: ${msgRes.raw.slice(0, 160)}`);
     }
     return { skipped, truncated };
   }
+
 
 
   async function resolveBestMedia(videoUrl, profile, errorsLog, job) {
@@ -3383,10 +3659,12 @@
   }
 
   // ===================== CHUNKED STREAMING UPLOAD (YOUTUBE) =====================
-  async function streamYouTubeToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job) {
+  async function streamYouTubeToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job, spoiler = false) {
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
     const authHeaders = { Authorization: token, "Content-Type": "application/json" };
+    const finalFilename = withSpoilerPrefix(info.filename, spoiler);
+
 
     setProgress(t.readingIndex());
     const [vHeadBytes, aHeadBytes] = await Promise.all([
@@ -3430,7 +3708,8 @@
       `https://discord.com/api/v9/channels/${channelId}/attachments`,
       {
         headers: authHeaders,
-        body: JSON.stringify({ files: [{ filename: info.filename, file_size: total, id: "0" }] }),
+        body: JSON.stringify({ files: [{ filename: finalFilename, file_size: total, id: "0" }] }),
+
       },
       job
     );
@@ -3566,7 +3845,7 @@
         headers: authHeaders,
         body: JSON.stringify({
           content: extraText || "",
-          attachments: [{ id: "0", filename: info.filename, uploaded_filename: att.upload_filename }],
+          attachments: [{ id: "0", filename: finalFilename, uploaded_filename: att.upload_filename }],
           ...(replyPayload || {}),
         }),
       },
@@ -3611,7 +3890,7 @@
     return out;
   }
 
-  function uploadToDiscord(channelId, files, extraText, TokenStore, labelMB, replyPayload, job) {
+  function uploadToDiscord(channelId, files, extraText, TokenStore, labelMB, replyPayload, job, spoiler = false) {
     return new Promise((resolve, reject) => {
       const token = TokenStore?.getToken?.();
       if (!token) {
@@ -3624,20 +3903,22 @@
         return;
       }
 
+      const names = files.map((f) => withSpoilerPrefix(f.filename, spoiler));
       const form = new FormData();
       files.forEach((f, i) => {
         form.append(`files[${i}]`, {
           uri: f.streamUrl,
           type: f.mimeType || "video/mp4",
-          name: f.filename,
+          name: names[i],
         });
       });
 
       const payload = {
         content: extraText || "",
-        attachments: files.map((f, i) => ({ id: String(i), filename: f.filename })),
+        attachments: files.map((f, i) => ({ id: String(i), filename: names[i] })),
         ...(replyPayload || {}),
       };
+
       form.append("payload_json", JSON.stringify(payload));
 
       const xhr = new XMLHttpRequest();
@@ -4150,7 +4431,7 @@
         return false;
       }
 
-      async function sendResolvedMedia(channelId, mediaOrList, remainingText, originalMessage, extraArgs, profile, job) {
+      async function sendResolvedMedia(channelId, mediaOrList, remainingText, originalMessage, extraArgs, profile, job, spoiler = false) {
         const replyPayload = buildReplyPayload(channelId, originalMessage, extraArgs);
         if (mediaOrList?.youtubeStream) {
           await streamYouTubeToDiscord(
@@ -4160,7 +4441,8 @@
             TokenStore,
             profile.labelMB,
             replyPayload,
-            job
+            job,
+            spoiler
           );
           return {};
         }
@@ -4180,7 +4462,8 @@
               TokenStore,
               profile.labelMB,
               replyPayload,
-              job
+              job,
+              spoiler
             );
           } catch (e) {
             if (/HTTP 413/i.test(e?.message || "") && typeof mediaOrList.rebuildAtLimit === "function" && mediaOrList.maxBytes > 9.8 * MB) {
@@ -4194,7 +4477,8 @@
                   TokenStore,
                   profile.labelMB,
                   replyPayload,
-                  job
+                  job,
+                  spoiler
                 );
               }
             }
@@ -4210,12 +4494,15 @@
           TokenStore,
           profile.labelMB,
           replyPayload,
-          job
+          job,
+          spoiler
         );
         return { skipped: mediaOrList?.skipped, truncated: mediaOrList?.truncated };
       }
 
-      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, preselectedMedia) { if (extraArgs === undefined) extraArgs = []; if (preselectedMedia === undefined) preselectedMedia = null;
+
+      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, preselectedMedia, spoiler) { if (extraArgs === undefined) extraArgs = []; if (preselectedMedia === undefined) preselectedMedia = null; if (spoiler === undefined) spoiler = false;
+
         const jobKey = `${channelId}:${videoUrl}`;
         if (activeJobs.has(jobKey)) return;
         const job = createJob();
@@ -4236,7 +4523,8 @@
           if (!result) {
             if (errorsLog.some((e) => /size limit/i.test(e))) {
               hideSendingToast();
-              promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, null);
+              promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, null, spoiler);
+
               return;
             }
             const detail = errorsLog.length
@@ -4254,7 +4542,7 @@
           // Too large at max quality, but lower qualities fit within the limit
           if (result.tooLarge) {
             hideSendingToast();
-            promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, result);
+            promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, result, spoiler);
             return;
           }
 
@@ -4265,8 +4553,10 @@
             originalMessage,
             extraArgs,
             profile,
-            job
+            job,
+            spoiler
           );
+
 
           hideSendingToast();
           const notes = [];
@@ -4340,7 +4630,8 @@
         );
       }
 
-      function promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, qualityInfo) {
+      function promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, qualityInfo, spoiler = false) {
+
         const AlertModal = Design.AlertModal;
         const AlertActionButton = Design.AlertActionButton;
         const DText = Design.Text;
@@ -4356,7 +4647,8 @@
 
         if (!AlertModal || !AlertActionButton || !AlertActionCreators?.openAlert) {
           if (alternatives.length > 0) {
-            processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alternatives[0].media);
+            processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alternatives[0].media, spoiler);
+
           } else {
             sendNormally(channelId, originalMessage, extraArgs);
             showDoneToast(t.tooLargeSentLink(), "default");
@@ -4386,7 +4678,8 @@
                 variant: idx === 0 ? "primary" : "secondary",
                 onPress: () => {
                   closeTooLarge();
-                  processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alt.media);
+                  processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, alt.media, spoiler);
+
                 },
               },
               `too-large-alt-${idx}`
@@ -4433,7 +4726,7 @@
       function promptUploadChoice(channelId, originalMessage, videoUrl, remainingText, extraArgs = []) {
         const AlertModal = Design.AlertModal;
         const AlertActionButton = Design.AlertActionButton;
-        const Text = Design.Text;
+        const DText = Design.Text;
         const AlertActionCreators = valenced.discord?.actions?.AlertActionCreators;
         const closePrompt = () => {
           try {
@@ -4447,13 +4740,43 @@
           return;
         }
 
-        AlertActionCreators.openAlert(
-          "video-shrink-prompt",
-          jsx(AlertModal, {
+        function SpoilerPromptModal() {
+          const [spoiler, setSpoiler] = React.useState(false);
+          return jsx(AlertModal, {
             title: t.detectTitle(),
-            extraContent: jsx(Text, {
-              variant: "text-sm/normal",
-              children: t.detectBody(),
+            extraContent: jsxs(View, {
+              style: { gap: 12 },
+              children: [
+                jsx(DText, {
+                  variant: "text-sm/normal",
+                  children: t.detectBody(),
+                }),
+                jsxs(Pressable, {
+                  onPress: () => setSpoiler((v) => !v),
+                  style: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 8, paddingVertical: 2 },
+                  children: [
+                    jsx(View, {
+                      style: {
+                        width: 18,
+                        height: 18,
+                        borderRadius: 4,
+                        borderWidth: 1.5,
+                        borderColor: spoiler ? "#5865F2" : "#80848E",
+                        backgroundColor: spoiler ? "#5865F2" : "transparent",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      },
+                      children: spoiler
+                        ? jsx(Text, { style: { color: "#FFFFFF", fontSize: 12, fontWeight: "700", lineHeight: 14 }, children: "\u2713" })
+                        : null,
+                    }),
+                    jsx(DText, {
+                      variant: "text-sm/medium",
+                      children: t.spoiler(),
+                    }),
+                  ],
+                }),
+              ],
             }),
             actions: jsx(Fragment, {
               children: [
@@ -4464,7 +4787,7 @@
                     variant: "primary",
                     onPress: () => {
                       closePrompt();
-                      processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs);
+                      processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, null, spoiler);
                     },
                   },
                   "upload-video"
@@ -4483,9 +4806,12 @@
                 ),
               ],
             }),
-          })
-        );
+          });
+        }
+
+        AlertActionCreators.openAlert("video-shrink-prompt", jsx(SpoilerPromptModal, {}));
       }
+
 
       cleanup(() => {
         for (const job of activeJobs.values()) job.cancel();
