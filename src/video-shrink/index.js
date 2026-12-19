@@ -1254,59 +1254,271 @@
     return null;
   }
 
-  // --- 5. PIXIV (Ajax API + miroirs sans Referer + fallback phixiv) ---
-  async function resolvePixivMirror(pxUrl, qualityLabel, baseName) {
-    if (!pxUrl) return null;
-    for (const host of PIXIV_MIRRORS) {
-      const url = pxUrl.replace(/^https?:\/\/i(?:-cf)?\.pximg\.net/i, `https://${host}`);
-      try {
-        const res = await fetch(url, {
-          method: "GET",
-          headers: { Range: "bytes=0-1" },
+  // --- 5. PIXIV (XHR + timeout/abort + i.pixiv.re direct + byte upload) ---
+  const PIXIV_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+  let lastPixivMirror = "i.pixiv.re";
+
+  function pixivXhrGet(url, { headers = {}, timeoutMs = 8000, headersOnly = false, job = null } = {}) {
+    return new Promise((resolve) => {
+      if (job?.cancelled) {
+        return resolve({ ok: false, aborted: true, status: 0, text: "", headers: {}, error: CANCELLED });
+      }
+      let settled = false;
+      const xhr = new XMLHttpRequest();
+      job?.xhrs?.add(xhr);
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        job?.xhrs?.delete(xhr);
+        try { xhr.abort(); } catch (_) {}
+        resolve({ ok: false, status: 0, headers: {}, text: "", error: "Timeout" });
+      }, timeoutMs + 400);
+
+      const finish = (res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        job?.xhrs?.delete(xhr);
+        resolve(res);
+      };
+
+      const snap = () => ({
+        ct: String(xhr.getResponseHeader("Content-Type") || "").toLowerCase(),
+        cr: xhr.getResponseHeader("Content-Range") || "",
+        cl: xhr.getResponseHeader("Content-Length") || "",
+        url: xhr.responseURL || url,
+      });
+
+      xhr.open("GET", url);
+      xhr.timeout = timeoutMs;
+      for (const k of Object.keys(headers)) {
+        try { xhr.setRequestHeader(k, headers[k]); } catch (_) {}
+      }
+
+      if (headersOnly) {
+        xhr.onreadystatechange = () => {
+          if (xhr.readyState === 2 && xhr.status > 0 && !settled) {
+            const st = xhr.status;
+            const h = snap();
+            finish({ ok: st === 200 || st === 206, status: st, headers: h, text: "" });
+            try { xhr.abort(); } catch (_) {}
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        const st = xhr.status;
+        finish({
+          ok: (st >= 200 && st < 300) || st === 206,
+          status: st,
+          headers: snap(),
+          text: headersOnly ? "" : String(xhr.responseText || ""),
         });
-        const ct = String(res.headers.get("content-type") || "").toLowerCase();
-        if ((!res.ok && res.status !== 206) || !ct.startsWith("image/")) {
-          try { res.body?.cancel?.(); } catch (_) {}
-          continue;
-        }
-        const cr = res.headers.get("content-range") || "";
+      };
+      xhr.onerror = () => finish({ ok: false, status: xhr.status || 0, headers: {}, text: "", error: "Network error" });
+      xhr.ontimeout = () => finish({ ok: false, status: xhr.status || 0, headers: {}, text: "", error: "Timeout" });
+      xhr.onabort = () => finish({ ok: false, aborted: true, status: 0, headers: {}, text: "", error: CANCELLED });
+      try {
+        xhr.send();
+      } catch (e) {
+        finish({ ok: false, status: 0, headers: {}, text: "", error: String(e) });
+      }
+    });
+  }
+
+  function pixivMirrorUrls(pxUrl) {
+    if (!pxUrl) return [];
+    if (!/^https?:\/\/i(?:-cf)?\.pximg\.net/i.test(pxUrl)) return [{ host: null, url: pxUrl }];
+    const order = lastPixivMirror
+      ? [lastPixivMirror, ...PIXIV_MIRRORS.filter((h) => h !== lastPixivMirror)]
+      : PIXIV_MIRRORS.slice();
+    return order.map((host) => ({
+      host,
+      url: pxUrl.replace(/^https?:\/\/i(?:-cf)?\.pximg\.net/i, `https://${host}`),
+    }));
+  }
+
+  async function probePixivSize(pxUrl, qualityLabel, baseName, job) {
+    for (const cand of pixivMirrorUrls(pxUrl)) {
+      job?.check();
+      const r = await pixivXhrGet(cand.url, {
+        headers: { Range: "bytes=0-1", "User-Agent": PIXIV_UA },
+        timeoutMs: 5000,
+        headersOnly: true,
+        job,
+      });
+      const ct = r.headers?.ct || "";
+      if (r.ok && ct.startsWith("image/")) {
+        const cr = r.headers.cr || "";
         const totalMatch = cr.match(/\/(\d+)$/);
         const len = totalMatch
           ? Number(totalMatch[1])
-          : Number(res.headers.get("content-length") || 0);
-        try { res.body?.cancel?.(); } catch (_) {}
-        const info = inferMimeAndExt(res.url || url, ct, true);
+          : (r.status === 200 ? Number(r.headers.cl || 0) : 0);
+        if (cand.host) lastPixivMirror = cand.host;
+        const finalUrl = r.headers.url || cand.url;
+        const info = inferMimeAndExt(finalUrl, ct, true);
         return {
-          streamUrl: res.url || url,
           sizeBytes: len,
           quality: qualityLabel,
           mimeType: info.mimeType,
-          isImage: true,
           filename: `${baseName}.${info.ext}`,
+          url: finalUrl,
         };
-      } catch (_) {}
+      }
     }
     return null;
   }
 
-  async function resolvePixiv(videoUrl, maxBytes, errorsLog) {
+  async function downloadPixivBytes(pxUrl, baseName, maxBytes, job, onProgress, ua = PIXIV_UA) {
+    let lastErr = null;
+    for (const cand of pixivMirrorUrls(pxUrl)) {
+      job?.check();
+      const res = await new Promise((resolve) => {
+        if (job?.cancelled) return resolve({ aborted: true });
+        let settled = false;
+        let expectedTotal = 0;
+        let ct = "";
+        let lastUi = 0;
+        const xhr = new XMLHttpRequest();
+        job?.xhrs?.add(xhr);
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          job?.xhrs?.delete(xhr);
+          try { xhr.abort(); } catch (_) {}
+          resolve({ error: "Timeout" });
+        }, 22000);
+
+        const finish = (obj) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          job?.xhrs?.delete(xhr);
+          resolve(obj);
+        };
+
+        xhr.open("GET", cand.url);
+        xhr.responseType = "arraybuffer";
+        xhr.timeout = 20000;
+        try { xhr.setRequestHeader("User-Agent", ua); } catch (_) {}
+
+        xhr.onreadystatechange = () => {
+          if (xhr.readyState === 2 && !settled) {
+            const st = xhr.status;
+            ct = String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
+            const cl = Number(xhr.getResponseHeader("Content-Length") || 0);
+            expectedTotal = cl > 0 ? cl : 0;
+            if (st < 200 || st >= 300) {
+              finish({ error: `HTTP ${st}` });
+              try { xhr.abort(); } catch (_) {}
+              return;
+            }
+            if (!ct.startsWith("image/")) {
+              finish({ error: `Unexpected type ${ct || "unknown"}` });
+              try { xhr.abort(); } catch (_) {}
+              return;
+            }
+            if (expectedTotal > 0 && expectedTotal > maxBytes) {
+              finish({ tooLarge: true, sizeBytes: expectedTotal });
+              try { xhr.abort(); } catch (_) {}
+            }
+          }
+        };
+
+        xhr.onprogress = (e) => {
+          if (settled) return;
+          if (e && e.loaded > maxBytes) {
+            finish({ tooLarge: true, sizeBytes: e.total > 0 ? e.total : e.loaded });
+            try { xhr.abort(); } catch (_) {}
+            return;
+          }
+          const tot = (e && e.total > 0) ? e.total : expectedTotal;
+          if (onProgress && tot > 0 && e && e.loaded >= 0) {
+            const now = Date.now();
+            if (now - lastUi >= 120 || e.loaded >= tot) {
+              lastUi = now;
+              onProgress(Math.min(99, Math.floor((e.loaded * 100) / tot)));
+            }
+          }
+        };
+
+        xhr.onload = () => {
+          if (settled) return;
+          if (xhr.status < 200 || xhr.status >= 300) {
+            return finish({ error: `HTTP ${xhr.status}` });
+          }
+          const buf = xhr.response;
+          const bytes = buf ? new Uint8Array(buf) : new Uint8Array(0);
+          if (!bytes.length) return finish({ error: "Empty body" });
+          if (bytes.length > maxBytes) return finish({ tooLarge: true, sizeBytes: bytes.length });
+          const finalUrl = xhr.responseURL || cand.url;
+          const finalCt = ct || String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
+          const info = inferMimeAndExt(finalUrl, finalCt, true);
+          if (cand.host) lastPixivMirror = cand.host;
+          finish({
+            ok: true,
+            bytes,
+            size: bytes.length,
+            mimeType: info.mimeType,
+            filename: `${baseName}.${info.ext}`,
+          });
+        };
+
+        xhr.onerror = () => finish({ error: "Network error" });
+        xhr.ontimeout = () => finish({ error: "Timeout" });
+        xhr.onabort = () => finish({ aborted: true });
+        try {
+          xhr.send();
+        } catch (e) {
+          finish({ error: String(e) });
+        }
+      });
+
+      if (res.aborted) {
+        job?.check();
+        lastErr = "Aborted";
+        continue;
+      }
+      if (res.tooLarge) return res;
+      if (res.ok) return res;
+      lastErr = res.error || "Mirror error";
+    }
+    return { ok: false, error: lastErr || "Mirror unavailable" };
+  }
+
+  async function resolvePixiv(videoUrl, maxBytes, errorsLog, job) {
     const m = videoUrl.match(PIXIV_REGEX);
     if (!m) return null;
     const illustId = m[1] || m[2];
-    const headers = { Referer: PIXIV_REFERER, Accept: "application/json" };
+    const headers = {
+      Referer: PIXIV_REFERER,
+      Accept: "application/json",
+      "User-Agent": PIXIV_UA,
+    };
 
     let pageList = [];
+    let pageCount = 1;
     let isUgoira = false;
 
-    try {
-      const metaRes = await fetch(`https://www.pixiv.net/ajax/illust/${illustId}`, { headers });
-      if (metaRes.ok) {
-        const metaJson = await metaRes.json();
+    setProgress("Pixiv (infos)...");
+    const metaRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}`, {
+      headers,
+      timeoutMs: 8000,
+      job,
+    });
+    job?.check();
+
+    if (metaRes.ok && metaRes.text) {
+      try {
+        const metaJson = JSON.parse(metaRes.text);
         if (metaJson?.error) {
           errorsLog?.push(`Pixiv: ${metaJson.message || "unavailable"}`);
           return null;
         }
         const body = metaJson?.body || {};
+        pageCount = Number(body.pageCount || 1);
         if (Number(body.illustType) === 2) {
           isUgoira = true;
           errorsLog?.push("Pixiv: animated ugoira not supported");
@@ -1315,18 +1527,25 @@
         if (body?.urls?.original || body?.urls?.regular) {
           pageList = [{ orig: body.urls.original || null, reg: body.urls.regular || null }];
         }
-      } else {
-        errorsLog?.push(`Pixiv ajax illust: HTTP ${metaRes.status}`);
+      } catch (e) {
+        errorsLog?.push(`Pixiv parse: ${e?.message || String(e)}`);
       }
-    } catch (e) {
-      errorsLog?.push(`Pixiv ajax illust: ${e?.message || String(e)}`);
+    } else {
+      errorsLog?.push(`Pixiv ajax: ${metaRes.error || `HTTP ${metaRes.status}`}`);
     }
 
-    if (!isUgoira) {
-      try {
-        const pagesRes = await fetch(`https://www.pixiv.net/ajax/illust/${illustId}/pages`, { headers });
-        if (pagesRes.ok) {
-          const pagesJson = await pagesRes.json();
+    // pageCount > 1 または meta が空の場合のみ /pages を取得
+    if (!isUgoira && (pageCount > 1 || !pageList.length)) {
+      setProgress("Pixiv (pages)...");
+      const pagesRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}/pages`, {
+        headers,
+        timeoutMs: 8000,
+        job,
+      });
+      job?.check();
+      if (pagesRes.ok && pagesRes.text) {
+        try {
+          const pagesJson = JSON.parse(pagesRes.text);
           const pages = Array.isArray(pagesJson?.body) ? pagesJson.body : [];
           if (pages.length > 0) {
             pageList = pages
@@ -1336,95 +1555,254 @@
               }))
               .filter((p) => p.orig || p.reg);
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
     }
 
     if (pageList.length === 1) {
       const p = pageList[0];
       const baseName = `pixiv_${illustId}`;
-      const orig = p.orig ? await resolvePixivMirror(p.orig, "Original", baseName) : null;
-      if (orig) {
-        if (!orig.sizeBytes || orig.sizeBytes <= maxBytes) return orig;
-        const reg = p.reg ? await resolvePixivMirror(p.reg, "1200px", baseName) : null;
-        if (reg && (!reg.sizeBytes || reg.sizeBytes <= maxBytes)) {
-          return makeTooLargeWithOptions(
-            orig.quality,
-            orig.sizeBytes,
-            [{ label: `${reg.quality} (~${formatMB(reg.sizeBytes)})`, media: reg }]
-          );
+      if (p.orig) {
+        setProgress(t.downloading(0));
+        const origDl = await downloadPixivBytes(p.orig, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
+        job?.check();
+        if (origDl.ok) {
+          return { pixivUpload: true, readyFiles: [origDl], maxBytes };
         }
-        errorsLog?.push("Pixiv: media exceeds size limit");
-        return null;
-      }
-      if (p.reg) {
-        const reg = await resolvePixivMirror(p.reg, "1200px", baseName);
-        if (reg) {
-          if (!reg.sizeBytes || reg.sizeBytes <= maxBytes) return reg;
+        if (origDl.tooLarge) {
+          if (p.reg) {
+            const regProbe = await probePixivSize(p.reg, "1200px", baseName, job);
+            job?.check();
+            if (regProbe && (!regProbe.sizeBytes || regProbe.sizeBytes <= maxBytes)) {
+              return makeTooLargeWithOptions(
+                "Original",
+                origDl.sizeBytes,
+                [{
+                  label: regProbe.sizeBytes ? `1200px (~${formatMB(regProbe.sizeBytes)})` : "1200px",
+                  media: { pixivUpload: true, maxBytes, pages: [{ orig: null, reg: p.reg, baseName }] },
+                }]
+              );
+            }
+          }
           errorsLog?.push("Pixiv: media exceeds size limit");
           return null;
         }
+      }
+      if (p.reg) {
+        setProgress(t.downloading(0));
+        const regDl = await downloadPixivBytes(p.reg, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
+        job?.check();
+        if (regDl.ok) {
+          return { pixivUpload: true, readyFiles: [regDl], maxBytes };
+        }
+        if (regDl.tooLarge) {
+          errorsLog?.push("Pixiv: media exceeds size limit");
+          return null;
+        }
+        errorsLog?.push(`Pixiv: ${regDl.error || "mirror unavailable"}`);
+        return null;
       }
       errorsLog?.push("Pixiv: mirror unavailable");
       return null;
     }
 
     if (pageList.length > 1) {
-      const limited = pageList.slice(0, MAX_FILES);
-      const out = [];
-      let skipped = 0;
-      for (let i = 0; i < limited.length; i++) {
-        const p = limited[i];
-        const baseName = `pixiv_${illustId}_${i + 1}`;
-        const orig = p.orig ? await resolvePixivMirror(p.orig, "ORIG", baseName) : null;
-        if (orig && (!orig.sizeBytes || orig.sizeBytes <= maxBytes)) {
-          out.push(orig);
-          continue;
-        }
-        const reg = p.reg ? await resolvePixivMirror(p.reg, "1200px", baseName) : null;
-        if (reg && (!reg.sizeBytes || reg.sizeBytes <= maxBytes)) {
-          out.push(reg);
-          continue;
-        }
-        if (orig || reg) skipped++;
-      }
-      if (!out.length) {
-        if (skipped) errorsLog?.push("Pixiv: media exceeds size limit");
-        return null;
-      }
-      out.skipped = skipped;
-      out.truncated = pageList.length > MAX_FILES;
-      return out;
+      const limited = pageList.slice(0, MAX_FILES).map((p, i) => ({
+        orig: p.orig,
+        reg: p.reg,
+        baseName: `pixiv_${illustId}_${i + 1}`,
+      }));
+      return {
+        pixivUpload: true,
+        pages: limited,
+        maxBytes,
+        truncated: pageList.length > MAX_FILES,
+      };
     }
 
-    // Fallback phixiv (si l'API Ajax est bloquee sur mobile ou vide)
-    try {
-      const res = await fetch(`https://www.phixiv.net/artworks/${illustId}`, {
-        headers: { "User-Agent": BOT_UA, Accept: "text/html,application/xhtml+xml" },
-      });
-      if (!res.ok) {
-        errorsLog?.push(`Pixiv (phixiv): HTTP ${res.status}`);
-        return null;
-      }
-      const html = await res.text();
-      const tags = extractOgTags(html);
-      const imgs = tags["og:image"] || [];
-      if (!imgs.length) {
-        errorsLog?.push("Pixiv (phixiv): no image found");
-        return null;
-      }
-      const entries = imgs
-        .map((raw) => ({ url: normalizeUrl(raw, "https://www.phixiv.net"), quality: "PX", isImage: true }))
-        .filter((e) => e.url);
-      return await collectMedia(entries, `pixiv_${illustId}`, maxBytes, errorsLog, "Pixiv");
-    } catch (e) {
-      errorsLog?.push(`Pixiv (phixiv): ${e?.message || String(e)}`);
+    // Fallback phixiv (最終フォールバック)
+    setProgress("Pixiv (phixiv)...");
+    const phx = await pixivXhrGet(`https://www.phixiv.net/artworks/${illustId}`, {
+      headers: { "User-Agent": BOT_UA, Accept: "text/html,application/xhtml+xml" },
+      timeoutMs: 8000,
+      job,
+    });
+    job?.check();
+    if (!phx.ok || !phx.text) {
+      errorsLog?.push(`Pixiv (phixiv): ${phx.error || `HTTP ${phx.status}`}`);
+      return null;
     }
-
-    return null;
+    const tags = extractOgTags(phx.text);
+    const allImgs = (tags["og:image"] || [])
+      .map((raw) => normalizeUrl(raw, "https://www.phixiv.net"))
+      .filter(Boolean);
+    if (!allImgs.length) {
+      errorsLog?.push("Pixiv (phixiv): no image found");
+      return null;
+    }
+    const imgs = allImgs.slice(0, MAX_FILES);
+    return {
+      pixivUpload: true,
+      maxBytes,
+      ua: BOT_UA,
+      pages: imgs.map((url, i) => ({
+        orig: url,
+        reg: null,
+        baseName: imgs.length > 1 ? `pixiv_${illustId}_${i + 1}` : `pixiv_${illustId}`,
+      })),
+      truncated: allImgs.length > MAX_FILES,
+    };
   }
 
-  async function resolveBestMedia(videoUrl, profile, errorsLog) {
+  async function uploadPixivToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job) {
+    const token = TokenStore?.getToken?.();
+    if (!token) throw new Error("Missing Discord auth token");
+    const authHeaders = { Authorization: token, "Content-Type": "application/json" };
+
+    let files = Array.isArray(info.readyFiles) ? info.readyFiles.slice() : [];
+    let skipped = Number(info.skipped || 0);
+    const truncated = Boolean(info.truncated);
+
+    if (!files.length && Array.isArray(info.pages) && info.pages.length > 0) {
+      const pages = info.pages;
+      const ua = info.ua || PIXIV_UA;
+      for (let i = 0; i < pages.length; i++) {
+        job.check();
+        const p = pages[i];
+        const prefix = pages.length > 1 ? `(${i + 1}/${pages.length}) ` : "";
+        const progressCb = (pct) => setProgress(pages.length > 1 ? `${prefix}${t.downloading(pct)}` : t.downloading(pct));
+        setProgress(pages.length > 1 ? `${prefix}${t.downloading(0)}` : t.downloading(0));
+
+        let dl = null;
+        if (p.orig) {
+          dl = await downloadPixivBytes(p.orig, p.baseName, info.maxBytes, job, progressCb, ua);
+          job.check();
+        }
+        if ((!dl || !dl.ok) && p.reg) {
+          dl = await downloadPixivBytes(p.reg, p.baseName, info.maxBytes, job, progressCb, ua);
+          job.check();
+        }
+        if (dl?.ok) {
+          files.push(dl);
+        } else if (dl?.tooLarge) {
+          skipped++;
+        }
+      }
+    }
+
+    if (!files.length) {
+      if (skipped) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
+      throw new Error("Pixiv: mirror unavailable");
+    }
+
+    setProgress(t.preparingUpload());
+    const attRes = await xhrRequest(
+      "POST",
+      `https://discord.com/api/v9/channels/${channelId}/attachments`,
+      {
+        headers: authHeaders,
+        body: JSON.stringify({
+          files: files.map((f, i) => ({ filename: f.filename, file_size: f.size, id: String(i) })),
+        }),
+      },
+      job
+    );
+    if (attRes.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
+    if (attRes.status !== 200) {
+      throw new Error(`Attachments HTTP ${attRes.status}: ${String(attRes.responseText || "").slice(0, 160)}`);
+    }
+    const attachments = JSON.parse(attRes.responseText).attachments;
+    if (!Array.isArray(attachments) || attachments.length !== files.length) {
+      throw new Error("Attachments response mismatch");
+    }
+
+    const totalAll = Math.max(1, files.reduce((s, f) => s + f.size, 0));
+    let doneBefore = 0;
+    let maxSent = 0;
+    let lastUi = 0;
+    const reportUp = (uploadedBytes) => {
+      const clamped = Math.min(totalAll, Math.max(0, uploadedBytes));
+      if (clamped > maxSent) maxSent = clamped;
+      const now = Date.now();
+      if (now - lastUi >= 120 || maxSent >= totalAll) {
+        lastUi = now;
+        setProgress(t.uploading(Math.min(100, Math.floor((maxSent * 100) / totalAll))));
+      }
+    };
+
+    const uploadedMeta = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const att = attachments[i];
+      const total = f.size;
+      let sent = 0;
+      while (sent < total) {
+        job.check();
+        const end = Math.min(total, sent + CHUNK);
+        const part = sent === 0 && end === total ? f.bytes : f.bytes.slice(sent, end);
+        const last = end - 1;
+        const isFinal = end === total;
+
+        const x = await retryAsync(
+          () =>
+            new Promise((resolve, reject) => {
+              job.check();
+              const xhr = new XMLHttpRequest();
+              job.xhrs.add(xhr);
+              xhr.onloadend = () => job.xhrs.delete(xhr);
+              xhr.onabort = () => reject(new Error(CANCELLED));
+              xhr.open("PUT", att.upload_url);
+              xhr.timeout = 45000;
+              xhr.setRequestHeader("Content-Type", f.mimeType || "application/octet-stream");
+              xhr.setRequestHeader("Content-Range", `bytes ${sent}-${last}/${total}`);
+              if (xhr.upload) {
+                xhr.upload.onprogress = (e) => {
+                  if (e && e.lengthComputable) reportUp(doneBefore + sent + e.loaded);
+                };
+              }
+              xhr.onload = () => {
+                if (xhr.status >= 500) reject(new Error(`Upload HTTP ${xhr.status}`));
+                else resolve(xhr);
+              };
+              xhr.onerror = () => reject(new Error("Network error"));
+              xhr.ontimeout = () => reject(new Error("Upload timed out"));
+              xhr.send(part);
+            }),
+          job
+        );
+
+        if (isFinal ? (x.status !== 200 && x.status !== 201) : x.status !== 308) {
+          if (x.status === 413) throw new Error(`File > ${labelMB} limit (HTTP 413)`);
+          throw new Error(`Upload HTTP ${x.status}: ${String(x.responseText || "").slice(0, 160)}`);
+        }
+        sent = end;
+        reportUp(doneBefore + sent);
+      }
+      doneBefore += total;
+      f.bytes = null;
+      uploadedMeta.push({ id: String(i), filename: f.filename, uploaded_filename: att.upload_filename });
+    }
+
+    const msgRes = await xhrRequest(
+      "POST",
+      `https://discord.com/api/v9/channels/${channelId}/messages`,
+      {
+        headers: authHeaders,
+        body: JSON.stringify({
+          content: extraText || "",
+          attachments: uploadedMeta,
+          ...(replyPayload || {}),
+        }),
+      },
+      job
+    );
+    if (msgRes.status !== 200 && msgRes.status !== 201) {
+      throw new Error(`Message HTTP ${msgRes.status}: ${String(msgRes.responseText || "").slice(0, 160)}`);
+    }
+    return { skipped, truncated };
+  }
+
+  async function resolveBestMedia(videoUrl, profile, errorsLog, job) {
     if (YOUTUBE_REGEX.test(videoUrl)) {
       return await resolveYouTube(videoUrl, profile.maxBytes, errorsLog);
     }
@@ -1449,7 +1827,7 @@
     }
 
     if (PIXIV_REGEX.test(videoUrl)) {
-      return await resolvePixiv(videoUrl, profile.maxBytes, errorsLog);
+      return await resolvePixiv(videoUrl, profile.maxBytes, errorsLog, job);
     }
 
     errorsLog?.push(`Unsupported URL: ${videoUrl}`);
@@ -1743,6 +2121,7 @@
       } catch (_) {}
       setProgress(t.uploadingDots());
 
+      xhr.timeout = 45000;
       xhr.onerror = () => reject(new Error("Network error during upload"));
       xhr.ontimeout = () => reject(new Error("Upload timed out"));
       xhr.send(form);
@@ -1971,6 +2350,18 @@
           return {};
         }
 
+        if (mediaOrList?.pixivUpload) {
+          return await uploadPixivToDiscord(
+            channelId,
+            mediaOrList,
+            remainingText || "",
+            TokenStore,
+            profile.labelMB,
+            replyPayload,
+            job
+          );
+        }
+
         const files = Array.isArray(mediaOrList) ? mediaOrList : [mediaOrList];
         await uploadToDiscord(
           channelId,
@@ -1998,7 +2389,7 @@
         try {
           let result = preselectedMedia;
           if (!result) {
-            result = await Promise.race([resolveBestMedia(videoUrl, profile, errorsLog), job.whenCancelled]);
+            result = await Promise.race([resolveBestMedia(videoUrl, profile, errorsLog, job), job.whenCancelled]);
           }
           job.check();
 
