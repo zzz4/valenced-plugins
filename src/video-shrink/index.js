@@ -93,7 +93,7 @@
 
   function createJob() {
     let abort;
-    const job = { cancelled: false, done: false, xhrs: new Set() };
+    const job = { cancelled: false, done: false, startedAt: Date.now(), xhrs: new Set() };
     job.whenCancelled = new Promise((_, reject) => (abort = reject));
     job.whenCancelled.catch(() => {});
     job.cancel = () => {
@@ -3139,12 +3139,12 @@
           if (onProgress && (now - lastToast >= 500 || i === n - 1)) {
             lastToast = now;
             const pct = Math.floor(((i + 1) * 100) / n);
-            onProgress(pct, `MP4 ${W}x${H} QP${qp}: ${pct}%`);
+            onProgress(pct, `MP4 ${pct}%`);
           }
           await yieldUi();
         }
       }
-      if (onProgress) onProgress(100, `MP4 ${W}x${H} QP${qp}: 100%`);
+      if (onProgress) onProgress(100, `MP4 100%`);
       return { out: wr.finish() };
     };
 
@@ -4299,9 +4299,19 @@
         },
       });
 
+      function formatElapsed(ms) {
+        const s = Math.max(0, ms) / 1000;
+        if (s < 60) return `${s.toFixed(1)}s`;
+        const m = Math.floor(s / 60);
+        const rem = (s % 60).toFixed(0).padStart(2, "0");
+        return `${m}m${rem}s`;
+      }
+
       function SendingBadge({ job }) {
         const spin = React.useRef(new Animated.Value(0)).current;
+        const startedAt = React.useRef(job?.startedAt || Date.now()).current;
         const [label, setLabel] = React.useState(progressText);
+        const [elapsed, setElapsed] = React.useState(() => formatElapsed(Date.now() - startedAt));
 
         React.useEffect(() => {
           progressSubs.add(setLabel);
@@ -4312,6 +4322,15 @@
           };
         }, [job]);
 
+        React.useEffect(() => {
+          const tick = () => {
+            if (job?.cancelled || job?.done) return;
+            setElapsed(formatElapsed(Date.now() - startedAt));
+          };
+          tick();
+          const id = setInterval(tick, 100);
+          return () => clearInterval(id);
+        }, [job, startedAt]);
 
         React.useEffect(() => {
           const anim = Animated.loop(
@@ -4339,10 +4358,9 @@
             }),
             jsx(Text, {
               style: styles.label,
-              children: label,
+              children: elapsed ? `${label} · ${elapsed}` : label,
             }),
             jsx(Pressable, {
-              // onPressIn : annule des le toucher, avant que le geste ne puisse "traverser" le toast
               onPressIn: () => job.cancel(),
               onPress: () => job.cancel(),
               hitSlop: { top: 14, bottom: 14, left: 14, right: 14 },
@@ -4354,6 +4372,7 @@
           ],
         });
       }
+
 
       // --- Annuler dans le toast : le calque qui contient les toasts est en pointerEvents "none",
       // donc le toucher traversait vers l'ecran derriere. On le passe en "box-none" : le calque reste
