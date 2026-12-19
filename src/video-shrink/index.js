@@ -2416,127 +2416,106 @@
       }
     }
 
-    // 3) Ugoira -> GIF89a (fallback to cover image if ZIP/decode fails)
+    // 3) Ugoira -> GIF89a / MP4 (fallback to cover image if ZIP/decode fails)
     if (ugoira) {
       const baseName = `pixiv_${illustId}`;
-      setProgress(t.downloading(0));
-      const zipDl = await downloadPixivBytes(
-        ugoira.src,
-        baseName,
-        25 * MB,
-        job,
-        (pct) => setProgress(t.downloading(pct)),
-        PIXIV_UA,
-        true
-      );
-      job?.check();
-      if (zipDl?.ok && zipDl.bytes) {
-        const askQ = askQualityOn();
-        const wantVideo = enabledPlatforms.pixivUgoiraVideo === true;
-        const opts = [];
-        const optLabel = (o) => `${o.kindLabel}${o.variant ? " " + o.variant : ""} (~${formatMB(o.size)})`;
-        const push = (bytes, mimeType, ext, kindLabel, variant) => {
-          if (!bytes || !bytes.length || bytes.length > maxBytes) return false;
-          const o = {
-            kindLabel,
-            variant,
-            size: bytes.length,
-            label: "",
-            media: {
-              pixivUpload: true,
-              readyFiles: [{ ok: true, bytes, size: bytes.length, mimeType, filename: `${baseName}.${ext}` }],
-              maxBytes,
-            },
-          };
-          o.label = optLabel(o);
-          opts.push(o);
-          return true;
-        };
-        const encode = async (kind, zipBytes, variant) => {
-          job?.check();
+      const wantVideo = enabledPlatforms.pixivUgoiraVideo === true;
+      const origUrl = String(ugoira.src).replace(/_ugoira\d+x\d+\.zip/i, "_ugoira1920x1080.zip");
+      const hasOrig = origUrl !== ugoira.src;
+
+      // Telecharge le zip `src` puis encode : un seul format (celui des reglages), l'autre en secours.
+      const buildUgoira = async (src, jb) => {
+        setProgress(t.downloading(0));
+        const zipDl = await downloadPixivBytes(
+          src, baseName, 25 * MB, jb, (pct) => setProgress(t.downloading(pct)), PIXIV_UA, true
+        );
+        jb?.check();
+        if (!zipDl?.ok || !zipDl.bytes) {
+          errorsLog?.push(`Pixiv ugoira zip: ${zipDl?.tooLarge ? "too large" : zipDl?.error || "unavailable"}`);
+          return null;
+        }
+        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
+          jb?.check();
           const name = kind === "mp4" ? "MP4" : "GIF";
           setProgress(`${name} 0%`);
           const onPct = (pct) => setProgress(`${name} ${pct}%`);
           const bytes = kind === "mp4"
-            ? await ugoiraZipToMp4(zipBytes, ugoira, Math.min(maxBytes, 9 * MB), job, onPct)
-            : await ugoiraZipToGif(zipBytes, ugoira, Math.min(maxBytes, 8 * MB), job, onPct);
-          job?.check();
-          const ok = kind === "mp4"
-            ? push(bytes, "video/mp4", "mp4", name, variant)
-            : push(bytes, "image/gif", "gif", name, variant);
-          if (!ok) errorsLog?.push(`Pixiv ${name}${variant ? " " + variant : ""}: too large or failed`);
-          return ok;
-        };
-
-        // un seul format : celui choisi dans les reglages. L'autre ne sert que de secours si le premier echoue.
-        let okKind = null;
-        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
-          if (opts.length) break;
-          if (await encode(kind, zipDl.bytes, "")) okKind = kind;
-        }
-
-        // Ask for quality : meme format, en resolution d'origine en plus de la version 600 px
-        if (askQ && okKind) {
-          const origUrl = String(ugoira.src).replace(/_ugoira\d+x\d+\.zip/i, "_ugoira1920x1080.zip");
-          if (origUrl !== ugoira.src) {
-            setProgress(t.downloading(0));
-            const origDl = await downloadPixivBytes(
-              origUrl,
-              baseName,
-              25 * MB,
-              job,
-              (pct) => setProgress(t.downloading(pct)),
-              PIXIV_UA,
-              true
-            );
-            job?.check();
-            if (origDl?.ok && origDl.bytes) {
-              if (await encode(okKind, origDl.bytes, "Original")) {
-                if (opts[1].size === opts[0].size) {
-                  opts.pop(); // image plus petite que 600 px : meme resultat, pas la peine de proposer deux fois
-                } else {
-                  opts[0].variant = "600px";
-                  opts[0].label = optLabel(opts[0]);
-                  opts.reverse(); // Original en premier (meilleure qualite)
-                }
-              }
-            } else {
-              errorsLog?.push(`Pixiv original zip: ${origDl?.tooLarge ? "too large" : origDl?.error || "unavailable"}`);
-            }
+            ? await ugoiraZipToMp4(zipDl.bytes, ugoira, Math.min(maxBytes, 9 * MB), jb, onPct)
+            : await ugoiraZipToGif(zipDl.bytes, ugoira, Math.min(maxBytes, 8 * MB), jb, onPct);
+          jb?.check();
+          if (bytes && bytes.length && bytes.length <= maxBytes) {
+            const ext = kind === "mp4" ? "mp4" : "gif";
+            return {
+              pixivUpload: true,
+              readyFiles: [{ ok: true, bytes, size: bytes.length, mimeType: kind === "mp4" ? "video/mp4" : "image/gif", filename: `${baseName}.${ext}` }],
+              maxBytes,
+            };
           }
+          errorsLog?.push(`Pixiv ${name}: too large or failed`);
         }
-        if (opts.length > 1) return makeTooLargeWithOptions(opts[0].label, opts[0].size, opts, true);
-        if (opts.length === 1) return opts[0].media;
+        return null;
+      };
+
+      // Ask for quality : on demande D'ABORD, puis on telecharge/encode uniquement le choix.
+      if (askQualityOn() && hasOrig) {
+        const lazyOf = (src) => ({
+          pixivUpload: true,
+          maxBytes,
+          lazy: async (jb) => {
+            let m = await buildUgoira(src, jb);
+            if (!m && src !== ugoira.src) m = await buildUgoira(ugoira.src, jb); // original indisponible -> 600 px
+            return m;
+          },
+        });
+        return makeTooLargeWithOptions(
+          "Original",
+          0,
+          [
+            { label: "Original (HD)", media: lazyOf(origUrl) },
+            { label: "600px", media: lazyOf(ugoira.src) },
+          ],
+          true
+        );
       }
+
+      const built = await buildUgoira(ugoira.src, job);
+      if (built) return built;
     }
 
     // 4) Single static image
     if (pageList.length === 1) {
       const p = pageList[0];
       const baseName = `pixiv_${illustId}`;
+      // Ask for quality : on ne mesure que les tailles (requete Range 2 octets), on demande, puis on telecharge le choix.
+      if (askQualityOn() && p.orig && p.reg) {
+        const origProbe = await probePixivSize(p.orig, "Original", baseName, job);
+        const regProbe = await probePixivSize(p.reg, "1200px", baseName, job);
+        job?.check();
+        const fits = (pr) => pr && (!pr.sizeBytes || pr.sizeBytes <= maxBytes);
+        if (origProbe && regProbe) {
+          const opts = [];
+          if (fits(origProbe)) {
+            opts.push({
+              label: origProbe.sizeBytes ? `Original (~${formatMB(origProbe.sizeBytes)})` : "Original",
+              media: { pixivUpload: true, maxBytes, pages: [{ orig: p.orig, reg: null, baseName }] },
+            });
+          }
+          if (fits(regProbe) && !(origProbe.sizeBytes && origProbe.sizeBytes === regProbe.sizeBytes)) {
+            opts.push({
+              label: regProbe.sizeBytes ? `1200px (~${formatMB(regProbe.sizeBytes)})` : "1200px",
+              media: { pixivUpload: true, maxBytes, pages: [{ orig: null, reg: p.reg, baseName }] },
+            });
+          }
+          if (opts.length > 1) return makeTooLargeWithOptions("Original", origProbe.sizeBytes || 0, opts, true);
+          if (opts.length === 1) return opts[0].media;
+          // rien ne rentre : on retombe sur le flux normal ci-dessous (message "trop gros")
+        }
+      }
       if (p.orig) {
         setProgress(t.downloading(0));
         const origDl = await downloadPixivBytes(p.orig, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
         job?.check();
         if (origDl.ok) {
-          if (askQualityOn() && p.reg) {
-            const regProbe = await probePixivSize(p.reg, "1200px", baseName, job);
-            job?.check();
-            if (regProbe && (!regProbe.sizeBytes || regProbe.sizeBytes <= maxBytes)) {
-              return makeTooLargeWithOptions(
-                "Original",
-                origDl.sizeBytes || origDl.size || 0,
-                [
-                  { label: `Original (~${formatMB(origDl.sizeBytes || origDl.size || 0)})`, media: { pixivUpload: true, readyFiles: [origDl], maxBytes } },
-                  {
-                    label: regProbe.sizeBytes ? `1200px (~${formatMB(regProbe.sizeBytes)})` : "1200px",
-                    media: { pixivUpload: true, maxBytes, pages: [{ orig: null, reg: p.reg, baseName }] },
-                  },
-                ],
-                true
-              );
-            }
-          }
           return { pixivUpload: true, readyFiles: [origDl], maxBytes };
         }
         if (origDl.tooLarge) {
@@ -2599,6 +2578,14 @@
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
     const authHeaders = { Authorization: token, "Content-Type": "application/json" };
+
+    // Choix de qualite fait avant : le telechargement / encodage se fait maintenant, uniquement pour ce choix.
+    if (typeof info.lazy === "function") {
+      const built = await info.lazy(job);
+      job.check();
+      if (!built) throw new Error("Pixiv: could not build the selected quality");
+      info = built;
+    }
 
     let files = Array.isArray(info.readyFiles) ? info.readyFiles.slice() : [];
     let skipped = Number(info.skipped || 0);
@@ -3452,8 +3439,13 @@
               children: label,
             }),
             jsx(Pressable, {
+              // onPressIn : annule des le toucher, avant que le geste ne puisse "traverser" le toast
+              onPressIn: () => job.cancel(),
               onPress: () => job.cancel(),
-              hitSlop: 12,
+              hitSlop: { top: 14, bottom: 14, left: 14, right: 14 },
+              pointerEvents: "auto",
+              onStartShouldSetResponder: () => true,
+              style: { paddingHorizontal: 6, paddingVertical: 4, marginLeft: 6 },
               children: jsx(Text, { style: styles.cancel, children: t.cancel() }),
             }),
           ],
