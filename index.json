@@ -99,6 +99,30 @@
         }
       },
       "icon": "SlashIcon"
+    },
+    "zeno.video-shrink": {
+      "name": "Video Shrink",
+      "description": "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
+      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.15.15"
+      },
+      "versions": {
+        "1.15.15": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.15.zip",
+          "sha256": "63b8fabc86d538d9e09d63867df0af2af432bb0adf75bb9c87d8b5670995481b",
+          "size": 45871,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "DownloadIcon"
     }
   }
 }
