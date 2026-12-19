@@ -33,6 +33,7 @@
     reddit: true,
     youtube: true,
     pixiv: true,
+    pixivUgoiraVideo: false,
   };
   const VIDEO_URL_REGEX_GLOBAL = new RegExp(VIDEO_URL_REGEX.source, "gi");
   let pluginJsonStorage = null;
@@ -45,6 +46,7 @@
       for (const p of PLATFORMS) {
         if (typeof raw[p.id] === "boolean") out[p.id] = raw[p.id];
       }
+      if (typeof raw.pixivUgoiraVideo === "boolean") out.pixivUgoiraVideo = raw.pixivUgoiraVideo;
     }
     return out;
   }
@@ -2100,6 +2102,208 @@
     return null;
   }
 
+  // ---- Ugoira -> MP4 (H.264 Baseline, lossless I_PCM macroblocks; no encoder needed) ----
+  function PcmMp4Writer(w, h) {
+    w &= ~1; h &= ~1;
+    const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16);
+    const cw = mbW * 16, ch = mbH * 16;
+    const frameBytes = mbW * mbH * 386 + 64;
+    const samples = [];
+    let total = 0;
+    const Y = new Uint8Array(cw * ch), U = new Uint8Array((cw >> 1) * (ch >> 1)), V = new Uint8Array((cw >> 1) * (ch >> 1));
+
+    function BitW(cap) {
+      let buf = new Uint8Array(cap), len = 0, cur = 0, n = 0;
+      const grow = () => { const nb = new Uint8Array(buf.length * 2); nb.set(buf); buf = nb; };
+      return {
+        bit(b) { cur = (cur << 1) | (b & 1); if (++n === 8) { if (len >= buf.length) grow(); buf[len++] = cur; cur = 0; n = 0; } },
+        bits(v, c) { for (let i = c - 1; i >= 0; i--) this.bit((v >>> i) & 1); },
+        ue(v) { v += 1; let l = 0; while ((v >>> (l + 1)) > 0) l++; this.bits(0, l); this.bits(v, l + 1); },
+        se(v) { this.ue(v <= 0 ? -2 * v : 2 * v - 1); },
+        align() { while (n !== 0) this.bit(0); },
+        isAligned() { return n === 0; },
+        raw(src, from, to) { if (len + (to - from) > buf.length) { const nb = new Uint8Array(Math.max(buf.length * 2, len + (to - from) + 16)); nb.set(buf.subarray(0, len)); buf = nb; } buf.set(src.subarray(from, to), len); len += to - from; },
+        trailing() { this.bit(1); this.align(); },
+        out() { return buf.subarray(0, len); },
+      };
+    }
+    function escape(rbsp) {
+      const out = new Uint8Array(rbsp.length + (rbsp.length >> 6) + 8);
+      let o = 0, zeros = 0;
+      for (let i = 0; i < rbsp.length; i++) {
+        const b = rbsp[i];
+        if (zeros >= 2 && b <= 3) { out[o++] = 3; zeros = 0; }
+        out[o++] = b;
+        zeros = b === 0 ? zeros + 1 : 0;
+      }
+      return out.subarray(0, o);
+    }
+    function nal(hdr, rbsp) {
+      const e = escape(rbsp);
+      const out = new Uint8Array(1 + e.length);
+      out[0] = hdr; out.set(e, 1);
+      return out;
+    }
+
+    const sps = (() => {
+      const b = BitW(64);
+      b.bits(66, 8); b.bits(0xc0, 8); b.bits(40, 8);
+      b.ue(0); b.ue(0); b.ue(2); b.ue(1); b.bit(0);
+      b.ue(mbW - 1); b.ue(mbH - 1); b.bit(1); b.bit(1);
+      const cropR = (cw - w) >> 1, cropB = (ch - h) >> 1;
+      if (cropR || cropB) { b.bit(1); b.ue(0); b.ue(cropR); b.ue(0); b.ue(cropB); } else b.bit(0);
+      b.bit(0);
+      b.trailing();
+      return nal(0x67, b.out());
+    })();
+    const pps = (() => {
+      const b = BitW(16);
+      b.ue(0); b.ue(0); b.bit(0); b.bit(0); b.ue(0); b.ue(0); b.ue(0); b.bit(0); b.bits(0, 2);
+      b.se(0); b.se(0); b.se(0); b.bit(1); b.bit(0); b.bit(0);
+      b.trailing();
+      return nal(0x68, b.out());
+    })();
+
+    function addFrame(rgb, srcW, srcH, delayCs) {
+      // RGB -> padded planar YUV 4:2:0 (BT.601 limited range)
+      for (let y = 0; y < ch; y++) {
+        const sy = Math.min(y, h - 1);
+        for (let x = 0; x < cw; x++) {
+          const o = (sy * srcW + Math.min(x, w - 1)) * 3;
+          const v = ((66 * rgb[o] + 129 * rgb[o + 1] + 25 * rgb[o + 2] + 128) >> 8) + 16;
+          Y[y * cw + x] = v < 1 ? 1 : v > 235 ? 235 : v;
+        }
+      }
+      const hw = cw >> 1;
+      for (let y = 0; y < ch >> 1; y++) {
+        const sy = Math.min(y * 2, h - 2);
+        for (let x = 0; x < hw; x++) {
+          const sx = Math.min(x * 2, w - 2);
+          let r = 0, g = 0, bl = 0;
+          for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+            const o = ((sy + dy) * srcW + sx + dx) * 3;
+            r += rgb[o]; g += rgb[o + 1]; bl += rgb[o + 2];
+          }
+          r >>= 2; g >>= 2; bl >>= 2;
+          const u = ((-38 * r - 74 * g + 112 * bl + 128) >> 8) + 128;
+          const v = ((112 * r - 94 * g - 18 * bl + 128) >> 8) + 128;
+          U[y * hw + x] = u < 1 ? 1 : u > 240 ? 240 : u;
+          V[y * hw + x] = v < 1 ? 1 : v > 240 ? 240 : v;
+        }
+      }
+      const b = BitW(frameBytes);
+      b.ue(0); b.ue(7); b.ue(0); b.bits(0, 4); b.ue(samples.length & 0xffff);
+      b.bit(0); b.bit(0);          // dec_ref_pic_marking (IDR)
+      b.se(0);                     // slice_qp_delta
+      b.ue(1);                     // deblocking disabled
+      const mb = new Uint8Array(384);
+      for (let my = 0; my < mbH; my++) {
+        for (let mx = 0; mx < mbW; mx++) {
+          b.ue(25); b.align();
+          let k = 0;
+          for (let y = 0; y < 16; y++) { const o = (my * 16 + y) * cw + mx * 16; for (let x = 0; x < 16; x++) mb[k++] = Y[o + x]; }
+          for (let y = 0; y < 8; y++) { const o = (my * 8 + y) * hw + mx * 8; for (let x = 0; x < 8; x++) mb[k++] = U[o + x]; }
+          for (let y = 0; y < 8; y++) { const o = (my * 8 + y) * hw + mx * 8; for (let x = 0; x < 8; x++) mb[k++] = V[o + x]; }
+          b.raw(mb, 0, 384);
+        }
+      }
+      b.trailing();
+      const n = nal(0x65, b.out());
+      const smp = new Uint8Array(4 + n.length);
+      smp[0] = n.length >>> 24; smp[1] = (n.length >>> 16) & 255; smp[2] = (n.length >>> 8) & 255; smp[3] = n.length & 255;
+      smp.set(n, 4);
+      samples.push({ data: smp, dur: Math.max(1, delayCs | 0) });
+      total += smp.length;
+      return total;
+    }
+
+    function finish() {
+      const u32 = (v) => new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]);
+      const u16 = (v) => new Uint8Array([(v >>> 8) & 255, v & 255]);
+      const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let q = 0; for (const x of p) { o.set(x, q); q += x.length; } return o; };
+      const full = (type, ver, parts) => makeBox(type, [u32(ver), ...parts]);
+      const TS = 100;
+      const dur = samples.reduce((n, s) => n + s.dur, 0);
+      const ftyp = makeBox("ftyp", [ascii("isom"), u32(512), ascii("isom"), ascii("iso2"), ascii("avc1"), ascii("mp41")]);
+      const mdatSize = 8 + total;
+      const mdatHead = cat(u32(mdatSize), ascii("mdat"));
+      const matrix = cat(u32(0x10000), u32(0), u32(0), u32(0), u32(0x10000), u32(0), u32(0), u32(0), u32(0x40000000));
+      const avcC = makeBox("avcC", [new Uint8Array([1, sps[1], sps[2], sps[3], 0xff, 0xe1]), u16(sps.length), sps, new Uint8Array([1]), u16(pps.length), pps]);
+      const avc1 = makeBox("avc1", [new Uint8Array(6), u16(1), new Uint8Array(16), u16(w), u16(h), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(0x18), u16(0xffff), avcC]);
+      const stsd = full("stsd", 0, [u32(1), avc1]);
+      // stts: run-length of durations
+      const runs = [];
+      for (const s of samples) { const l = runs[runs.length - 1]; if (l && l[1] === s.dur) l[0]++; else runs.push([1, s.dur]); }
+      const stts = full("stts", 0, [u32(runs.length), ...runs.map((r) => cat(u32(r[0]), u32(r[1])))]);
+      const stsc = full("stsc", 0, [u32(1), u32(1), u32(samples.length), u32(1)]);
+      const stsz = full("stsz", 0, [u32(0), u32(samples.length), ...samples.map((s) => u32(s.data.length))]);
+      const build = (chunkOff) => {
+        const stco = full("stco", 0, [u32(1), u32(chunkOff)]);
+        const stbl = makeBox("stbl", [stsd, stts, stsc, stsz, stco]);
+        const minf = makeBox("minf", [full("vmhd", 1, [new Uint8Array(8)]), makeBox("dinf", [full("dref", 0, [u32(1), full("url ", 1, [])])]), stbl]);
+        const mdia = makeBox("mdia", [
+          full("mdhd", 0, [u32(0), u32(0), u32(TS), u32(dur), u16(0x55c4), u16(0)]),
+          full("hdlr", 0, [u32(0), ascii("vide"), new Uint8Array(12), new Uint8Array([86, 105, 100, 101, 111, 0])]),
+          minf]);
+        const trak = makeBox("trak", [
+          full("tkhd", 3, [u32(0), u32(0), u32(1), u32(0), u32(dur), new Uint8Array(8), u16(0), u16(0), u16(0), u16(0), matrix, u32(w << 16), u32(h << 16)]),
+          mdia]);
+        const mvhd = full("mvhd", 0, [u32(0), u32(0), u32(TS), u32(dur), u32(0x10000), u16(0x100), new Uint8Array(10), matrix, new Uint8Array(24), u32(2)]);
+        return makeBox("moov", [mvhd, trak]);
+      };
+      const off = ftyp.length + 8;
+      const moov = build(off);
+      const out = new Uint8Array(ftyp.length + mdatHead.length + total + moov.length);
+      let p = 0;
+      out.set(ftyp, p); p += ftyp.length;
+      out.set(mdatHead, p); p += mdatHead.length;
+      for (const s of samples) { out.set(s.data, p); p += s.data.length; }
+      out.set(moov, p);
+      return out;
+    }
+    return { addFrame, finish, frameSize: () => mbW * mbH * 390, get count() { return samples.length; } };
+  }
+
+  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress) {
+    if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
+    if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
+    const fileMap = parseZipStoreMap(zipBytes);
+    if (!fileMap) return null;
+    const yieldUi = () => new Promise((r) => setTimeout(r, 0));
+    try {
+      let rgbBuf = null;
+      const first = ugoiraMeta.frames[0] && fileMap.get(ugoiraMeta.frames[0].file);
+      if (!first || first.method !== 0) return null;
+      const f0 = decodeJpegHalf(first.data, rgbBuf);
+      const W = f0.w & ~1, H = f0.h & ~1;
+      if (W < 16 || H < 16) return null;
+      const per = Math.ceil(W / 16) * Math.ceil(H / 16) * 390 + 64;
+      const budget = Math.floor(maxMp4Bytes * 0.92) - 4096;
+      const target = Math.min(60, Math.floor(budget / per));
+      if (target < 8) return null; // too big for lossless frames, caller falls back to GIF
+      const picked = sampleUgoiraFrames(ugoiraMeta.frames, target);
+      for (const pf of picked) {
+        const entry = fileMap.get(pf.file);
+        if (!entry || entry.method !== 0) return null;
+      }
+      const wr = PcmMp4Writer(W, H);
+      for (let i = 0; i < picked.length; i++) {
+        job?.check();
+        const frame = decodeJpegHalf(fileMap.get(picked[i].file).data, rgbBuf);
+        if (frame.w !== f0.w || frame.h !== f0.h) return null;
+        rgbBuf = frame.rgb;
+        wr.addFrame(frame.rgb, frame.w, frame.h, picked[i].delayCs);
+        if (onProgress) onProgress(Math.min(99, Math.floor(((i + 1) * 100) / picked.length)));
+        await yieldUi();
+      }
+      const out = wr.finish();
+      return out.length <= maxMp4Bytes ? out : null;
+    } catch (e) {
+      if (e?.message === CANCELLED || job?.cancelled) throw e;
+      return null;
+    }
+  }
+
   async function resolvePixiv(videoUrl, maxBytes, errorsLog, job) {
     const m = videoUrl.match(PIXIV_REGEX);
     if (!m) return null;
@@ -2189,6 +2393,31 @@
         true
       );
       job?.check();
+      if (zipDl?.ok && zipDl.bytes && enabledPlatforms.pixivUgoiraVideo === true) {
+        setProgress("MP4 0%");
+        const mp4Bytes = await ugoiraZipToMp4(
+          zipDl.bytes,
+          ugoira,
+          Math.min(maxBytes, 9 * MB),
+          job,
+          (pct) => setProgress(`MP4 ${pct}%`)
+        );
+        job?.check();
+        if (mp4Bytes && mp4Bytes.length > 0 && mp4Bytes.length <= maxBytes) {
+          return {
+            pixivUpload: true,
+            readyFiles: [{
+              ok: true,
+              bytes: mp4Bytes,
+              size: mp4Bytes.length,
+              mimeType: "video/mp4",
+              filename: `${baseName}.mp4`,
+            }],
+            maxBytes,
+          };
+        }
+        errorsLog?.push("Pixiv video: too large or failed, using GIF");
+      }
       if (zipDl?.ok && zipDl.bytes) {
         setProgress("GIF 0%");
         const gifBytes = await ugoiraZipToGif(
@@ -2779,6 +3008,8 @@
 
     const platforms = normalizePlatforms(store?.cache ?? enabledPlatforms);
 
+    const videoLabel = "Pixiv animations as video";
+    const videoDesc = "Send Pixiv ugoira as an MP4 instead of a GIF. Falls back to GIF if the video would be too big.";
     const updatePlatform = (platformId, val) => {
       const next = normalizePlatforms({ ...platforms, [platformId]: Boolean(val) });
       enabledPlatforms = next;
@@ -2853,6 +3084,15 @@
               )
             ),
           }),
+          jsx(TableRowGroup, {
+            title: "Pixiv",
+            children: jsx(TableSwitchRow, {
+              label: videoLabel,
+              subLabel: videoDesc,
+              value: platforms.pixivUgoiraVideo === true,
+              onValueChange: (val) => updatePlatform("pixivUgoiraVideo", val),
+            }),
+          }),
         ],
       });
     }
@@ -2889,6 +3129,28 @@
               p.id
             )
           ),
+        }),
+        jsx(Text, { style: [styles.groupTitle, { marginTop: 16 }], children: "Pixiv" }),
+        jsx(View, {
+          style: styles.card,
+          children: jsxs(View, {
+            style: [styles.row, styles.rowLast],
+            children: [
+              jsxs(View, {
+                style: styles.rowText,
+                children: [
+                  jsx(Text, { style: styles.label, children: videoLabel }),
+                  jsx(Text, { style: styles.desc, children: videoDesc }),
+                ],
+              }),
+              jsx(Switch, {
+                value: platforms.pixivUgoiraVideo === true,
+                onValueChange: (val) => updatePlatform("pixivUgoiraVideo", val),
+                trackColor: { false: "#4E5058", true: "#5865F2" },
+                thumbColor: "#FFFFFF",
+              }),
+            ],
+          }),
         }),
       ],
     });
