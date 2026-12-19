@@ -3137,13 +3137,14 @@
           if (onProgress && (now - lastToast >= 600 || i === picked.length - 1)) {
             lastToast = now;
             const pct = Math.floor(((i + 1) * 100) / picked.length);
-            onProgress(pct, `MP4 fast ${W}x${H}: ${pct}%`);
+            onProgress(pct, `MP4 ${pct}%`);
           }
           await yieldUi();
         }
       }
       const out = wr.finish();
-      if (onProgress) onProgress(100, `MP4 fast ${W}x${H}: 100%`);
+      if (onProgress) onProgress(100, "MP4 100%");
+
       return out.length <= maxMp4Bytes ? out : null;
     } catch (e) {
       if (e?.message === CANCELLED || job?.cancelled) throw e;
@@ -4402,7 +4403,15 @@
         } catch (_) {}
       }
 
-      function showDoneToast(text, variant = "success") {
+      function formatElapsed(ms) {
+        const sec = Math.max(0, ms) / 1000;
+        if (sec < 60) return `${sec.toFixed(1)}s`;
+        const mins = Math.floor(sec / 60);
+        const rem = (sec % 60).toFixed(0).padStart(2, "0");
+        return `${mins}m${rem}s`;
+      }
+
+      function showDoneToast(text, variant = "success", duration = 2000) {
         activeToastJob = null;
         clearToastReopen();
         try {
@@ -4410,10 +4419,11 @@
             text,
             icon,
             variant,
-            duration: 2000,
+            duration,
           });
         } catch (_) {}
       }
+
 
 
       async function sendNormally(channelId, originalMessage, extraArgs) { if (extraArgs === undefined) extraArgs = [];
@@ -4517,8 +4527,10 @@
 
         const profile = getUploadProfile(UserStore, channelId);
         const errorsLog = [];
+        const startedAt = Date.now();
         setProgress(t.preparing());
         showSendingToast(job);
+
 
         try {
           let result = preselectedMedia;
@@ -4566,10 +4578,13 @@
 
 
           hideSendingToast();
+          const elapsed = formatElapsed(Date.now() - startedAt);
           const notes = [];
           if (notesInfo.skipped) notes.push(t.tooLarge(notesInfo.skipped));
           if (notesInfo.truncated) notes.push(t.firstOnly(MAX_FILES));
-          showDoneToast(notes.length ? t.sentWithNotes(notes.join(", ")) : t.sent(), "success");
+          const baseLabel = notes.length ? t.sentWithNotes(notes.join(", ")) : t.sent();
+          showDoneToast(`${baseLabel} · ${elapsed}`, "success", 3000);
+
         } catch (err) {
           const msg = err?.message || String(err);
           if (job.cancelled) {
