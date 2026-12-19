@@ -110,8 +110,8 @@
       "versions": {
         "1.14.0": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.14.0.zip",
-          "sha256": "bd869c503a3f073cb5f178676469b80c9603a40d7d28bd53448f39da31ba10c8",
-          "size": 38475,
+          "sha256": "b10bf35da0007fa1632eb5bc363d34aa9c82a28c867dfa82bf35cd3b4130df60",
+          "size": 38576,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
