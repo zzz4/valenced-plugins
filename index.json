@@ -1,4 +1,4 @@
-{
+﻿{
   "format": 1,
   "name": "Zeno's Plugins",
   "description": "Custom plugins for Valenced.",
@@ -114,10 +114,10 @@
           "size": 40550,
           "dependencies": {
             "valenced.api": {
-              "version": "1.15.13"
+              "version": ">=1 <2"
             },
             "discord": {
-              "version": "1.15.13"
+              "version": "*"
             }
           }
         }
