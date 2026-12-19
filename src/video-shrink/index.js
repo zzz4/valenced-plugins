@@ -7,13 +7,16 @@
   const AHEAD = 4;               // segments telecharges en avance
 
   const VIDEO_URL_REGEX =
-    /https?:\/\/(?:www\.|m\.)?(?:tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|instagram\.com\/(?:reel|p|tv)\/|instagr\.am\/(?:reel|p|tv)\/|(?:twitter|x)\.com\/[^/]+\/status\/|reddit\.com\/(?:r\/[^/]+\/(?:comments|s)\/|user\/[^/]+\/comments\/)|redd\.it\/|v\.redd\.it\/|youtube\.com\/(?:shorts\/|watch\?|live\/)|youtu\.be\/)[^\s<>]+/i;
+    /https?:\/\/(?:www\.|m\.)?(?:tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|instagram\.com\/(?:reel|p|tv)\/|instagr\.am\/(?:reel|p|tv)\/|(?:twitter|x)\.com\/[^/]+\/status\/|reddit\.com\/(?:r\/[^/]+\/(?:comments|s)\/|user\/[^/]+\/comments\/)|redd\.it\/|v\.redd\.it\/|youtube\.com\/(?:shorts\/|watch\?|live\/)|youtu\.be\/|pixiv\.net\/(?:(?:[a-z]{2}\/)?artworks\/|member_illust\.php\?[^\s<>]*illust_id=))[^\s<>]+/i;
 
   const TIKTOK_REGEX = /https?:\/\/(?:www\.|m\.|vm\.|vt\.)?tiktok\.com\/[^\s<>]+/i;
   const INSTAGRAM_REGEX = /https?:\/\/(?:www\.|m\.)?(?:instagram\.com|instagr\.am)\/(?:reel|p|tv)\/[^\s<>]+/i;
   const TWITTER_REGEX = /https?:\/\/(?:www\.|m\.)?(?:twitter|x)\.com\/([^/]+)\/status\/(\d+)/i;
   const YOUTUBE_REGEX = /https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts\/|live\/|watch\?(?:[^\s<>]*&)?v=)|youtu\.be\/)([A-Za-z0-9_-]{11})/i;
   const REDDIT_REGEX = /https?:\/\/(?:www\.|m\.|old\.)?(?:reddit\.com\/[^\s<>]+|redd\.it\/[^\s<>]+|v\.redd\.it\/[^\s<>]+)/i;
+  const PIXIV_REGEX = /https?:\/\/(?:www\.|m\.)?pixiv\.net\/(?:(?:[a-z]{2}\/)?artworks\/(\d+)|member_illust\.php\?[^\s<>]*illust_id=(\d+))/i;
+  const PIXIV_REFERER = "https://www.pixiv.net/";
+  const PIXIV_MIRRORS = ["i.pixiv.re", "i.pixiv.cat", "i.pixiv.nl"];
 
   const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
   const activeJobs = new Map(); // channelId:url -> job
@@ -1251,6 +1254,176 @@
     return null;
   }
 
+  // --- 5. PIXIV (Ajax API + miroirs sans Referer + fallback phixiv) ---
+  async function resolvePixivMirror(pxUrl, qualityLabel, baseName) {
+    if (!pxUrl) return null;
+    for (const host of PIXIV_MIRRORS) {
+      const url = pxUrl.replace(/^https?:\/\/i(?:-cf)?\.pximg\.net/i, `https://${host}`);
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          headers: { Range: "bytes=0-1" },
+        });
+        const ct = String(res.headers.get("content-type") || "").toLowerCase();
+        if ((!res.ok && res.status !== 206) || !ct.startsWith("image/")) {
+          try { res.body?.cancel?.(); } catch (_) {}
+          continue;
+        }
+        const cr = res.headers.get("content-range") || "";
+        const totalMatch = cr.match(/\/(\d+)$/);
+        const len = totalMatch
+          ? Number(totalMatch[1])
+          : Number(res.headers.get("content-length") || 0);
+        try { res.body?.cancel?.(); } catch (_) {}
+        const info = inferMimeAndExt(res.url || url, ct, true);
+        return {
+          streamUrl: res.url || url,
+          sizeBytes: len,
+          quality: qualityLabel,
+          mimeType: info.mimeType,
+          isImage: true,
+          filename: `${baseName}.${info.ext}`,
+        };
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async function resolvePixiv(videoUrl, maxBytes, errorsLog) {
+    const m = videoUrl.match(PIXIV_REGEX);
+    if (!m) return null;
+    const illustId = m[1] || m[2];
+    const headers = { Referer: PIXIV_REFERER, Accept: "application/json" };
+
+    let pageList = [];
+    let isUgoira = false;
+
+    try {
+      const metaRes = await fetch(`https://www.pixiv.net/ajax/illust/${illustId}`, { headers });
+      if (metaRes.ok) {
+        const metaJson = await metaRes.json();
+        if (metaJson?.error) {
+          errorsLog?.push(`Pixiv: ${metaJson.message || "unavailable"}`);
+          return null;
+        }
+        const body = metaJson?.body || {};
+        if (Number(body.illustType) === 2) {
+          isUgoira = true;
+          errorsLog?.push("Pixiv: animated ugoira not supported");
+          return null;
+        }
+        if (body?.urls?.original || body?.urls?.regular) {
+          pageList = [{ orig: body.urls.original || null, reg: body.urls.regular || null }];
+        }
+      } else {
+        errorsLog?.push(`Pixiv ajax illust: HTTP ${metaRes.status}`);
+      }
+    } catch (e) {
+      errorsLog?.push(`Pixiv ajax illust: ${e?.message || String(e)}`);
+    }
+
+    if (!isUgoira) {
+      try {
+        const pagesRes = await fetch(`https://www.pixiv.net/ajax/illust/${illustId}/pages`, { headers });
+        if (pagesRes.ok) {
+          const pagesJson = await pagesRes.json();
+          const pages = Array.isArray(pagesJson?.body) ? pagesJson.body : [];
+          if (pages.length > 0) {
+            pageList = pages
+              .map((p) => ({
+                orig: p?.urls?.original || null,
+                reg: p?.urls?.regular || null,
+              }))
+              .filter((p) => p.orig || p.reg);
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (pageList.length === 1) {
+      const p = pageList[0];
+      const baseName = `pixiv_${illustId}`;
+      const orig = p.orig ? await resolvePixivMirror(p.orig, "Original", baseName) : null;
+      if (orig) {
+        if (!orig.sizeBytes || orig.sizeBytes <= maxBytes) return orig;
+        const reg = p.reg ? await resolvePixivMirror(p.reg, "1200px", baseName) : null;
+        if (reg && (!reg.sizeBytes || reg.sizeBytes <= maxBytes)) {
+          return makeTooLargeWithOptions(
+            orig.quality,
+            orig.sizeBytes,
+            [{ label: `${reg.quality} (~${formatMB(reg.sizeBytes)})`, media: reg }]
+          );
+        }
+        errorsLog?.push("Pixiv: media exceeds size limit");
+        return null;
+      }
+      if (p.reg) {
+        const reg = await resolvePixivMirror(p.reg, "1200px", baseName);
+        if (reg) {
+          if (!reg.sizeBytes || reg.sizeBytes <= maxBytes) return reg;
+          errorsLog?.push("Pixiv: media exceeds size limit");
+          return null;
+        }
+      }
+      errorsLog?.push("Pixiv: mirror unavailable");
+      return null;
+    }
+
+    if (pageList.length > 1) {
+      const limited = pageList.slice(0, MAX_FILES);
+      const out = [];
+      let skipped = 0;
+      for (let i = 0; i < limited.length; i++) {
+        const p = limited[i];
+        const baseName = `pixiv_${illustId}_${i + 1}`;
+        const orig = p.orig ? await resolvePixivMirror(p.orig, "ORIG", baseName) : null;
+        if (orig && (!orig.sizeBytes || orig.sizeBytes <= maxBytes)) {
+          out.push(orig);
+          continue;
+        }
+        const reg = p.reg ? await resolvePixivMirror(p.reg, "1200px", baseName) : null;
+        if (reg && (!reg.sizeBytes || reg.sizeBytes <= maxBytes)) {
+          out.push(reg);
+          continue;
+        }
+        if (orig || reg) skipped++;
+      }
+      if (!out.length) {
+        if (skipped) errorsLog?.push("Pixiv: media exceeds size limit");
+        return null;
+      }
+      out.skipped = skipped;
+      out.truncated = pageList.length > MAX_FILES;
+      return out;
+    }
+
+    // Fallback phixiv (si l'API Ajax est bloquee sur mobile ou vide)
+    try {
+      const res = await fetch(`https://www.phixiv.net/artworks/${illustId}`, {
+        headers: { "User-Agent": BOT_UA, Accept: "text/html,application/xhtml+xml" },
+      });
+      if (!res.ok) {
+        errorsLog?.push(`Pixiv (phixiv): HTTP ${res.status}`);
+        return null;
+      }
+      const html = await res.text();
+      const tags = extractOgTags(html);
+      const imgs = tags["og:image"] || [];
+      if (!imgs.length) {
+        errorsLog?.push("Pixiv (phixiv): no image found");
+        return null;
+      }
+      const entries = imgs
+        .map((raw) => ({ url: normalizeUrl(raw, "https://www.phixiv.net"), quality: "PX", isImage: true }))
+        .filter((e) => e.url);
+      return await collectMedia(entries, `pixiv_${illustId}`, maxBytes, errorsLog, "Pixiv");
+    } catch (e) {
+      errorsLog?.push(`Pixiv (phixiv): ${e?.message || String(e)}`);
+    }
+
+    return null;
+  }
+
   async function resolveBestMedia(videoUrl, profile, errorsLog) {
     if (YOUTUBE_REGEX.test(videoUrl)) {
       return await resolveYouTube(videoUrl, profile.maxBytes, errorsLog);
@@ -1273,6 +1446,10 @@
 
     if (REDDIT_REGEX.test(videoUrl)) {
       return await resolveReddit(videoUrl, profile.maxBytes, errorsLog);
+    }
+
+    if (PIXIV_REGEX.test(videoUrl)) {
+      return await resolvePixiv(videoUrl, profile.maxBytes, errorsLog);
     }
 
     errorsLog?.push(`Unsupported URL: ${videoUrl}`);
