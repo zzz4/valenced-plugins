@@ -3452,6 +3452,33 @@
         });
       }
 
+      // --- Annuler dans le toast : le calque qui contient les toasts est en pointerEvents "none",
+      // donc le toucher traversait vers l'ecran derriere. On le passe en "box-none" : le calque reste
+      // transparent aux touches, mais le toast (ses enfants) les recoit.
+      {
+        const compName = (x) => x && (x.displayName || x.name || x.type?.displayName || x.type?.name || x.render?.displayName || x.render?.name);
+        const isToastLayer = (props) => {
+          if (!props || props.pointerEvents !== "none") return false;
+          if (!("accessibilityElementsHidden" in props) || !("importantForAccessibility" in props)) return false;
+          let st = null;
+          try { st = StyleSheet.flatten(props.style); } catch (_) {}
+          return Boolean(st) && st.position === "absolute" && st.left === 0 && st.right === 0 && st.top === 0 && st.bottom === 0 &&
+            st.paddingHorizontal === 8 && typeof st.paddingTop === "number";
+        };
+        const hookToastLayer = (args, orig) => {
+          try {
+            if (compName(args[0]) === "View" && isToastLayer(args[1])) {
+              args = [args[0], { ...args[1], pointerEvents: "box-none" }, args[2]];
+            }
+          } catch (_) {}
+          return Reflect.apply(orig, jsxRuntime, args);
+        };
+        try {
+          cleanup(patcher.instead(jsxRuntime, "jsx", hookToastLayer));
+          cleanup(patcher.instead(jsxRuntime, "jsxs", hookToastLayer));
+        } catch (_) {}
+      }
+
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
 
