@@ -93,7 +93,7 @@
 
   function createJob() {
     let abort;
-    const job = { cancelled: false, xhrs: new Set() };
+    const job = { cancelled: false, done: false, xhrs: new Set() };
     job.whenCancelled = new Promise((_, reject) => (abort = reject));
     job.whenCancelled.catch(() => {});
     job.cancel = () => {
@@ -4308,8 +4308,10 @@
           setLabel(progressText);
           return () => {
             progressSubs.delete(setLabel);
+            scheduleToastReopen(job);
           };
-        }, []);
+        }, [job]);
+
 
         React.useEffect(() => {
           const anim = Animated.loop(
@@ -4382,24 +4384,64 @@
 
       const ToastActionCreators = valenced.discord?.actions?.ToastActionCreators;
       const icon = valenced.utils?.discord?.lookupGeneratedIconComponent?.("DownloadIcon");
+      const TOAST_MAX_DURATION = 24 * 60 * 60 * 1000;
+      let activeToastJob = null;
+      let toastReopenTimer = null;
+      let lastToastOpenAt = 0;
+      let fastReopens = 0;
 
-      function showSendingToast(job) {
+      function clearToastReopen() {
+        if (toastReopenTimer) {
+          clearTimeout(toastReopenTimer);
+          toastReopenTimer = null;
+        }
+      }
+
+      function openSendingToast(job) {
+        if (!job || job.cancelled || job.done || activeToastJob !== job) return;
+        lastToastOpenAt = Date.now();
         try {
           ToastActionCreators?.open?.("video-shrink-sending", {
             text: jsx(SendingBadge, { job }),
             variant: "default",
-            duration: 120000,
+            duration: TOAST_MAX_DURATION,
           });
         } catch (_) {}
       }
 
-      function hideSendingToast() {
+      function showSendingToast(job) {
+        clearToastReopen();
+        activeToastJob = job;
+        fastReopens = 0;
+        openSendingToast(job);
+      }
+
+      function scheduleToastReopen(job) {
+        if (!job || job.cancelled || job.done || activeToastJob !== job) return;
+        if (Date.now() - lastToastOpenAt < 1000) {
+          if (++fastReopens > 3) return;
+        } else {
+          fastReopens = 0;
+        }
+        clearToastReopen();
+        toastReopenTimer = setTimeout(() => {
+          toastReopenTimer = null;
+          openSendingToast(job);
+        }, 150);
+      }
+
+      function hideSendingToast(job) {
+        if (job && activeToastJob && activeToastJob !== job) return;
+        activeToastJob = null;
+        clearToastReopen();
         try {
           ToastActionCreators?.close?.();
         } catch (_) {}
       }
 
       function showDoneToast(text, variant = "success") {
+        activeToastJob = null;
+        clearToastReopen();
         try {
           ToastActionCreators?.open?.("video-shrink-done", {
             text,
@@ -4409,6 +4451,7 @@
           });
         } catch (_) {}
       }
+
 
       async function sendNormally(channelId, originalMessage, extraArgs) { if (extraArgs === undefined) extraArgs = [];
         try {
@@ -4585,8 +4628,11 @@
           showDoneToast(copied ? t.sentLinkCopied() : t.sentLink(), "critical");
           self.reportError?.(err);
         } finally {
+          job.done = true;
+          if (activeToastJob === job) hideSendingToast(job);
           activeJobs.delete(jobKey);
         }
+
       }
 
       function promptRunning(channelId, originalMessage, job, extraArgs) {
@@ -4815,8 +4861,11 @@
 
 
       cleanup(() => {
+        activeToastJob = null;
+        clearToastReopen();
         for (const job of activeJobs.values()) job.cancel();
       });
+
 
       const unsubMessages = finders.getModules(
         finders.filters.withProps("sendMessage", "editMessage"),
