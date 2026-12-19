@@ -3,8 +3,8 @@
 
   const { jsx, jsxs, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
-  const CHUNK = 32 * 256 * 1024; // 8 Mo (multiple de 256 Ko requis par GCS/Discord)
-  const AHEAD = 4;               // segments telecharges en avance
+  const CHUNK = 32 * 256 * 1024; // 8 MB (multiple of 256 KB required by GCS/Discord)
+  const AHEAD = 4;               // segments prefetched ahead
 
   const VIDEO_URL_REGEX =
     /https?:\/\/(?:www\.|m\.)?(?:tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|instagram\.com\/(?:reel|p|tv)\/|instagr\.am\/(?:reel|p|tv)\/|(?:twitter|x)\.com\/[^/]+\/status\/|reddit\.com\/(?:r\/[^/]+\/(?:comments|s)\/|user\/[^/]+\/comments\/)|redd\.it\/|v\.redd\.it\/|youtube\.com\/(?:shorts\/|watch\?|live\/)|youtu\.be\/|pixiv\.net\/(?:(?:[a-z]{2}\/)?artworks\/|member_illust\.php\?[^\s<>]*illust_id=))[^\s<>]+/i;
@@ -333,7 +333,7 @@
     return `${(Number(bytes || 0) / MB).toFixed(1)} MB`;
   }
 
-  // Limite d'upload : prend le maximum entre Nitro utilisateur et niveau de boost du serveur.
+  // Upload limit: takes the max between user Nitro tier and server boost level.
   function getUploadProfile(UserStore, channelId) {
     let tierName = "Free";
     let userMax = 19.8 * MB;
@@ -477,7 +477,7 @@
     return probed;
   }
 
-  // Construit une reponse "trop grand mais variantes plus basses dispo" pour la popup de choix.
+  // Builds a "too large with lower quality options" payload for the choice modal.
   function makeTooLargeWithOptions(bestLabel, bestSizeBytes, alternatives) {
     return {
       tooLarge: true,
@@ -505,7 +505,7 @@
     return out;
   }
 
-  // --- 1. TIKTOK (avec detection de variante SD si HD depasse la limite) ---
+  // --- 1. TIKTOK (with SD fallback option if HD exceeds the limit) ---
   async function resolveTikTok(videoUrl, maxBytes, errorsLog) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
@@ -544,7 +544,7 @@
           if (probedList.length) {
             const top = probedList[0];
             const fitting = probedList.filter((p) => !p.sizeBytes || p.sizeBytes <= maxBytes);
-            // Si la meilleure qualite (HD) depasse la limite mais que SD passe, on propose le choix
+            // If best quality (HD) exceeds the limit while SD fits, offer the choice
             if (top.sizeBytes > maxBytes) {
               if (fitting.length > 0) {
                 return makeTooLargeWithOptions(
@@ -738,7 +738,7 @@
     );
   }
 
-  // --- 3. TWITTER / X (avec proposition de variante plus basse si la HD depasse) ---
+  // --- 3. TWITTER / X (offers lower quality options if HD exceeds the limit) ---
   async function resolveTwitter(videoUrl, maxBytes, errorsLog) {
     const m = videoUrl.match(TWITTER_REGEX);
     if (!m) return null;
@@ -753,7 +753,7 @@
         const data = await res.json();
         const media = data?.tweet?.media || {};
 
-        // Si une seule video possede plusieurs formats/bitrates, on peut proposer les qualites inferieures
+        // If a single video has multiple formats/bitrates, offer lower qualities
         const videos = Array.isArray(media.videos) ? media.videos : [];
         const photos = Array.isArray(media.photos) ? media.photos : [];
         if (videos.length === 1 && photos.length === 0 && Array.isArray(videos[0]?.formats) && videos[0].formats.length > 1) {
@@ -887,7 +887,7 @@
     return null;
   }
 
-  // ===================== YOUTUBE : lecture sidx + streaming par blocs de 8 Mo =====================
+  // ===================== YOUTUBE: sidx parsing + 8 MB chunked streaming =====================
   const rd32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
   const rd64 = (b, o) => rd32(b, o) * 4294967296 + rd32(b, o + 4);
   const wr32 = (b, o, v) => {
@@ -956,7 +956,7 @@
     return b[p] === 1 ? p + 20 : p + 12;
   }
 
-  // En-tete d'un flux YouTube : moov (piste) + sidx (position, taille et heure de chaque segment).
+  // YouTube stream header: moov (track) + sidx (offset, size, and timestamp of each segment).
   function readStreamHead(b) {
     const top = parseBoxes(b, 0, b.length);
     const moov = top.find((x) => x.type === "moov");
@@ -989,7 +989,7 @@
     return { b, mvhd, trak, trex, trackId, segs };
   }
 
-  // Ajuste les moof d'un segment : numero de piste, et base_data_offset s'il est explicite.
+  // Adjusts segment moof boxes: track ID and explicit base_data_offset if present.
   function patchSegment(seg, trackId, delta) {
     for (const moof of parseBoxes(seg, 0, seg.length).filter((x) => x.type === "moof")) {
       for (const traf of findKids(seg, moof, "traf")) {
@@ -1162,7 +1162,7 @@
         if (!pool.length) pool = audios.filter((f) => f.audioTrack?.audioIsDefault);
         if (!pool.length) pool = audios;
 
-        // Deduplique par hauteur (garde le meilleur bitrate par resolution)
+        // Deduplicate by height (keep highest bitrate per resolution)
         const rawVideos = all
           .filter((f) => /^video\/mp4/i.test(f.mimeType || "") && /avc1/i.test(f.mimeType || ""))
           .filter((f) => Number(f.height || 0) <= 1080)
@@ -1210,7 +1210,7 @@
           isImage: false,
         });
 
-        // Construire toutes les qualites qui tiennent sous la limite d'upload
+        // Build all qualities that fit within the upload limit
         const fittingSpecs = [];
         for (const vFmt of videos) {
           let chosenAudio = null;
@@ -1234,7 +1234,7 @@
           return null;
         }
 
-        // Si la qualite maximale de la video depasse la limite, on renvoie le choix des qualites inferieures compatibles
+        // If max quality exceeds the limit, return compatible lower qualities for selection
         if (topTotalBytes > maxBytes * 0.99) {
           return makeTooLargeWithOptions(
             topVideo.qualityLabel || `${topVideo.height}p`,
@@ -1502,7 +1502,7 @@
     let pageCount = 1;
     let isUgoira = false;
 
-    setProgress("Pixiv (infos)...");
+    setProgress("Pixiv (info)...");
     const metaRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}`, {
       headers,
       timeoutMs: 8000,
@@ -1534,7 +1534,7 @@
       errorsLog?.push(`Pixiv ajax: ${metaRes.error || `HTTP ${metaRes.status}`}`);
     }
 
-    // pageCount > 1 または meta が空の場合のみ /pages を取得
+    // Only fetch /pages if there are multiple images (or if metadata is empty)
     if (!isUgoira && (pageCount > 1 || !pageList.length)) {
       setProgress("Pixiv (pages)...");
       const pagesRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}/pages`, {
@@ -1620,7 +1620,7 @@
       };
     }
 
-    // Fallback phixiv (最終フォールバック)
+    // Final fallback: phixiv
     setProgress("Pixiv (phixiv)...");
     const phx = await pixivXhrGet(`https://www.phixiv.net/artworks/${illustId}`, {
       headers: { "User-Agent": BOT_UA, Accept: "text/html,application/xhtml+xml" },
@@ -1834,7 +1834,7 @@
     return null;
   }
 
-  // ===================== UPLOAD STREAMING PAR BLOCS (YOUTUBE) =====================
+  // ===================== CHUNKED STREAMING UPLOAD (YOUTUBE) =====================
   async function streamYouTubeToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job) {
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
@@ -1875,7 +1875,7 @@
       throw new Error(`File > ${labelMB} limit (HTTP 413)`);
     }
 
-    // 1. Demander l'URL d'upload resumable Discord
+    // 1. Request Discord's resumable upload URL
     setProgress(t.preparingUpload());
     const attRes = await xhrRequest(
       "POST",
@@ -1892,8 +1892,8 @@
     }
     const att = JSON.parse(attRes.responseText).attachments[0];
 
-    // 2. Telecharger les segments en avance (AHEAD) et pousser par blocs de 8 Mo (Content-Range)
-    // Decoupage par moitie de blocs : 1ere moitie = Downloading 0->100%, 2eme moitie = Uploading 0->100%
+    // 2. Prefetch segments ahead (AHEAD) and upload in 8 MB chunks (Content-Range)
+    // Split progress in two halves: first half = Downloading 0->100%, second half = Uploading 0->100%
     const totalBlocks = Math.max(1, Math.ceil(total / CHUNK));
     const dlBlocks = totalBlocks >= 2 ? Math.floor(totalBlocks / 2) : 0;
     const splitBytes = dlBlocks > 0 ? dlBlocks * CHUNK : Math.floor(total / 2);
@@ -1902,7 +1902,7 @@
     let sent = 0;
     let built = 0;
     let lastUiUpdate = 0;
-    let maxUploaded = 0; // empeche tout retour en arriere
+    let maxUploaded = 0; // prevents progress from going backwards
 
     const updateBlockProgress = (inFlightBytes = 0) => {
       const clampedInFlight = Math.max(0, Math.min(fill, Number(inFlightBytes) || 0));
@@ -2010,7 +2010,7 @@
       throw new Error(`Incomplete upload (${sent}/${total})`);
     }
 
-    // 3. Poster le message final avec la piece jointe uploadee
+    // 3. Post the final message with the uploaded attachment
     const msgRes = await xhrRequest(
       "POST",
       `https://discord.com/api/v9/channels/${channelId}/messages`,
@@ -2411,7 +2411,7 @@
             return;
           }
 
-          // Trop grand en qualite maximale mais des qualites plus basses tiennent sous la limite
+          // Too large at max quality, but lower qualities fit within the limit
           if (result.tooLarge) {
             hideSendingToast();
             promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, result);

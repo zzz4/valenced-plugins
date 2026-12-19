@@ -2,10 +2,10 @@
     "format":  1,
     "id":  "zeno.video-shrink",
     "name":  "Video Shrink",
-    "description":  "Upload videos and photos from TikTok, Instagram, Twitter/X, Reddit, YouTube and Pixiv links as real files instead of links. Picks the best quality that fits your upload limit (20MB / 50MB / 1GB, detected from your Nitro tier), and offers lower qualities or the link instead when it\u0027s too big.",
+    "description":  "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
     "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
     "icon":  "DownloadIcon",
-    "version":  "1.11.11",
+    "version":  "1.11.12",
     "dependencies":  {
                          "valenced.api":  {
                                               "version":  "\u003e=1 \u003c2"
