@@ -143,7 +143,7 @@
       uploadAlt: (lbl) => `Upload ${lbl}`,
       detectTitle: "Media Link Detected", detectBody: "Upload this video/photo directly as a file, or send the link normally?",
       uploadMedia: "Upload Media", sendLinkNormally: "Send Link Normally",
-      settingsTitle: "Supported Platforms", settingsNote: "Disable a platform to send its links normally without showing the upload popup.",
+      settingsTitle: "Supported Platforms", qualityTitle: "Upload quality", settingsNote: "Disable a platform to send its links normally without showing the upload popup.",
     },
     fr: {
       preparing: "Préparation...", readingIndex: "Lecture de l'index...", preparingUpload: "Préparation de l'envoi...",
@@ -162,7 +162,7 @@
       uploadAlt: (lbl) => `Envoyer ${lbl}`,
       detectTitle: "Lien média détecté", detectBody: "Envoyer cette vidéo/photo directement en fichier, ou envoyer le lien normalement ?",
       uploadMedia: "Envoyer le média", sendLinkNormally: "Envoyer le lien",
-      settingsTitle: "Plateformes prises en charge", settingsNote: "D\u00e9sactive une plateforme pour envoyer ses liens normalement sans afficher le popup.",
+      settingsTitle: "Plateformes prises en charge", qualityTitle: "Qualit\u00e9 d'envoi", settingsNote: "D\u00e9sactive une plateforme pour envoyer ses liens normalement sans afficher le popup.",
     },
     es: {
       preparing: "Preparando...", readingIndex: "Leyendo índice...", preparingUpload: "Preparando subida...",
@@ -390,6 +390,7 @@
     uploadMedia: () => getDict().uploadMedia,
     sendLinkNormally: () => getDict().sendLinkNormally,
     settingsTitle: () => getDict().settingsTitle || I18N.en.settingsTitle,
+    qualityTitle: () => getDict().qualityTitle || I18N.en.qualityTitle,
     settingsNote: () => getDict().settingsNote || I18N.en.settingsNote,
   };
   let progressText = "";
@@ -3141,6 +3142,7 @@
             }),
           }),
           jsx(TableRowGroup, {
+            title: t.qualityTitle(),
             children: jsx(TableSwitchRow, {
               label: askLabel,
               subLabel: askDesc,
@@ -3211,8 +3213,9 @@
             return [main, sub];
           }),
         }),
+        jsx(Text, { style: [styles.groupTitle, { marginTop: 20 }], children: t.qualityTitle() }),
         jsx(View, {
-          style: [styles.card, { marginTop: 16 }],
+          style: styles.card,
           children: jsxs(View, {
             style: [styles.row, styles.rowLast],
             children: [
