@@ -146,39 +146,39 @@
       settingsTitle: "Supported Platforms", qualityTitle: "Upload quality", settingsNote: "Disable a platform to send its links normally without showing the upload popup.",
     },
     fr: {
-      preparing: "Préparation...", readingIndex: "Lecture de l'index...", preparingUpload: "Préparation de l'envoi...",
-      downloading: (p) => `Téléchargement ${p}%`, uploading: (p) => `Envoi ${p}%`, uploadingDots: "Envoi...",
-      cancel: "Annuler", cancelled: "Annulé", sent: "Envoyé", sentWithNotes: (n) => `Envoyé (${n})`,
-      sentLink: "Lien envoyé", sentLinkCopied: "Lien envoyé (erreur copiée)",
-      sendFailed: "Échec de l'envoi", sendFailedCopied: "Échec de l'envoi (erreur copiée)",
+      preparing: "PrÃ©paration...", readingIndex: "Lecture de l'index...", preparingUpload: "PrÃ©paration de l'envoi...",
+      downloading: (p) => `TÃ©lÃ©chargement ${p}%`, uploading: (p) => `Envoi ${p}%`, uploadingDots: "Envoi...",
+      cancel: "Annuler", cancelled: "AnnulÃ©", sent: "EnvoyÃ©", sentWithNotes: (n) => `EnvoyÃ© (${n})`,
+      sentLink: "Lien envoyÃ©", sentLinkCopied: "Lien envoyÃ© (erreur copiÃ©e)",
+      sendFailed: "Ã‰chec de l'envoi", sendFailedCopied: "Ã‰chec de l'envoi (erreur copiÃ©e)",
       tooLarge: (n) => `${n} trop lourd(s)`, firstOnly: (n) => `${n} premiers seulement`,
-      tooLargeSentLink: "Trop lourd - lien envoyé",
-      runningTitle: "Envoi déjà en cours", runningBody: "Ce lien est déjà en cours d'envoi dans ce salon.",
+      tooLargeSentLink: "Trop lourd - lien envoyÃ©",
+      runningTitle: "Envoi dÃ©jÃ  en cours", runningBody: "Ce lien est dÃ©jÃ  en cours d'envoi dans ce salon.",
       cancelUpload: "Annuler l'envoi", sendLink: "Envoyer le lien", keepUploading: "Continuer",
-      chooseQualityTitle: "Choisir la qualité", chooseQualityBody: (l, tier) => `Choisissez une qualité qui tient dans votre limite (${l}, ${tier}) :`,
-      bestTooLargeTitle: "Meilleure qualité trop lourde", mediaTooLargeTitle: "Média trop lourd",
-      bestTooLargeBody: (s, l, tier) => `La meilleure qualité${s} dépasse votre limite d'envoi (${l}, ${tier}). Choisissez une qualité inférieure ou envoyez le lien :`,
-      mediaTooLargeBody: (s, l, tier) => `Ce média${s} dépasse votre limite d'envoi (${l}, ${tier}) et ne peut pas être envoyé en fichier. Envoyer le lien ?`,
+      chooseQualityTitle: "Choisir la qualitÃ©", chooseQualityBody: (l, tier) => `Choisissez une qualitÃ© qui tient dans votre limite (${l}, ${tier}) :`,
+      bestTooLargeTitle: "Meilleure qualitÃ© trop lourde", mediaTooLargeTitle: "MÃ©dia trop lourd",
+      bestTooLargeBody: (s, l, tier) => `La meilleure qualitÃ©${s} dÃ©passe votre limite d'envoi (${l}, ${tier}). Choisissez une qualitÃ© infÃ©rieure ou envoyez le lien :`,
+      mediaTooLargeBody: (s, l, tier) => `Ce mÃ©dia${s} dÃ©passe votre limite d'envoi (${l}, ${tier}) et ne peut pas Ãªtre envoyÃ© en fichier. Envoyer le lien ?`,
       uploadAlt: (lbl) => `Envoyer ${lbl}`,
-      detectTitle: "Lien média détecté", detectBody: "Envoyer cette vidéo/photo directement en fichier, ou envoyer le lien normalement ?",
-      uploadMedia: "Envoyer le média", sendLinkNormally: "Envoyer le lien",
+      detectTitle: "Lien mÃ©dia dÃ©tectÃ©", detectBody: "Envoyer cette vidÃ©o/photo directement en fichier, ou envoyer le lien normalement ?",
+      uploadMedia: "Envoyer le mÃ©dia", sendLinkNormally: "Envoyer le lien",
       settingsTitle: "Plateformes prises en charge", qualityTitle: "Qualit\u00e9 d'envoi", settingsNote: "D\u00e9sactive une plateforme pour envoyer ses liens normalement sans afficher le popup.",
     },
     es: {
-      preparing: "Preparando...", readingIndex: "Leyendo índice...", preparingUpload: "Preparando subida...",
+      preparing: "Preparando...", readingIndex: "Leyendo Ã­ndice...", preparingUpload: "Preparando subida...",
       downloading: (p) => `Descargando ${p}%`, uploading: (p) => `Subiendo ${p}%`, uploadingDots: "Subiendo...",
       cancel: "Cancelar", cancelled: "Cancelado", sent: "Enviado", sentWithNotes: (n) => `Enviado (${n})`,
       sentLink: "Enlace enviado", sentLinkCopied: "Enlace enviado (error copiado)",
       sendFailed: "Error al enviar", sendFailedCopied: "Error al enviar (error copiado)",
       tooLarge: (n) => `${n} demasiado grande(s)`, firstOnly: (n) => `solo los primeros ${n}`,
       tooLargeSentLink: "Demasiado grande - enlace enviado",
-      runningTitle: "Ya se está subiendo", runningBody: "Este enlace todavía se está subiendo en este canal.",
+      runningTitle: "Ya se estÃ¡ subiendo", runningBody: "Este enlace todavÃ­a se estÃ¡ subiendo en este canal.",
       cancelUpload: "Cancelar subida", sendLink: "Enviar enlace", keepUploading: "Seguir subiendo",
       bestTooLargeTitle: "La mejor calidad pesa demasiado", mediaTooLargeTitle: "Archivo demasiado grande",
-      bestTooLargeBody: (s, l, tier) => `La mejor calidad${s} supera tu límite (${l}, ${tier}). Elige una calidad inferior o envía el enlace:`,
-      mediaTooLargeBody: (s, l, tier) => `Este archivo${s} supera tu límite (${l}, ${tier}). ¿Enviar el enlace?`,
+      bestTooLargeBody: (s, l, tier) => `La mejor calidad${s} supera tu lÃ­mite (${l}, ${tier}). Elige una calidad inferior o envÃ­a el enlace:`,
+      mediaTooLargeBody: (s, l, tier) => `Este archivo${s} supera tu lÃ­mite (${l}, ${tier}). Â¿Enviar el enlace?`,
       uploadAlt: (lbl) => `Subir ${lbl}`,
-      detectTitle: "Enlace multimedia detectado", detectBody: "¿Subir este video/foto directamente como archivo o enviar el enlace?",
+      detectTitle: "Enlace multimedia detectado", detectBody: "Â¿Subir este video/foto directamente como archivo o enviar el enlace?",
       uploadMedia: "Subir archivo", sendLinkNormally: "Enviar enlace",
     },
     de: {
@@ -187,33 +187,33 @@
       cancel: "Abbrechen", cancelled: "Abgebrochen", sent: "Gesendet", sentWithNotes: (n) => `Gesendet (${n})`,
       sentLink: "Link gesendet", sentLinkCopied: "Link gesendet (Fehler kopiert)",
       sendFailed: "Senden fehlgeschlagen", sendFailedCopied: "Senden fehlgeschlagen (Fehler kopiert)",
-      tooLarge: (n) => `${n} zu groß`, firstOnly: (n) => `nur die ersten ${n}`,
-      tooLargeSentLink: "Zu groß - Link gesendet",
-      runningTitle: "Upload läuft bereits", runningBody: "Dieser Link wird in diesem Kanal bereits hochgeladen.",
+      tooLarge: (n) => `${n} zu groÃŸ`, firstOnly: (n) => `nur die ersten ${n}`,
+      tooLargeSentLink: "Zu groÃŸ - Link gesendet",
+      runningTitle: "Upload lÃ¤uft bereits", runningBody: "Dieser Link wird in diesem Kanal bereits hochgeladen.",
       cancelUpload: "Upload abbrechen", sendLink: "Link senden", keepUploading: "Weiter hochladen",
-      bestTooLargeTitle: "Beste Qualität zu groß", mediaTooLargeTitle: "Datei zu groß",
-      bestTooLargeBody: (s, l, tier) => `Beste Qualität${s} überschreitet dein Limit (${l}, ${tier}). Wähle eine niedrigere Qualität oder sende den Link:`,
-      mediaTooLargeBody: (s, l, tier) => `Diese Datei${s} ist größer als dein Limit (${l}, ${tier}). Link stattdessen senden?`,
+      bestTooLargeTitle: "Beste QualitÃ¤t zu groÃŸ", mediaTooLargeTitle: "Datei zu groÃŸ",
+      bestTooLargeBody: (s, l, tier) => `Beste QualitÃ¤t${s} Ã¼berschreitet dein Limit (${l}, ${tier}). WÃ¤hle eine niedrigere QualitÃ¤t oder sende den Link:`,
+      mediaTooLargeBody: (s, l, tier) => `Diese Datei${s} ist grÃ¶ÃŸer als dein Limit (${l}, ${tier}). Link stattdessen senden?`,
       uploadAlt: (lbl) => `${lbl} hochladen`,
       detectTitle: "Medienlink erkannt", detectBody: "Dieses Video/Foto direkt als Datei hochladen oder den Link normal senden?",
       uploadMedia: "Datei hochladen", sendLinkNormally: "Link normal senden",
     },
     pt: {
-      preparing: "Preparando...", readingIndex: "Lendo índice...", preparingUpload: "Preparando envio...",
+      preparing: "Preparando...", readingIndex: "Lendo Ã­ndice...", preparingUpload: "Preparando envio...",
       downloading: (p) => `Baixando ${p}%`, uploading: (p) => `Enviando ${p}%`, uploadingDots: "Enviando...",
       cancel: "Cancelar", cancelled: "Cancelado", sent: "Enviado", sentWithNotes: (n) => `Enviado (${n})`,
       sentLink: "Link enviado", sentLinkCopied: "Link enviado (erro copiado)",
       sendFailed: "Falha ao enviar", sendFailedCopied: "Falha ao enviar (erro copiado)",
       tooLarge: (n) => `${n} muito grande(s)`, firstOnly: (n) => `apenas os ${n} primeiros`,
       tooLargeSentLink: "Muito grande - link enviado",
-      runningTitle: "Já está enviando", runningBody: "Este link ainda está sendo enviado neste canal.",
+      runningTitle: "JÃ¡ estÃ¡ enviando", runningBody: "Este link ainda estÃ¡ sendo enviado neste canal.",
       cancelUpload: "Cancelar envio", sendLink: "Enviar link", keepUploading: "Continuar enviando",
-      bestTooLargeTitle: "Melhor qualidade muito grande", mediaTooLargeTitle: "Mídia muito grande",
+      bestTooLargeTitle: "Melhor qualidade muito grande", mediaTooLargeTitle: "MÃ­dia muito grande",
       bestTooLargeBody: (s, l, tier) => `A melhor qualidade${s} excede seu limite (${l}, ${tier}). Escolha uma qualidade menor ou envie o link:`,
-      mediaTooLargeBody: (s, l, tier) => `Esta mídia${s} é maior que seu limite (${l}, ${tier}). Enviar o link?`,
+      mediaTooLargeBody: (s, l, tier) => `Esta mÃ­dia${s} Ã© maior que seu limite (${l}, ${tier}). Enviar o link?`,
       uploadAlt: (lbl) => `Enviar ${lbl}`,
-      detectTitle: "Link de mídia detectado", detectBody: "Enviar este vídeo/foto diretamente como arquivo ou enviar o link normalmente?",
-      uploadMedia: "Enviar mídia", sendLinkNormally: "Enviar link",
+      detectTitle: "Link de mÃ­dia detectado", detectBody: "Enviar este vÃ­deo/foto diretamente como arquivo ou enviar o link normalmente?",
+      uploadMedia: "Enviar mÃ­dia", sendLinkNormally: "Enviar link",
     },
     it: {
       preparing: "Preparazione...", readingIndex: "Lettura indice...", preparingUpload: "Preparazione caricamento...",
@@ -223,10 +223,10 @@
       sendFailed: "Invio fallito", sendFailedCopied: "Invio fallito (errore copiato)",
       tooLarge: (n) => `${n} troppo grande/i`, firstOnly: (n) => `solo i primi ${n}`,
       tooLargeSentLink: "Troppo grande - link inviato",
-      runningTitle: "Caricamento già in corso", runningBody: "Questo link è già in fase di caricamento in questo canale.",
+      runningTitle: "Caricamento giÃ  in corso", runningBody: "Questo link Ã¨ giÃ  in fase di caricamento in questo canale.",
       cancelUpload: "Annulla caricamento", sendLink: "Invia link", keepUploading: "Continua",
-      bestTooLargeTitle: "Qualità migliore troppo grande", mediaTooLargeTitle: "File troppo grande",
-      bestTooLargeBody: (s, l, tier) => `La qualità migliore${s} supera il limite (${l}, ${tier}). Scegli una qualità inferiore o invia il link:`,
+      bestTooLargeTitle: "QualitÃ  migliore troppo grande", mediaTooLargeTitle: "File troppo grande",
+      bestTooLargeBody: (s, l, tier) => `La qualitÃ  migliore${s} supera il limite (${l}, ${tier}). Scegli una qualitÃ  inferiore o invia il link:`,
       mediaTooLargeBody: (s, l, tier) => `Questo file${s} supera il limite (${l}, ${tier}). Inviare il link?`,
       uploadAlt: (lbl) => `Carica ${lbl}`,
       detectTitle: "Link multimediale rilevato", detectBody: "Caricare questo video/foto come file o inviare il link normalmente?",
@@ -240,7 +240,7 @@
       sendFailed: "Verzenden mislukt", sendFailedCopied: "Verzenden mislukt (fout gekopieerd)",
       tooLarge: (n) => `${n} te groot`, firstOnly: (n) => `alleen eerste ${n}`,
       tooLargeSentLink: "Te groot - link verzonden",
-      runningTitle: "Al bezig met uploaden", runningBody: "Deze link wordt nog geüpload in dit kanaal.",
+      runningTitle: "Al bezig met uploaden", runningBody: "Deze link wordt nog geÃ¼pload in dit kanaal.",
       cancelUpload: "Upload annuleren", sendLink: "Link verzenden", keepUploading: "Doorgaan",
       bestTooLargeTitle: "Beste kwaliteit te groot", mediaTooLargeTitle: "Media te groot",
       bestTooLargeBody: (s, l, tier) => `Beste kwaliteit${s} overschrijdt je limiet (${l}, ${tier}). Kies een lagere kwaliteit of stuur de link:`,
@@ -250,106 +250,106 @@
       uploadMedia: "Media uploaden", sendLinkNormally: "Link verzenden",
     },
     ru: {
-      preparing: "Подготовка...", readingIndex: "Чтение индекса...", preparingUpload: "Подготовка загрузки...",
-      downloading: (p) => `Скачивание ${p}%`, uploading: (p) => `Загрузка ${p}%`, uploadingDots: "Загрузка...",
-      cancel: "Отмена", cancelled: "Отменено", sent: "Отправлено", sentWithNotes: (n) => `Отправлено (${n})`,
-      sentLink: "Ссылка отправлена", sentLinkCopied: "Ссылка отправлена (ошибка скопирована)",
-      sendFailed: "Ошибка отправки", sendFailedCopied: "Ошибка отправки (ошибка скопирована)",
-      tooLarge: (n) => `${n} слишком большой`, firstOnly: (n) => `только первые ${n}`,
-      tooLargeSentLink: "Слишком большой - отправлена ссылка",
-      runningTitle: "Уже загружается", runningBody: "Эта ссылка уже загружается в этом канале.",
-      cancelUpload: "Отменить загрузку", sendLink: "Отправить ссылку", keepUploading: "Продолжить",
-      bestTooLargeTitle: "Лучшее качество слишком велико", mediaTooLargeTitle: "Файл слишком большой",
-      bestTooLargeBody: (s, l, tier) => `Лучшее качество${s} превышает лимит (${l}, ${tier}). Выберите качество ниже или отправьте ссылку:`,
-      mediaTooLargeBody: (s, l, tier) => `Этот файл${s} больше лимита (${l}, ${tier}). Отправить ссылку?`,
-      uploadAlt: (lbl) => `Загрузить ${lbl}`,
-      detectTitle: "Обнаружена медиа-ссылка", detectBody: "Загрузить видео/фото файлом или отправить обычную ссылку?",
-      uploadMedia: "Загрузить", sendLinkNormally: "Отправить ссылку",
+      preparing: "ÐŸÐ¾Ð´Ð³Ð¾Ñ‚Ð¾Ð²ÐºÐ°...", readingIndex: "Ð§Ñ‚ÐµÐ½Ð¸Ðµ Ð¸Ð½Ð´ÐµÐºÑÐ°...", preparingUpload: "ÐŸÐ¾Ð´Ð³Ð¾Ñ‚Ð¾Ð²ÐºÐ° Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐ¸...",
+      downloading: (p) => `Ð¡ÐºÐ°Ñ‡Ð¸Ð²Ð°Ð½Ð¸Ðµ ${p}%`, uploading: (p) => `Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ° ${p}%`, uploadingDots: "Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ°...",
+      cancel: "ÐžÑ‚Ð¼ÐµÐ½Ð°", cancelled: "ÐžÑ‚Ð¼ÐµÐ½ÐµÐ½Ð¾", sent: "ÐžÑ‚Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¾", sentWithNotes: (n) => `ÐžÑ‚Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¾ (${n})`,
+      sentLink: "Ð¡ÑÑ‹Ð»ÐºÐ° Ð¾Ñ‚Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð°", sentLinkCopied: "Ð¡ÑÑ‹Ð»ÐºÐ° Ð¾Ñ‚Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð° (Ð¾ÑˆÐ¸Ð±ÐºÐ° ÑÐºÐ¾Ð¿Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð°)",
+      sendFailed: "ÐžÑˆÐ¸Ð±ÐºÐ° Ð¾Ñ‚Ð¿Ñ€Ð°Ð²ÐºÐ¸", sendFailedCopied: "ÐžÑˆÐ¸Ð±ÐºÐ° Ð¾Ñ‚Ð¿Ñ€Ð°Ð²ÐºÐ¸ (Ð¾ÑˆÐ¸Ð±ÐºÐ° ÑÐºÐ¾Ð¿Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð°)",
+      tooLarge: (n) => `${n} ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð±Ð¾Ð»ÑŒÑˆÐ¾Ð¹`, firstOnly: (n) => `Ñ‚Ð¾Ð»ÑŒÐºÐ¾ Ð¿ÐµÑ€Ð²Ñ‹Ðµ ${n}`,
+      tooLargeSentLink: "Ð¡Ð»Ð¸ÑˆÐºÐ¾Ð¼ Ð±Ð¾Ð»ÑŒÑˆÐ¾Ð¹ - Ð¾Ñ‚Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð° ÑÑÑ‹Ð»ÐºÐ°",
+      runningTitle: "Ð£Ð¶Ðµ Ð·Ð°Ð³Ñ€ÑƒÐ¶Ð°ÐµÑ‚ÑÑ", runningBody: "Ð­Ñ‚Ð° ÑÑÑ‹Ð»ÐºÐ° ÑƒÐ¶Ðµ Ð·Ð°Ð³Ñ€ÑƒÐ¶Ð°ÐµÑ‚ÑÑ Ð² ÑÑ‚Ð¾Ð¼ ÐºÐ°Ð½Ð°Ð»Ðµ.",
+      cancelUpload: "ÐžÑ‚Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÑƒ", sendLink: "ÐžÑ‚Ð¿Ñ€Ð°Ð²Ð¸Ñ‚ÑŒ ÑÑÑ‹Ð»ÐºÑƒ", keepUploading: "ÐŸÑ€Ð¾Ð´Ð¾Ð»Ð¶Ð¸Ñ‚ÑŒ",
+      bestTooLargeTitle: "Ð›ÑƒÑ‡ÑˆÐµÐµ ÐºÐ°Ñ‡ÐµÑÑ‚Ð²Ð¾ ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð²ÐµÐ»Ð¸ÐºÐ¾", mediaTooLargeTitle: "Ð¤Ð°Ð¹Ð» ÑÐ»Ð¸ÑˆÐºÐ¾Ð¼ Ð±Ð¾Ð»ÑŒÑˆÐ¾Ð¹",
+      bestTooLargeBody: (s, l, tier) => `Ð›ÑƒÑ‡ÑˆÐµÐµ ÐºÐ°Ñ‡ÐµÑÑ‚Ð²Ð¾${s} Ð¿Ñ€ÐµÐ²Ñ‹ÑˆÐ°ÐµÑ‚ Ð»Ð¸Ð¼Ð¸Ñ‚ (${l}, ${tier}). Ð’Ñ‹Ð±ÐµÑ€Ð¸Ñ‚Ðµ ÐºÐ°Ñ‡ÐµÑÑ‚Ð²Ð¾ Ð½Ð¸Ð¶Ðµ Ð¸Ð»Ð¸ Ð¾Ñ‚Ð¿Ñ€Ð°Ð²ÑŒÑ‚Ðµ ÑÑÑ‹Ð»ÐºÑƒ:`,
+      mediaTooLargeBody: (s, l, tier) => `Ð­Ñ‚Ð¾Ñ‚ Ñ„Ð°Ð¹Ð»${s} Ð±Ð¾Ð»ÑŒÑˆÐµ Ð»Ð¸Ð¼Ð¸Ñ‚Ð° (${l}, ${tier}). ÐžÑ‚Ð¿Ñ€Ð°Ð²Ð¸Ñ‚ÑŒ ÑÑÑ‹Ð»ÐºÑƒ?`,
+      uploadAlt: (lbl) => `Ð—Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ ${lbl}`,
+      detectTitle: "ÐžÐ±Ð½Ð°Ñ€ÑƒÐ¶ÐµÐ½Ð° Ð¼ÐµÐ´Ð¸Ð°-ÑÑÑ‹Ð»ÐºÐ°", detectBody: "Ð—Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ Ð²Ð¸Ð´ÐµÐ¾/Ñ„Ð¾Ñ‚Ð¾ Ñ„Ð°Ð¹Ð»Ð¾Ð¼ Ð¸Ð»Ð¸ Ð¾Ñ‚Ð¿Ñ€Ð°Ð²Ð¸Ñ‚ÑŒ Ð¾Ð±Ñ‹Ñ‡Ð½ÑƒÑŽ ÑÑÑ‹Ð»ÐºÑƒ?",
+      uploadMedia: "Ð—Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ", sendLinkNormally: "ÐžÑ‚Ð¿Ñ€Ð°Ð²Ð¸Ñ‚ÑŒ ÑÑÑ‹Ð»ÐºÑƒ",
     },
     pl: {
-      preparing: "Przygotowywanie...", readingIndex: "Odczytywanie indeksu...", preparingUpload: "Przygotowywanie wysyłania...",
-      downloading: (p) => `Pobieranie ${p}%`, uploading: (p) => `Wysyłanie ${p}%`, uploadingDots: "Wysyłanie...",
-      cancel: "Anuluj", cancelled: "Anulowano", sent: "Wysłano", sentWithNotes: (n) => `Wysłano (${n})`,
-      sentLink: "Wysłano link", sentLinkCopied: "Wysłano link (błąd skopiowany)",
-      sendFailed: "Błąd wysyłania", sendFailedCopied: "Błąd wysyłania (błąd skopiowany)",
-      tooLarge: (n) => `${n} za duży`, firstOnly: (n) => `tylko pierwsze ${n}`,
-      tooLargeSentLink: "Za duży - wysłano link",
-      runningTitle: "Już trwa wysyłanie", runningBody: "Ten link jest nadal wysyłany na tym kanale.",
-      cancelUpload: "Anuluj wysyłanie", sendLink: "Wyślij link", keepUploading: "Kontynuuj",
-      bestTooLargeTitle: "Najlepsza jakość jest za duża", mediaTooLargeTitle: "Plik za duży",
-      bestTooLargeBody: (s, l, tier) => `Najlepsza jakość${s} przekracza limit (${l}, ${tier}). Wybierz niższą jakość lub wyślij link:`,
-      mediaTooLargeBody: (s, l, tier) => `Ten plik${s} przekracza limit (${l}, ${tier}). Wysłać link?`,
-      uploadAlt: (lbl) => `Wyślij ${lbl}`,
-      detectTitle: "Wykryto link do mediów", detectBody: "Wysłać to wideo/zdjęcie jako plik czy wysłać sam link?",
-      uploadMedia: "Wyślij plik", sendLinkNormally: "Wyślij link",
+      preparing: "Przygotowywanie...", readingIndex: "Odczytywanie indeksu...", preparingUpload: "Przygotowywanie wysyÅ‚ania...",
+      downloading: (p) => `Pobieranie ${p}%`, uploading: (p) => `WysyÅ‚anie ${p}%`, uploadingDots: "WysyÅ‚anie...",
+      cancel: "Anuluj", cancelled: "Anulowano", sent: "WysÅ‚ano", sentWithNotes: (n) => `WysÅ‚ano (${n})`,
+      sentLink: "WysÅ‚ano link", sentLinkCopied: "WysÅ‚ano link (bÅ‚Ä…d skopiowany)",
+      sendFailed: "BÅ‚Ä…d wysyÅ‚ania", sendFailedCopied: "BÅ‚Ä…d wysyÅ‚ania (bÅ‚Ä…d skopiowany)",
+      tooLarge: (n) => `${n} za duÅ¼y`, firstOnly: (n) => `tylko pierwsze ${n}`,
+      tooLargeSentLink: "Za duÅ¼y - wysÅ‚ano link",
+      runningTitle: "JuÅ¼ trwa wysyÅ‚anie", runningBody: "Ten link jest nadal wysyÅ‚any na tym kanale.",
+      cancelUpload: "Anuluj wysyÅ‚anie", sendLink: "WyÅ›lij link", keepUploading: "Kontynuuj",
+      bestTooLargeTitle: "Najlepsza jakoÅ›Ä‡ jest za duÅ¼a", mediaTooLargeTitle: "Plik za duÅ¼y",
+      bestTooLargeBody: (s, l, tier) => `Najlepsza jakoÅ›Ä‡${s} przekracza limit (${l}, ${tier}). Wybierz niÅ¼szÄ… jakoÅ›Ä‡ lub wyÅ›lij link:`,
+      mediaTooLargeBody: (s, l, tier) => `Ten plik${s} przekracza limit (${l}, ${tier}). WysÅ‚aÄ‡ link?`,
+      uploadAlt: (lbl) => `WyÅ›lij ${lbl}`,
+      detectTitle: "Wykryto link do mediÃ³w", detectBody: "WysÅ‚aÄ‡ to wideo/zdjÄ™cie jako plik czy wysÅ‚aÄ‡ sam link?",
+      uploadMedia: "WyÅ›lij plik", sendLinkNormally: "WyÅ›lij link",
     },
     tr: {
-      preparing: "Hazırlanıyor...", readingIndex: "Dizin okunuyor...", preparingUpload: "Yükleme hazırlanıyor...",
-      downloading: (p) => `İndiriliyor ${p}%`, uploading: (p) => `Yükleniyor ${p}%`, uploadingDots: "Yükleniyor...",
-      cancel: "İptal", cancelled: "İptal edildi", sent: "Gönderildi", sentWithNotes: (n) => `Gönderildi (${n})`,
-      sentLink: "Bağlantı gönderildi", sentLinkCopied: "Bağlantı gönderildi (hata kopyalandı)",
-      sendFailed: "Gönderilemedi", sendFailedCopied: "Gönderilemedi (hata kopyalandı)",
-      tooLarge: (n) => `${n} çok büyük`, firstOnly: (n) => `yalnızca ilk ${n}`,
-      tooLargeSentLink: "Çok büyük - bağlantı gönderildi",
-      runningTitle: "Zaten yükleniyor", runningBody: "Bu bağlantı bu kanalda zaten yükleniyor.",
-      cancelUpload: "Yüklemeyi iptal et", sendLink: "Bağlantıyı gönder", keepUploading: "Devam et",
-      bestTooLargeTitle: "En iyi kalite çok büyük", mediaTooLargeTitle: "Medya çok büyük",
-      bestTooLargeBody: (s, l, tier) => `En iyi kalite${s} yükleme limitinizi (${l}, ${tier}) aşıyor. Daha düşük kalite seçin veya bağlantıyı gönderin:`,
-      mediaTooLargeBody: (s, l, tier) => `Bu dosya${s} yükleme limitinizden (${l}, ${tier}) büyük. Bağlantıyı gönder?`,
-      uploadAlt: (lbl) => `${lbl} yükle`,
-      detectTitle: "Medya bağlantısı algılandı", detectBody: "Bu video/fotoğrafı dosya olarak mı yoksa normal bağlantı olarak mı göndermek istersiniz?",
-      uploadMedia: "Medya yükle", sendLinkNormally: "Bağlantıyı gönder",
+      preparing: "HazÄ±rlanÄ±yor...", readingIndex: "Dizin okunuyor...", preparingUpload: "YÃ¼kleme hazÄ±rlanÄ±yor...",
+      downloading: (p) => `Ä°ndiriliyor ${p}%`, uploading: (p) => `YÃ¼kleniyor ${p}%`, uploadingDots: "YÃ¼kleniyor...",
+      cancel: "Ä°ptal", cancelled: "Ä°ptal edildi", sent: "GÃ¶nderildi", sentWithNotes: (n) => `GÃ¶nderildi (${n})`,
+      sentLink: "BaÄŸlantÄ± gÃ¶nderildi", sentLinkCopied: "BaÄŸlantÄ± gÃ¶nderildi (hata kopyalandÄ±)",
+      sendFailed: "GÃ¶nderilemedi", sendFailedCopied: "GÃ¶nderilemedi (hata kopyalandÄ±)",
+      tooLarge: (n) => `${n} Ã§ok bÃ¼yÃ¼k`, firstOnly: (n) => `yalnÄ±zca ilk ${n}`,
+      tooLargeSentLink: "Ã‡ok bÃ¼yÃ¼k - baÄŸlantÄ± gÃ¶nderildi",
+      runningTitle: "Zaten yÃ¼kleniyor", runningBody: "Bu baÄŸlantÄ± bu kanalda zaten yÃ¼kleniyor.",
+      cancelUpload: "YÃ¼klemeyi iptal et", sendLink: "BaÄŸlantÄ±yÄ± gÃ¶nder", keepUploading: "Devam et",
+      bestTooLargeTitle: "En iyi kalite Ã§ok bÃ¼yÃ¼k", mediaTooLargeTitle: "Medya Ã§ok bÃ¼yÃ¼k",
+      bestTooLargeBody: (s, l, tier) => `En iyi kalite${s} yÃ¼kleme limitinizi (${l}, ${tier}) aÅŸÄ±yor. Daha dÃ¼ÅŸÃ¼k kalite seÃ§in veya baÄŸlantÄ±yÄ± gÃ¶nderin:`,
+      mediaTooLargeBody: (s, l, tier) => `Bu dosya${s} yÃ¼kleme limitinizden (${l}, ${tier}) bÃ¼yÃ¼k. BaÄŸlantÄ±yÄ± gÃ¶nder?`,
+      uploadAlt: (lbl) => `${lbl} yÃ¼kle`,
+      detectTitle: "Medya baÄŸlantÄ±sÄ± algÄ±landÄ±", detectBody: "Bu video/fotoÄŸrafÄ± dosya olarak mÄ± yoksa normal baÄŸlantÄ± olarak mÄ± gÃ¶ndermek istersiniz?",
+      uploadMedia: "Medya yÃ¼kle", sendLinkNormally: "BaÄŸlantÄ±yÄ± gÃ¶nder",
     },
     ja: {
-      preparing: "準備中...", readingIndex: "インデックス読み込み中...", preparingUpload: "アップロード準備中...",
-      downloading: (p) => `ダウンロード中 ${p}%`, uploading: (p) => `アップロード中 ${p}%`, uploadingDots: "アップロード中...",
-      cancel: "キャンセル", cancelled: "キャンセル済み", sent: "送信完了", sentWithNotes: (n) => `送信完了 (${n})`,
-      sentLink: "リンクを送信", sentLinkCopied: "リンクを送信 (エラーをコピー)",
-      sendFailed: "送信失敗", sendFailedCopied: "送信失敗 (エラーをコピー)",
-      tooLarge: (n) => `${n}件サイズ超過`, firstOnly: (n) => `最初の${n}件のみ`,
-      tooLargeSentLink: "サイズ超過 - リンクを送信",
-      runningTitle: "アップロード中", runningBody: "このリンクはすでにこのチャンネルでアップロード中です。",
-      cancelUpload: "アップロード中止", sendLink: "リンクを送信", keepUploading: "続行",
-      bestTooLargeTitle: "最高画質はサイズ超過", mediaTooLargeTitle: "サイズ超過",
-      bestTooLargeBody: (s, l, tier) => `最高画質${s}は上限(${l}, ${tier})を超えています。低画質を選ぶかリンクを送信してください:`,
-      mediaTooLargeBody: (s, l, tier) => `このメディア${s}は上限(${l}, ${tier})を超えています。リンクを送信しますか？`,
-      uploadAlt: (lbl) => `${lbl}をアップロード`,
-      detectTitle: "メディアリンクを検出", detectBody: "この動画/画像を直接ファイルとしてアップロードしますか？",
-      uploadMedia: "ファイル送信", sendLinkNormally: "リンク送信",
+      preparing: "æº–å‚™ä¸­...", readingIndex: "ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹èª­ã¿è¾¼ã¿ä¸­...", preparingUpload: "ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰æº–å‚™ä¸­...",
+      downloading: (p) => `ãƒ€ã‚¦ãƒ³ãƒ­ãƒ¼ãƒ‰ä¸­ ${p}%`, uploading: (p) => `ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰ä¸­ ${p}%`, uploadingDots: "ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰ä¸­...",
+      cancel: "ã‚­ãƒ£ãƒ³ã‚»ãƒ«", cancelled: "ã‚­ãƒ£ãƒ³ã‚»ãƒ«æ¸ˆã¿", sent: "é€ä¿¡å®Œäº†", sentWithNotes: (n) => `é€ä¿¡å®Œäº† (${n})`,
+      sentLink: "ãƒªãƒ³ã‚¯ã‚’é€ä¿¡", sentLinkCopied: "ãƒªãƒ³ã‚¯ã‚’é€ä¿¡ (ã‚¨ãƒ©ãƒ¼ã‚’ã‚³ãƒ”ãƒ¼)",
+      sendFailed: "é€ä¿¡å¤±æ•—", sendFailedCopied: "é€ä¿¡å¤±æ•— (ã‚¨ãƒ©ãƒ¼ã‚’ã‚³ãƒ”ãƒ¼)",
+      tooLarge: (n) => `${n}ä»¶ã‚µã‚¤ã‚ºè¶…éŽ`, firstOnly: (n) => `æœ€åˆã®${n}ä»¶ã®ã¿`,
+      tooLargeSentLink: "ã‚µã‚¤ã‚ºè¶…éŽ - ãƒªãƒ³ã‚¯ã‚’é€ä¿¡",
+      runningTitle: "ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰ä¸­", runningBody: "ã“ã®ãƒªãƒ³ã‚¯ã¯ã™ã§ã«ã“ã®ãƒãƒ£ãƒ³ãƒãƒ«ã§ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰ä¸­ã§ã™ã€‚",
+      cancelUpload: "ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰ä¸­æ­¢", sendLink: "ãƒªãƒ³ã‚¯ã‚’é€ä¿¡", keepUploading: "ç¶šè¡Œ",
+      bestTooLargeTitle: "æœ€é«˜ç”»è³ªã¯ã‚µã‚¤ã‚ºè¶…éŽ", mediaTooLargeTitle: "ã‚µã‚¤ã‚ºè¶…éŽ",
+      bestTooLargeBody: (s, l, tier) => `æœ€é«˜ç”»è³ª${s}ã¯ä¸Šé™(${l}, ${tier})ã‚’è¶…ãˆã¦ã„ã¾ã™ã€‚ä½Žç”»è³ªã‚’é¸ã¶ã‹ãƒªãƒ³ã‚¯ã‚’é€ä¿¡ã—ã¦ãã ã•ã„:`,
+      mediaTooLargeBody: (s, l, tier) => `ã“ã®ãƒ¡ãƒ‡ã‚£ã‚¢${s}ã¯ä¸Šé™(${l}, ${tier})ã‚’è¶…ãˆã¦ã„ã¾ã™ã€‚ãƒªãƒ³ã‚¯ã‚’é€ä¿¡ã—ã¾ã™ã‹ï¼Ÿ`,
+      uploadAlt: (lbl) => `${lbl}ã‚’ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰`,
+      detectTitle: "ãƒ¡ãƒ‡ã‚£ã‚¢ãƒªãƒ³ã‚¯ã‚’æ¤œå‡º", detectBody: "ã“ã®å‹•ç”»/ç”»åƒã‚’ç›´æŽ¥ãƒ•ã‚¡ã‚¤ãƒ«ã¨ã—ã¦ã‚¢ãƒƒãƒ—ãƒ­ãƒ¼ãƒ‰ã—ã¾ã™ã‹ï¼Ÿ",
+      uploadMedia: "ãƒ•ã‚¡ã‚¤ãƒ«é€ä¿¡", sendLinkNormally: "ãƒªãƒ³ã‚¯é€ä¿¡",
     },
     ko: {
-      preparing: "준비 중...", readingIndex: "인덱스 읽는 중...", preparingUpload: "업로드 준비 중...",
-      downloading: (p) => `다운로드 ${p}%`, uploading: (p) => `업로드 ${p}%`, uploadingDots: "업로드 중...",
-      cancel: "취소", cancelled: "취소됨", sent: "전송됨", sentWithNotes: (n) => `전송됨 (${n})`,
-      sentLink: "링크 전송됨", sentLinkCopied: "링크 전송됨 (오류 복사됨)",
-      sendFailed: "전송 실패", sendFailedCopied: "전송 실패 (오류 복사됨)",
-      tooLarge: (n) => `${n}개 용량 초과`, firstOnly: (n) => `처음 ${n}개만`,
-      tooLargeSentLink: "용량 초과 - 링크 전송됨",
-      runningTitle: "이미 업로드 중", runningBody: "이 링크는 이미 이 채널에서 업로드 중입니다.",
-      cancelUpload: "업로드 취소", sendLink: "링크 전송", keepUploading: "계속 업로드",
-      bestTooLargeTitle: "최고 화질 용량 초과", mediaTooLargeTitle: "파일 용량 초과",
-      bestTooLargeBody: (s, l, tier) => `최고 화질${s}이(가) 제한(${l}, ${tier})을 초과합니다. 낮은 화질을 선택하거나 링크를 보내세요:`,
-      mediaTooLargeBody: (s, l, tier) => `이 파일${s}이(가) 제한(${l}, ${tier})보다 큽니다. 링크를 보낼까요?`,
-      uploadAlt: (lbl) => `${lbl} 업로드`,
-      detectTitle: "미디어 링크 감지됨", detectBody: "이 동영상/사진을 파일로 직접 업로드할까요?",
-      uploadMedia: "파일 업로드", sendLinkNormally: "링크 전송",
+      preparing: "ì¤€ë¹„ ì¤‘...", readingIndex: "ì¸ë±ìŠ¤ ì½ëŠ” ì¤‘...", preparingUpload: "ì—…ë¡œë“œ ì¤€ë¹„ ì¤‘...",
+      downloading: (p) => `ë‹¤ìš´ë¡œë“œ ${p}%`, uploading: (p) => `ì—…ë¡œë“œ ${p}%`, uploadingDots: "ì—…ë¡œë“œ ì¤‘...",
+      cancel: "ì·¨ì†Œ", cancelled: "ì·¨ì†Œë¨", sent: "ì „ì†¡ë¨", sentWithNotes: (n) => `ì „ì†¡ë¨ (${n})`,
+      sentLink: "ë§í¬ ì „ì†¡ë¨", sentLinkCopied: "ë§í¬ ì „ì†¡ë¨ (ì˜¤ë¥˜ ë³µì‚¬ë¨)",
+      sendFailed: "ì „ì†¡ ì‹¤íŒ¨", sendFailedCopied: "ì „ì†¡ ì‹¤íŒ¨ (ì˜¤ë¥˜ ë³µì‚¬ë¨)",
+      tooLarge: (n) => `${n}ê°œ ìš©ëŸ‰ ì´ˆê³¼`, firstOnly: (n) => `ì²˜ìŒ ${n}ê°œë§Œ`,
+      tooLargeSentLink: "ìš©ëŸ‰ ì´ˆê³¼ - ë§í¬ ì „ì†¡ë¨",
+      runningTitle: "ì´ë¯¸ ì—…ë¡œë“œ ì¤‘", runningBody: "ì´ ë§í¬ëŠ” ì´ë¯¸ ì´ ì±„ë„ì—ì„œ ì—…ë¡œë“œ ì¤‘ìž…ë‹ˆë‹¤.",
+      cancelUpload: "ì—…ë¡œë“œ ì·¨ì†Œ", sendLink: "ë§í¬ ì „ì†¡", keepUploading: "ê³„ì† ì—…ë¡œë“œ",
+      bestTooLargeTitle: "ìµœê³  í™”ì§ˆ ìš©ëŸ‰ ì´ˆê³¼", mediaTooLargeTitle: "íŒŒì¼ ìš©ëŸ‰ ì´ˆê³¼",
+      bestTooLargeBody: (s, l, tier) => `ìµœê³  í™”ì§ˆ${s}ì´(ê°€) ì œí•œ(${l}, ${tier})ì„ ì´ˆê³¼í•©ë‹ˆë‹¤. ë‚®ì€ í™”ì§ˆì„ ì„ íƒí•˜ê±°ë‚˜ ë§í¬ë¥¼ ë³´ë‚´ì„¸ìš”:`,
+      mediaTooLargeBody: (s, l, tier) => `ì´ íŒŒì¼${s}ì´(ê°€) ì œí•œ(${l}, ${tier})ë³´ë‹¤ í½ë‹ˆë‹¤. ë§í¬ë¥¼ ë³´ë‚¼ê¹Œìš”?`,
+      uploadAlt: (lbl) => `${lbl} ì—…ë¡œë“œ`,
+      detectTitle: "ë¯¸ë””ì–´ ë§í¬ ê°ì§€ë¨", detectBody: "ì´ ë™ì˜ìƒ/ì‚¬ì§„ì„ íŒŒì¼ë¡œ ì§ì ‘ ì—…ë¡œë“œí• ê¹Œìš”?",
+      uploadMedia: "íŒŒì¼ ì—…ë¡œë“œ", sendLinkNormally: "ë§í¬ ì „ì†¡",
     },
     zh: {
-      preparing: "准备中...", readingIndex: "读取索引中...", preparingUpload: "准备上传...",
-      downloading: (p) => `下载中 ${p}%`, uploading: (p) => `上传中 ${p}%`, uploadingDots: "上传中...",
-      cancel: "取消", cancelled: "已取消", sent: "已发送", sentWithNotes: (n) => `已发送 (${n})`,
-      sentLink: "已发送链接", sentLinkCopied: "已发送链接（已复制错误）",
-      sendFailed: "发送失败", sendFailedCopied: "发送失败（已复制错误）",
-      tooLarge: (n) => `${n}个过大`, firstOnly: (n) => `仅前${n}个`,
-      tooLargeSentLink: "文件过大 - 已发送链接",
-      runningTitle: "正在上传中", runningBody: "此链接正在此频道中上传。",
-      cancelUpload: "取消上传", sendLink: "发送链接", keepUploading: "继续上传",
-      bestTooLargeTitle: "最高画质过大", mediaTooLargeTitle: "文件过大",
-      bestTooLargeBody: (s, l, tier) => `最高画质${s}超过上传限制（${l}，${tier}）。请选择较低画质或发送链接：`,
-      mediaTooLargeBody: (s, l, tier) => `此文件${s}超过上传限制（${l}，${tier}），是否改发链接？`,
-      uploadAlt: (lbl) => `上传 ${lbl}`,
-      detectTitle: "检测到媒体链接", detectBody: "将此视频/图片直接作为文件上传，还是按普通链接发送？",
-      uploadMedia: "上传文件", sendLinkNormally: "发送链接",
+      preparing: "å‡†å¤‡ä¸­...", readingIndex: "è¯»å–ç´¢å¼•ä¸­...", preparingUpload: "å‡†å¤‡ä¸Šä¼ ...",
+      downloading: (p) => `ä¸‹è½½ä¸­ ${p}%`, uploading: (p) => `ä¸Šä¼ ä¸­ ${p}%`, uploadingDots: "ä¸Šä¼ ä¸­...",
+      cancel: "å–æ¶ˆ", cancelled: "å·²å–æ¶ˆ", sent: "å·²å‘é€", sentWithNotes: (n) => `å·²å‘é€ (${n})`,
+      sentLink: "å·²å‘é€é“¾æŽ¥", sentLinkCopied: "å·²å‘é€é“¾æŽ¥ï¼ˆå·²å¤åˆ¶é”™è¯¯ï¼‰",
+      sendFailed: "å‘é€å¤±è´¥", sendFailedCopied: "å‘é€å¤±è´¥ï¼ˆå·²å¤åˆ¶é”™è¯¯ï¼‰",
+      tooLarge: (n) => `${n}ä¸ªè¿‡å¤§`, firstOnly: (n) => `ä»…å‰${n}ä¸ª`,
+      tooLargeSentLink: "æ–‡ä»¶è¿‡å¤§ - å·²å‘é€é“¾æŽ¥",
+      runningTitle: "æ­£åœ¨ä¸Šä¼ ä¸­", runningBody: "æ­¤é“¾æŽ¥æ­£åœ¨æ­¤é¢‘é“ä¸­ä¸Šä¼ ã€‚",
+      cancelUpload: "å–æ¶ˆä¸Šä¼ ", sendLink: "å‘é€é“¾æŽ¥", keepUploading: "ç»§ç»­ä¸Šä¼ ",
+      bestTooLargeTitle: "æœ€é«˜ç”»è´¨è¿‡å¤§", mediaTooLargeTitle: "æ–‡ä»¶è¿‡å¤§",
+      bestTooLargeBody: (s, l, tier) => `æœ€é«˜ç”»è´¨${s}è¶…è¿‡ä¸Šä¼ é™åˆ¶ï¼ˆ${l}ï¼Œ${tier}ï¼‰ã€‚è¯·é€‰æ‹©è¾ƒä½Žç”»è´¨æˆ–å‘é€é“¾æŽ¥ï¼š`,
+      mediaTooLargeBody: (s, l, tier) => `æ­¤æ–‡ä»¶${s}è¶…è¿‡ä¸Šä¼ é™åˆ¶ï¼ˆ${l}ï¼Œ${tier}ï¼‰ï¼Œæ˜¯å¦æ”¹å‘é“¾æŽ¥ï¼Ÿ`,
+      uploadAlt: (lbl) => `ä¸Šä¼  ${lbl}`,
+      detectTitle: "æ£€æµ‹åˆ°åª’ä½“é“¾æŽ¥", detectBody: "å°†æ­¤è§†é¢‘/å›¾ç‰‡ç›´æŽ¥ä½œä¸ºæ–‡ä»¶ä¸Šä¼ ï¼Œè¿˜æ˜¯æŒ‰æ™®é€šé“¾æŽ¥å‘é€ï¼Ÿ",
+      uploadMedia: "ä¸Šä¼ æ–‡ä»¶", sendLinkNormally: "å‘é€é“¾æŽ¥",
     },
   };
 
@@ -1619,18 +1619,27 @@
     return { ok: false, error: lastErr || "Mirror unavailable" };
   }
 
-  // --- Ugoira ZIP (STORE) -> GIF89a (300x300, pure JS) ---
+  // --- ZIP reader (STORE + DEFLATE via DecompressionStream) ---
   const _u16le = (b, o) => b[o] | (b[o + 1] << 8);
   const _u32le = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
 
-  function parseZipStoreMap(buf) {
+  async function inflateRaw(data) {
+    if (typeof DecompressionStream !== "undefined") {
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(data);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(buf);
+    }
+    throw new Error("DEFLATE unsupported");
+  }
+
+  async function parseZipStoreMap(buf) {
     let eocd = -1;
     const minOff = Math.max(0, buf.length - 65558);
     for (let i = buf.length - 22; i >= minOff; i--) {
-      if (buf[i] === 0x50 && buf[i + 1] === 0x4b && buf[i + 2] === 0x05 && buf[i + 3] === 0x06) {
-        eocd = i;
-        break;
-      }
+      if (buf[i] === 0x50 && buf[i + 1] === 0x4b && buf[i + 2] === 0x05 && buf[i + 3] === 0x06) { eocd = i; break; }
     }
     if (eocd < 0) return null;
     const count = _u16le(buf, eocd + 10);
@@ -1638,79 +1647,49 @@
     const map = new Map();
     for (let i = 0; i < count; i++) {
       if (p + 46 > buf.length || _u32le(buf, p) !== 0x02014b50) return null;
-      const method = _u16le(buf, p + 10);
-      const compSize = _u32le(buf, p + 20);
-      const fnLen = _u16le(buf, p + 28);
-      const exLen = _u16le(buf, p + 30);
-      const cmLen = _u16le(buf, p + 32);
+      const method = _u16le(buf, p + 10), compSize = _u32le(buf, p + 20);
+      const fnLen = _u16le(buf, p + 28), exLen = _u16le(buf, p + 30), cmLen = _u16le(buf, p + 32);
       const lhOff = _u32le(buf, p + 42);
       if (p + 46 + fnLen > buf.length || lhOff + 30 > buf.length) return null;
       let name = "";
       for (let j = 0; j < fnLen; j++) name += String.fromCharCode(buf[p + 46 + j]);
       const dataStart = lhOff + 30 + _u16le(buf, lhOff + 26) + _u16le(buf, lhOff + 28);
       if (dataStart + compSize > buf.length) return null;
-      map.set(name, { method, data: buf.subarray(dataStart, dataStart + compSize) });
+      const raw = buf.subarray(dataStart, dataStart + compSize);
+      const data = method === 0 ? raw : method === 8 ? await inflateRaw(raw) : null;
+      if (data) map.set(name, { method: 0, data });
       p += 46 + fnLen + exLen + cmLen;
     }
     return map;
   }
 
-  const _ZZ = [
-     0,  1,  8, 16,  9,  2,  3, 10,
-    17, 24, 32, 25, 18, 11,  4,  5,
-    12, 19, 26, 33, 40, 48, 41, 34,
-    27, 20, 13,  6,  7, 14, 21, 28,
-    35, 42, 49, 56, 57, 50, 43, 36,
-    29, 22, 15, 23, 30, 37, 44, 51,
-    58, 59, 52, 45, 38, 31, 39, 46,
-    53, 60, 61, 54, 47, 55, 62, 63,
-  ];
+  const _ZZ = [0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63];
   const _ZZ_KEEP = new Uint8Array(64);
-  for (let k = 0; k < 64; k++) {
-    const r = _ZZ[k] >> 3, c = _ZZ[k] & 7;
-    _ZZ_KEEP[k] = r < 4 && c < 4 ? (r << 2) | c : 255;
-  }
+  for (let k = 0; k < 64; k++) { const r = _ZZ[k] >> 3, c = _ZZ[k] & 7; _ZZ_KEEP[k] = r < 4 && c < 4 ? (r << 2) | c : 255; }
   const _K0 = 0.3535533905932738, _K1 = 0.4619397662556434, _K2 = 0.3535533905932738, _K3 = 0.1913417161825449;
   const _idctTmp = new Float32Array(16), _idctBlk = new Float32Array(16);
 
   function idct4x4(inp, out, bw, baseOff) {
     for (let r = 0; r < 4; r++) {
-      const i = r << 2;
-      const x0 = inp[i], x1 = inp[i + 1], x2 = inp[i + 2], x3 = inp[i + 3];
-      const e0 = _K0 * x0 + _K2 * x2, e1 = _K0 * x0 - _K2 * x2;
-      const o0 = _K1 * x1 + _K3 * x3, o1 = _K3 * x1 - _K1 * x3;
-      _idctTmp[i] = e0 + o0; _idctTmp[i + 1] = e1 + o1; _idctTmp[i + 2] = e1 - o1; _idctTmp[i + 3] = e0 - o0;
+      const i = r << 2, x0 = inp[i], x1 = inp[i+1], x2 = inp[i+2], x3 = inp[i+3];
+      const e0 = _K0*x0 + _K2*x2, e1 = _K0*x0 - _K2*x2, o0 = _K1*x1 + _K3*x3, o1 = _K3*x1 - _K1*x3;
+      _idctTmp[i] = e0+o0; _idctTmp[i+1] = e1+o1; _idctTmp[i+2] = e1-o1; _idctTmp[i+3] = e0-o0;
     }
     for (let c = 0; c < 4; c++) {
-      const x0 = _idctTmp[c], x1 = _idctTmp[c + 4], x2 = _idctTmp[c + 8], x3 = _idctTmp[c + 12];
-      const e0 = _K0 * x0 + _K2 * x2, e1 = _K0 * x0 - _K2 * x2;
-      const o0 = _K1 * x1 + _K3 * x3, o1 = _K3 * x1 - _K1 * x3;
-      out[baseOff + c] = e0 + o0;
-      out[baseOff + bw + c] = e1 + o1;
-      out[baseOff + bw * 2 + c] = e1 - o1;
-      out[baseOff + bw * 3 + c] = e0 - o0;
+      const x0 = _idctTmp[c], x1 = _idctTmp[c+4], x2 = _idctTmp[c+8], x3 = _idctTmp[c+12];
+      const e0 = _K0*x0 + _K2*x2, e1 = _K0*x0 - _K2*x2, o0 = _K1*x1 + _K3*x3, o1 = _K3*x1 - _K1*x3;
+      out[baseOff+c] = e0+o0; out[baseOff+bw+c] = e1+o1; out[baseOff+bw*2+c] = e1-o1; out[baseOff+bw*3+c] = e0-o0;
     }
   }
 
   function buildHuff(counts, syms) {
-    const minCode = new Int32Array(17), maxCode = new Int32Array(17), valPtr = new Int32Array(17);
-    const lut = new Int16Array(256);
-    lut.fill(-1);
+    const minCode = new Int32Array(17), maxCode = new Int32Array(17), valPtr = new Int32Array(17), lut = new Int16Array(256).fill(-1);
     let code = 0, ptr = 0;
     for (let len = 1; len <= 16; len++) {
       const c = counts[len - 1];
-      if (!c) {
-        maxCode[len] = -1;
-      } else {
+      if (!c) { maxCode[len] = -1; } else {
         valPtr[len] = ptr; minCode[len] = code; maxCode[len] = code + c - 1;
-        if (len <= 8) {
-          const shift = 8 - len, span = 1 << shift;
-          for (let i = 0; i < c; i++) {
-            const entry = (len << 8) | syms[ptr + i];
-            const base = (code + i) << shift;
-            for (let j = 0; j < span; j++) lut[base + j] = entry;
-          }
-        }
+        if (len <= 8) { const shift = 8 - len, span = 1 << shift; for (let i = 0; i < c; i++) { const entry = (len << 8) | syms[ptr + i]; const base = (code + i) << shift; for (let j = 0; j < span; j++) lut[base + j] = entry; } }
         ptr += c; code += c;
       }
       code <<= 1;
@@ -1723,7 +1702,6 @@
     if (dataLen < 4 || data[0] !== 0xff || data[1] !== 0xd8) throw new Error("Not JPEG");
     const qts = [], huffDC = [], huffAC = [];
     let w = 0, h = 0, comps = [], scanComps = [], dri = 0, p = 2, maxH = 1, maxV = 1, sof = 0;
-
     while (p < dataLen) {
       if (data[p] !== 0xff) { p++; continue; }
       while (p < dataLen && data[p] === 0xff) p++;
@@ -1731,524 +1709,217 @@
       const marker = data[p++];
       if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
       if (p + 2 > dataLen) break;
-      const segLen = (data[p] << 8) | data[p + 1];
-      const segEnd = p + segLen;
+      const segLen = (data[p] << 8) | data[p + 1], segEnd = Math.min(dataLen, p + segLen);
       p += 2;
       if (marker === 0xdb) {
-        while (p < segEnd) {
-          const info = data[p++], pq = info >> 4, tq = info & 15;
-          const qt = new Int32Array(64);
-          for (let i = 0; i < 64; i++) { qt[i] = pq ? (data[p] << 8) | data[p + 1] : data[p]; p += pq ? 2 : 1; }
-          qts[tq] = qt;
-        }
+        while (p < segEnd) { const info = data[p++], pq = info >> 4, tq = info & 15, qt = new Int32Array(64); for (let i = 0; i < 64 && p < segEnd; i++) { qt[i] = pq && p + 1 < segEnd ? (data[p] << 8) | data[p + 1] : data[p]; p += pq ? 2 : 1; } qts[tq] = qt; }
       } else if (marker === 0xc4) {
-        while (p < segEnd) {
-          const info = data[p++], tc = info >> 4, th = info & 15;
-          const counts = new Uint8Array(16);
-          let total = 0;
-          for (let i = 0; i < 16; i++) { counts[i] = data[p++]; total += counts[i]; }
-          const syms = data.subarray(p, p + total);
-          p += total;
-          if (tc === 0) huffDC[th] = buildHuff(counts, syms);
-          else huffAC[th] = buildHuff(counts, syms);
-        }
-      } else if (marker === 0xc0) {
-        sof = marker; p++;
-        h = (data[p] << 8) | data[p + 1];
-        w = (data[p + 2] << 8) | data[p + 3];
-        const nf = data[p + 4]; p += 5;
+        while (p < segEnd) { const info = data[p++], tc = info >> 4, th = info & 15, counts = new Uint8Array(16); let tot = 0; for (let i = 0; i < 16 && p < segEnd; i++) { counts[i] = data[p++]; tot += counts[i]; } const syms = data.subarray(p, Math.min(segEnd, p + tot)); p = Math.min(segEnd, p + tot); (tc === 0 ? huffDC : huffAC)[th] = buildHuff(counts, syms); }
+      } else if (marker === 0xc0 || marker === 0xc2) {
+        sof = marker; p++; h = (data[p] << 8) | data[p + 1]; w = (data[p + 2] << 8) | data[p + 3]; const nf = data[p + 4]; p += 5;
         comps = []; maxH = 1; maxV = 1;
-        for (let i = 0; i < nf; i++) {
-          const id = data[p++], hv = data[p++], tq = data[p++];
-          const ch = hv >> 4, cv = hv & 15;
-          if (ch > maxH) maxH = ch;
-          if (cv > maxV) maxV = cv;
-          comps.push({ id, h: ch, v: cv, tq, dcId: 0, acId: 0, pred: 0, bw: ch * 4, buf: new Float32Array(ch * cv * 16) });
-        }
-      } else if (marker === 0xc2) {
-        throw new Error("Progressive JPEG (SOF2) unsupported");
-      } else if (marker === 0xdd) {
-        dri = (data[p] << 8) | data[p + 1];
-      } else if (marker === 0xda) {
+        for (let i = 0; i < nf && p + 2 < segEnd; i++) { const id = data[p++], hv = data[p++], tq = data[p++], ch = Math.max(1, hv >> 4), cv = Math.max(1, hv & 15); if (ch > maxH) maxH = ch; if (cv > maxV) maxV = cv; comps.push({ id, h: ch, v: cv, tq, dcId: 0, acId: 0, pred: 0, bw: ch * 4, buf: new Float32Array(ch * cv * 16) }); }
+      } else if (marker === 0xdd) dri = (data[p] << 8) | data[p + 1];
+      else if (marker === 0xda) {
         const ns = data[p++]; scanComps = [];
-        for (let i = 0; i < ns; i++) {
-          const id = data[p++], tbl = data[p++];
-          const c = comps.find((x) => x.id === id);
-          if (!c) throw new Error("Unknown component id");
-          c.dcId = tbl >> 4; c.acId = tbl & 15;
-          scanComps.push(c);
-        }
+        for (let i = 0; i < ns && p + 1 < segEnd; i++) { const id = data[p++], tbl = data[p++], c = comps.find((x) => x.id === id) || comps[i]; if (!c) continue; c.dcId = tbl >> 4; c.acId = tbl & 15; scanComps.push(c); }
         p = segEnd; break;
       }
       p = segEnd;
     }
-    if (!sof || !w || !h) throw new Error("Invalid JPEG");
-
-    const outW = (w + 1) >> 1, outH = (h + 1) >> 1;
-    const needBytes = outW * outH * 3;
+    if (!sof || !w || !h || !comps.length || !scanComps.length) throw new Error("Invalid JPEG");
+    const outW = Math.max(2, (w + 1) >> 1), outH = Math.max(2, (h + 1) >> 1), needBytes = outW * outH * 3;
     const rgb = reusedRgb && reusedRgb.length === needBytes ? reusedRgb : new Uint8Array(needBytes);
-    const mcuOutW = maxH * 4, mcuOutH = maxV * 4;
-    const mcusX = Math.ceil(w / (maxH * 8)), mcusY = Math.ceil(h / (maxV * 8));
+    const mcuOutW = maxH * 4, mcuOutH = maxV * 4, mcusX = Math.ceil(w / (maxH * 8)), mcusY = Math.ceil(h / (maxV * 8));
     const c0 = comps[0], c1 = comps[1], c2 = comps[2];
     const is444 = !!(c1 && c2 && c0.h === 1 && c0.v === 1 && c1.h === 1 && c1.v === 1 && c2.h === 1 && c2.v === 1);
     const is420 = !!(c1 && c2 && c0.h === 2 && c0.v === 2 && c1.h === 1 && c1.v === 1 && c2.h === 1 && c2.v === 1);
-
     let bitBuf = 0, bitCnt = 0, markerHit = false;
-    const fillBits = () => {
-      while (bitCnt <= 24 && !markerHit) {
-        if (p >= dataLen) { markerHit = true; break; }
-        const b = data[p++];
-        if (b === 0xff) {
-          while (p < dataLen && data[p] === 0xff) p++;
-          if (p >= dataLen) { markerHit = true; break; }
-          const nb = data[p++];
-          if (nb !== 0) { p -= 2; markerHit = true; break; }
-        }
-        bitBuf = (bitBuf << 8) | b;
-        bitCnt += 8;
-      }
-    };
-    const decodeH = (t) => {
-      if (bitCnt < 8) fillBits();
-      if (bitCnt >= 8) {
-        const entry = t.lut[(bitBuf >>> (bitCnt - 8)) & 0xff];
-        if (entry >= 0) { bitCnt -= entry >>> 8; return entry & 0xff; }
-      }
-      let code = 0;
-      const mc = t.maxCode;
-      for (let len = 1; len <= 16; len++) {
-        if (bitCnt === 0) fillBits();
-        if (bitCnt === 0) return 0;
-        code = (code << 1) | ((bitBuf >>> --bitCnt) & 1);
-        if (mc[len] >= 0 && code <= mc[len]) return t.syms[t.valPtr[len] + (code - t.minCode[len])];
-      }
-      throw new Error("Bad Huffman code");
-    };
-    const recv = (n) => {
-      if (!n) return 0;
-      if (bitCnt < n) fillBits();
-      if (bitCnt < n) return 0;
-      bitCnt -= n;
-      const v = (bitBuf >>> bitCnt) & ((1 << n) - 1);
-      return v < (1 << (n - 1)) ? v - ((1 << n) - 1) : v;
-    };
-
+    const fillBits = () => { while (bitCnt <= 24 && !markerHit) { if (p >= dataLen) { markerHit = true; break; } const b = data[p++]; if (b === 0xff) { while (p < dataLen && data[p] === 0xff) p++; if (p >= dataLen) { markerHit = true; break; } const nb = data[p++]; if (nb !== 0) { p -= 2; markerHit = true; break; } } bitBuf = (bitBuf << 8) | b; bitCnt += 8; } };
+    const decodeH = (t) => { if (!t) return 0; if (bitCnt < 8) fillBits(); if (bitCnt >= 8) { const e = t.lut[(bitBuf >>> (bitCnt - 8)) & 0xff]; if (e >= 0) { bitCnt -= e >>> 8; return e & 255; } } let code = 0; for (let len = 1; len <= 16; len++) { if (!bitCnt) fillBits(); if (!bitCnt) return 0; code = (code << 1) | ((bitBuf >>> --bitCnt) & 1); if (t.maxCode[len] >= 0 && code <= t.maxCode[len]) return t.syms[t.valPtr[len] + (code - t.minCode[len])]; } return 0; };
+    const recv = (n) => { if (!n) return 0; if (bitCnt < n) fillBits(); if (bitCnt < n) return 0; bitCnt -= n; const v = (bitBuf >>> bitCnt) & ((1 << n) - 1); return v < (1 << (n - 1)) ? v - ((1 << n) - 1) : v; };
+    const fallbackQt = new Int32Array(64).fill(1);
     let mcuIdx = 0;
-    for (let my = 0; my < mcusY; my++) {
-      for (let mx = 0; mx < mcusX; mx++) {
-        if (dri > 0 && mcuIdx > 0 && mcuIdx % dri === 0) {
-          bitBuf = 0; bitCnt = 0; markerHit = false;
-          while (p + 1 < dataLen && !(data[p] === 0xff && data[p + 1] >= 0xd0 && data[p + 1] <= 0xd7)) p++;
-          if (p + 1 < dataLen) p += 2;
-          for (let i = 0; i < scanComps.length; i++) scanComps[i].pred = 0;
+    for (let my = 0; my < mcusY; my++) for (let mx = 0; mx < mcusX; mx++) {
+      if (dri > 0 && mcuIdx > 0 && mcuIdx % dri === 0) { bitBuf = 0; bitCnt = 0; markerHit = false; while (p + 1 < dataLen && !(data[p] === 0xff && data[p + 1] >= 0xd0 && data[p + 1] <= 0xd7)) p++; if (p + 1 < dataLen) p += 2; for (const c of scanComps) c.pred = 0; }
+      mcuIdx++;
+      for (const c of scanComps) {
+        const qt = qts[c.tq] || fallbackQt, dcT = huffDC[c.dcId], acT = huffAC[c.acId], bw = c.bw;
+        for (let by = 0; by < c.v; by++) for (let bx = 0; bx < c.h; bx++) {
+          _idctBlk.fill(0); c.pred += recv(decodeH(dcT)); const dcVal = c.pred * qt[0]; _idctBlk[0] = dcVal;
+          let hasAc = false;
+          for (let k = 1; k < 64;) { const rs = decodeH(acT), run = rs >> 4, sz = rs & 15; if (!sz) { if (run === 15) { k += 16; continue; } break; } k += run; if (k >= 64) break; const val = recv(sz), dst = _ZZ_KEEP[k]; if (dst !== 255) { _idctBlk[dst] = val * qt[k]; hasAc = true; } k++; }
+          const baseOff = (by << 2) * bw + (bx << 2);
+          if (!hasAc) { const dc = dcVal * 0.125; for (let ry = 0; ry < 4; ry++) c.buf.fill(dc, baseOff + ry * bw, baseOff + ry * bw + 4); } else idct4x4(_idctBlk, c.buf, bw, baseOff);
         }
-        mcuIdx++;
-        for (let ci = 0; ci < scanComps.length; ci++) {
-          const c = scanComps[ci], qt = qts[c.tq], dcT = huffDC[c.dcId], acT = huffAC[c.acId], bw = c.bw;
-          for (let by = 0; by < c.v; by++) {
-            for (let bx = 0; bx < c.h; bx++) {
-              _idctBlk.fill(0);
-              const s = decodeH(dcT);
-              c.pred += recv(s);
-              const dcVal = c.pred * qt[0];
-              _idctBlk[0] = dcVal;
-              let hasAc = false;
-              for (let k = 1; k < 64;) {
-                const rs = decodeH(acT);
-                const run = rs >> 4, sz = rs & 15;
-                if (sz === 0) { if (run === 15) { k += 16; continue; } break; }
-                k += run;
-                if (k >= 64) break;
-                const val = recv(sz);
-                const dst = _ZZ_KEEP[k];
-                if (dst !== 255) { _idctBlk[dst] = val * qt[k]; hasAc = true; }
-                k++;
-              }
-              const baseOff = (by << 2) * bw + (bx << 2);
-              if (!hasAc) {
-                const dc = dcVal * 0.125, buf = c.buf;
-                for (let ry = 0; ry < 4; ry++) {
-                  const o = baseOff + ry * bw;
-                  buf[o] = dc; buf[o + 1] = dc; buf[o + 2] = dc; buf[o + 3] = dc;
-                }
-              } else {
-                idct4x4(_idctBlk, c.buf, bw, baseOff);
-              }
-            }
-          }
-        }
-        const ox0 = mx * mcuOutW, oy0 = my * mcuOutH;
-        const maxLy = Math.min(mcuOutH, outH - oy0), maxLx = Math.min(mcuOutW, outW - ox0);
-        const yBuf = c0.buf, cbBuf = c1?.buf, crBuf = c2?.buf;
-        for (let ly = 0; ly < maxLy; ly++) {
-          let rowOff = ((oy0 + ly) * outW + ox0) * 3;
-          if (is444) {
-            const yRow = ly << 2;
-            for (let lx = 0; lx < maxLx; lx++) {
-              const idx = yRow + lx;
-              const y = yBuf[idx] + 128, cb = cbBuf[idx], cr = crBuf[idx];
-              const r = (y + 1.402 * cr) | 0;
-              const g = (y - 0.344136 * cb - 0.714136 * cr) | 0;
-              const b = (y + 1.772 * cb) | 0;
-              rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r;
-              rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g;
-              rgb[rowOff++] = b < 0 ? 0 : b > 255 ? 255 : b;
-            }
-          } else if (is420) {
-            const yRow = ly * c0.bw, cRow = (ly >> 1) << 2;
-            for (let lx = 0; lx < maxLx; lx++) {
-              const y = yBuf[yRow + lx] + 128;
-              const idx = cRow + (lx >> 1);
-              const cb = cbBuf[idx], cr = crBuf[idx];
-              const r = (y + 1.402 * cr) | 0;
-              const g = (y - 0.344136 * cb - 0.714136 * cr) | 0;
-              const b = (y + 1.772 * cb) | 0;
-              rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r;
-              rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g;
-              rgb[rowOff++] = b < 0 ? 0 : b > 255 ? 255 : b;
-            }
-          } else if (comps.length === 1) {
-            const yRow = ly * c0.bw;
-            for (let lx = 0; lx < maxLx; lx++) {
-              const v = (yBuf[yRow + lx] + 128) | 0;
-              const c = v < 0 ? 0 : v > 255 ? 255 : v;
-              rgb[rowOff++] = c; rgb[rowOff++] = c; rgb[rowOff++] = c;
-            }
-          } else {
-            for (let lx = 0; lx < maxLx; lx++) {
-              const y = yBuf[(((ly * c0.v) / maxV) | 0) * c0.bw + (((lx * c0.h) / maxH) | 0)] + 128;
-              const cb = cbBuf[(((ly * c1.v) / maxV) | 0) * c1.bw + (((lx * c1.h) / maxH) | 0)];
-              const cr = crBuf[(((ly * c2.v) / maxV) | 0) * c2.bw + (((lx * c2.h) / maxH) | 0)];
-              const r = (y + 1.402 * cr) | 0;
-              const g = (y - 0.344136 * cb - 0.714136 * cr) | 0;
-              const b = (y + 1.772 * cb) | 0;
-              rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r;
-              rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g;
-              rgb[rowOff++] = b < 0 ? 0 : b > 255 ? 255 : b;
-            }
-          }
+      }
+      const ox0 = mx * mcuOutW, oy0 = my * mcuOutH, maxLy = Math.min(mcuOutH, outH - oy0), maxLx = Math.min(mcuOutW, outW - ox0);
+      for (let ly = 0; ly < maxLy; ly++) {
+        let rowOff = ((oy0 + ly) * outW + ox0) * 3;
+        for (let lx = 0; lx < maxLx; lx++) {
+          const y = (is444 ? c0.buf[(ly << 2) + lx] : is420 ? c0.buf[ly * c0.bw + lx] : c0.buf[(((ly * c0.v) / maxV) | 0) * c0.bw + (((lx * c0.h) / maxH) | 0)]) + 128;
+          const cb = c1 ? (is444 ? c1.buf[(ly << 2) + lx] : is420 ? c1.buf[(ly >> 1) * 4 + (lx >> 1)] : c1.buf[(((ly * c1.v) / maxV) | 0) * c1.bw + (((lx * c1.h) / maxH) | 0)]) : 0;
+          const cr = c2 ? (is444 ? c2.buf[(ly << 2) + lx] : is420 ? c2.buf[(ly >> 1) * 4 + (lx >> 1)] : c2.buf[(((ly * c2.v) / maxV) | 0) * c2.bw + (((lx * c2.h) / maxH) | 0)]) : 0;
+          const r = (y + 1.402 * cr) | 0, g = (y - 0.344136 * cb - 0.714136 * cr) | 0, bl = (y + 1.772 * cb) | 0;
+          rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r; rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g; rgb[rowOff++] = bl < 0 ? 0 : bl > 255 ? 255 : bl;
         }
       }
     }
     return { w: outW, h: outH, rgb };
   }
 
-  function buildGifPalette(samples) {
-    const info = (arr) => {
-      let r0 = 255, r1 = 0, g0 = 255, g1 = 0, b0 = 255, b1 = 0;
-      for (let i = 0; i < arr.length; i++) {
-        const px = arr[i], r = (px >> 16) & 255, g = (px >> 8) & 255, b = px & 255;
-        if (r < r0) r0 = r; if (r > r1) r1 = r;
-        if (g < g0) g0 = g; if (g > g1) g1 = g;
-        if (b < b0) b0 = b; if (b > b1) b1 = b;
-      }
-      const dr = r1 - r0, dg = g1 - g0, db = b1 - b0;
-      return { arr, range: Math.max(dr, dg, db), ch: dr >= dg && dr >= db ? 16 : dg >= db ? 8 : 0 };
-    };
-    const boxes = [info(samples)];
-    while (boxes.length < 256) {
-      let best = -1, bestRange = 0;
-      for (let i = 0; i < boxes.length; i++) {
-        if (boxes[i].arr.length > 1 && boxes[i].range > bestRange) { bestRange = boxes[i].range; best = i; }
-      }
-      if (best < 0) break;
-      const box = boxes[best], ch = box.ch;
-      box.arr.sort((a, b) => ((a >> ch) & 255) - ((b >> ch) & 255));
-      const mid = box.arr.length >> 1;
-      boxes.splice(best, 1, info(box.arr.slice(0, mid)), info(box.arr.slice(mid)));
-    }
-    const pal = new Uint8Array(256 * 3);
-    for (let i = 0; i < boxes.length; i++) {
-      const a = boxes[i].arr;
-      let sr = 0, sg = 0, sb = 0;
-      for (let j = 0; j < a.length; j++) { sr += (a[j] >> 16) & 255; sg += (a[j] >> 8) & 255; sb += a[j] & 255; }
-      const n = a.length || 1;
-      pal[i * 3] = (sr / n) | 0; pal[i * 3 + 1] = (sg / n) | 0; pal[i * 3 + 2] = (sb / n) | 0;
-    }
-    const count = boxes.length, lut = new Int16Array(32768);
-    lut.fill(-1);
-    return {
-      pal,
-      mapRgb(r, g, b) {
-        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-        let idx = lut[key];
-        if (idx >= 0) return idx;
-        let bestD = 1e9, bestI = 0;
-        for (let i = 0; i < count; i++) {
-          const dr = r - pal[i * 3], dg = g - pal[i * 3 + 1], db = b - pal[i * 3 + 2];
-          const d = dr * dr + dg * dg + db * db;
-          if (d < bestD) { bestD = d; bestI = i; }
-        }
-        lut[key] = bestI;
-        return bestI;
-      },
-    };
-  }
+  // --- H.264 encoder (QP 28, CAVLC I-frames) ---
+  const _CT_LEN = [[1,0,0,0,6,2,0,0,8,6,3,0,9,8,7,5,10,9,8,6,11,10,9,7,13,11,10,8,13,13,11,9,13,13,13,10,14,14,13,11,14,14,14,13,15,15,14,14,15,15,15,14,16,15,15,15,16,16,16,15,16,16,16,16,16,16,16,16],[2,0,0,0,6,2,0,0,6,5,3,0,7,6,6,4,8,6,6,4,8,7,7,5,9,8,8,6,11,9,9,6,11,11,11,7,12,11,11,9,12,12,12,11,12,12,12,11,13,13,13,12,13,13,13,13,13,14,13,13,14,14,14,13,14,14,14,14],[4,0,0,0,6,4,0,0,6,5,4,0,6,5,5,4,7,5,5,4,7,5,5,4,7,6,6,4,7,6,6,4,8,7,7,5,8,8,7,6,9,8,8,7,9,9,8,8,9,9,9,8,10,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10],[6,0,0,0,6,6,0,0,6,6,6,0,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6]];
+  const _CT_BITS = [[1,0,0,0,5,1,0,0,7,4,1,0,7,6,5,3,7,6,5,3,7,6,5,4,15,6,5,4,11,14,5,4,8,10,13,4,15,14,9,4,11,10,13,12,15,14,9,12,11,10,13,8,15,1,9,12,11,14,13,8,7,10,9,12,4,6,5,8],[3,0,0,0,11,2,0,0,7,7,3,0,7,10,9,5,7,6,5,4,4,6,5,6,7,6,5,8,15,6,5,4,11,14,13,4,15,10,9,4,11,14,13,12,8,10,9,8,15,14,13,12,11,10,9,12,7,11,6,8,9,8,10,1,7,6,5,4],[15,0,0,0,15,14,0,0,11,15,13,0,8,12,14,12,15,10,11,11,11,8,9,10,9,14,13,9,8,10,9,8,15,14,13,13,11,14,10,12,15,10,13,12,11,14,9,12,8,10,13,8,13,7,9,12,9,12,11,10,5,8,7,6,1,4,3,2],[3,0,0,0,0,1,0,0,4,5,6,0,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63]];
+  const _CDC_LEN = [2,0,0,0,6,1,0,0,6,6,3,0,6,7,7,6,6,8,8,7], _CDC_BITS = [1,0,0,0,7,1,0,0,4,6,1,0,3,3,2,5,2,3,2,0];
+  const _TZ_LEN = [[1,3,3,4,4,5,5,6,6,7,7,8,8,9,9,9],[3,3,3,3,3,4,4,4,4,5,5,6,6,6,6],[4,3,3,3,4,4,3,3,4,5,5,6,5,6],[5,3,4,4,3,3,3,4,3,4,5,5,5],[4,4,4,3,3,3,3,3,4,5,4,5],[6,5,3,3,3,3,3,3,4,3,6],[6,5,3,3,3,2,3,4,3,6],[6,4,5,3,2,2,3,3,6],[6,6,4,2,2,3,2,5],[5,5,3,2,2,2,4],[4,4,3,3,1,3],[4,4,2,1,3],[3,3,1,2],[2,2,1],[1,1]];
+  const _TZ_BITS = [[1,3,2,3,2,3,2,3,2,3,2,3,2,3,2,1],[7,6,5,4,3,5,4,3,2,3,2,3,2,1,0],[5,7,6,5,4,3,4,3,2,3,2,1,1,0],[3,7,5,4,6,5,4,3,3,2,2,1,0],[5,4,3,7,6,5,4,3,2,1,1,0],[1,1,7,6,5,4,3,2,1,1,0],[1,1,5,4,3,3,2,1,1,0],[1,1,1,3,3,2,2,1,0],[1,0,1,3,2,1,1,1],[1,0,1,3,2,1,1],[0,1,1,2,1,3],[0,1,1,1,1],[0,1,1,1],[0,1,1],[0,1]];
+  const _CTZ_LEN = [[1,2,3,3],[1,2,2,0],[1,1,0,0]], _CTZ_BITS = [[1,1,1,0],[1,1,0,0],[1,0,0,0]];
+  const _RUN_LEN = [[1,1],[1,2,2],[2,2,2,2],[2,2,2,3,3],[2,2,3,3,3,3],[2,3,3,3,3,3,3],[3,3,3,3,3,3,3,4,5,6,7,8,9,10,11]];
+  const _RUN_BITS = [[1,0],[1,1,0],[3,2,1,0],[3,2,1,1,0],[3,2,3,2,1,0],[3,0,1,3,2,5,4],[7,6,5,4,3,2,1,1,1,1,1,1,1,1,1]];
 
-  class GifWriter {
-    constructor(cap = 524288) { this.b = new Uint8Array(cap); this.len = 0; }
-    ensure(n) {
-      if (this.len + n <= this.b.length) return;
-      let nc = this.b.length;
-      while (nc < this.len + n) nc *= 2;
-      const nb = new Uint8Array(nc);
-      nb.set(this.b.subarray(0, this.len));
-      this.b = nb;
-    }
-    byte(v) { this.ensure(1); this.b[this.len++] = v; }
-    u16(v) { this.ensure(2); this.b[this.len++] = v & 255; this.b[this.len++] = (v >>> 8) & 255; }
-    bytes(arr, n = arr.length) { this.ensure(n); this.b.set(n === arr.length ? arr : arr.subarray(0, n), this.len); this.len += n; }
-    ascii(s) { this.ensure(s.length); for (let i = 0; i < s.length; i++) this.b[this.len++] = s.charCodeAt(i); }
-    finish() { return this.b.subarray(0, this.len); }
-  }
-
-  const _htKey = new Int32Array(16384), _htVal = new Int16Array(16384), _lzwSub = new Uint8Array(255);
-  function writeGifLzw(bw, indices) {
-    bw.byte(8);
-    let codeSize = 9, nextCode = 258, acc = 0, accBits = 0, subLen = 0;
-    const emit = (code, bits) => {
-      acc |= code << accBits; accBits += bits;
-      while (accBits >= 8) {
-        _lzwSub[subLen++] = acc & 255;
-        if (subLen === 255) { bw.byte(255); bw.bytes(_lzwSub, 255); subLen = 0; }
-        acc >>>= 8; accBits -= 8;
-      }
-    };
-    _htKey.fill(-1);
-    emit(256, codeSize);
-    let prefix = indices[0];
-    for (let i = 1; i < indices.length; i++) {
-      const k = indices[i], key = (prefix << 8) | k;
-      let slot = ((prefix << 5) ^ k) & 16383, found = false;
-      while (_htKey[slot] !== -1) {
-        if (_htKey[slot] === key) { prefix = _htVal[slot]; found = true; break; }
-        slot = (slot + 1) & 16383;
-      }
-      if (found) continue;
-      emit(prefix, codeSize);
-      if (nextCode < 4096) {
-        _htKey[slot] = key; _htVal[slot] = nextCode;
-        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
-        nextCode++;
-      } else {
-        emit(256, codeSize); _htKey.fill(-1); nextCode = 258; codeSize = 9;
-      }
-      prefix = k;
-    }
-    emit(prefix, codeSize); emit(257, codeSize);
-    if (accBits > 0) _lzwSub[subLen++] = acc & 255;
-    if (subLen > 0) { bw.byte(subLen); bw.bytes(_lzwSub, subLen); }
-    bw.byte(0);
-  }
-
-  function sampleUgoiraFrames(frames, maxFrames) {
-    const n = frames.length;
-    if (n <= maxFrames) {
-      return frames.map((f) => ({
-        file: f.file,
-        delayCs: Math.max(2, Math.round(Math.max(10, Number(f?.delay) || 30) / 10)),
-      }));
-    }
-    const out = [], step = n / maxFrames;
-    for (let k = 0; k < maxFrames; k++) {
-      const start = Math.floor(k * step), end = Math.min(n, Math.floor((k + 1) * step));
-      if (start >= end) continue;
-      let sum = 0;
-      for (let i = start; i < end; i++) sum += Math.max(10, Number(frames[i]?.delay) || 30);
-      out.push({ file: frames[start].file, delayCs: Math.max(2, Math.round(sum / 10)) });
-    }
-    return out;
-  }
-
-  async function ugoiraZipToGif(zipBytes, ugoiraMeta, maxGifBytes, job, onProgress) {
-    if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
-    if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
-    const fileMap = parseZipStoreMap(zipBytes);
-    if (!fileMap) return null;
-
-    const yieldUi = () => new Promise((r) => setTimeout(r, 0));
-    const maxFrames = 45;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      job?.check();
-      const target = attempt === 0 ? maxFrames : Math.max(12, Math.floor(maxFrames / 2));
-      const picked = sampleUgoiraFrames(ugoiraMeta.frames, target);
-      for (const pf of picked) {
-        const entry = fileMap.get(pf.file);
-        if (!entry || entry.method !== 0) return null;
-      }
-
-      let w = 0, h = 0, rgbBuf = null;
-      const samples = [];
-      try {
-        const sampleCount = Math.min(5, picked.length);
-        for (let s = 0; s < sampleCount; s++) {
-          job?.check();
-          const idx = sampleCount === 1 ? 0 : Math.floor((s * (picked.length - 1)) / (sampleCount - 1));
-          const frame = decodeJpegHalf(fileMap.get(picked[idx].file).data, rgbBuf);
-          if (!w) { w = frame.w; h = frame.h; rgbBuf = frame.rgb; }
-          else if (frame.w !== w || frame.h !== h) return null;
-          const step = Math.max(1, Math.floor((w * h) / 900));
-          for (let i = 0; i < w * h; i += step) {
-            const o = i * 3;
-            samples.push((rgbBuf[o] << 16) | (rgbBuf[o + 1] << 8) | rgbBuf[o + 2]);
-          }
-          await yieldUi();
-        }
-      } catch (_) {
-        return null;
-      }
-
-      const { pal, mapRgb } = buildGifPalette(samples);
-      const idxBuf = new Uint8Array(w * h);
-      const bw = new GifWriter(512 * 1024);
-      bw.ascii("GIF89a");
-      bw.u16(w); bw.u16(h);
-      bw.byte(0xf7); bw.byte(0); bw.byte(0);
-      bw.bytes(pal, 768);
-      bw.bytes([0x21, 0xff, 0x0b]); bw.ascii("NETSCAPE2.0"); bw.bytes([0x03, 0x01, 0x00, 0x00, 0x00]);
-
-      let tooLarge = false;
-      try {
-        for (let i = 0; i < picked.length; i++) {
-          job?.check();
-          const frame = decodeJpegHalf(fileMap.get(picked[i].file).data, rgbBuf);
-          if (frame.w !== w || frame.h !== h) return null;
-          for (let p = 0, o = 0; p < idxBuf.length; p++, o += 3) {
-            idxBuf[p] = mapRgb(rgbBuf[o], rgbBuf[o + 1], rgbBuf[o + 2]);
-          }
-          const d = picked[i].delayCs;
-          bw.bytes([0x21, 0xf9, 0x04, 0x04, d & 255, (d >>> 8) & 255, 0x00, 0x00]);
-          bw.byte(0x2c); bw.u16(0); bw.u16(0); bw.u16(w); bw.u16(h); bw.byte(0);
-          writeGifLzw(bw, idxBuf);
-          if (bw.len > maxGifBytes) { tooLarge = true; break; }
-          if ((i + 1) % 3 === 0) {
-            if (onProgress) onProgress(Math.min(99, Math.floor(((i + 1) * 100) / picked.length)));
-            await yieldUi();
-          }
-        }
-      } catch (e) {
-        if (e?.message === CANCELLED || job?.cancelled) throw e;
-        return null;
-      }
-
-      if (tooLarge && attempt === 0) continue;
-      if (tooLarge) return null;
-      bw.byte(0x3b);
-      return bw.finish();
-    }
-    return null;
-  }
-
-  // ---- Ugoira -> MP4 (H.264 Baseline, lossless I_PCM macroblocks; no encoder needed) ----
-  function PcmMp4Writer(w, h) {
+  function H264Mp4Writer(w, h, qpIn = 28) {
     w &= ~1; h &= ~1;
-    const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16);
-    const cw = mbW * 16, ch = mbH * 16;
-    const frameBytes = mbW * mbH * 386 + 64;
-    const samples = [];
-    let total = 0;
-    const Y = new Uint8Array(cw * ch), U = new Uint8Array((cw >> 1) * (ch >> 1)), V = new Uint8Array((cw >> 1) * (ch >> 1));
-
+    const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16), cw = mbW * 16, ch = mbH * 16, hw = cw >> 1, hh = ch >> 1;
+    const QP = Math.max(14, Math.min(46, qpIn | 0));
+    const QPC_TAB = [29,30,31,32,32,33,34,34,35,35,36,36,37,37,37,38,38,38,39,39,39,39];
+    const QPC = QP < 30 ? QP : QPC_TAB[QP - 30];
+    const MFt = [[13107,5243,8066],[11916,4660,7490],[10082,4194,6554],[9362,3647,5825],[8192,3355,5243],[7282,2893,4559]];
+    const Vt = [[10,16,13],[11,18,14],[13,20,16],[14,23,18],[16,25,20],[18,29,23]];
+    const ZZ = [0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15];
+    const CLS = new Uint8Array(16);
+    for (let p = 0; p < 16; p++) { const x = p & 3, y = p >> 2; CLS[p] = (x & 1) === 0 && (y & 1) === 0 ? 0 : (x & 1) === 1 && (y & 1) === 1 ? 1 : 2; }
+    const LUMA_ORDER = [[0,0],[1,0],[0,1],[1,1],[2,0],[3,0],[2,1],[3,1],[0,2],[1,2],[0,3],[1,3],[2,2],[3,2],[2,3],[3,3]];
+    const mkQ = (qp) => ({ qp, mf: MFt[qp % 6], v: Vt[qp % 6], sh: (qp / 6) | 0, qbits: 15 + ((qp / 6) | 0), f: ((1 << (15 + ((qp / 6) | 0))) / 3) | 0 });
+    const QL = mkQ(QP), QC = mkQ(QPC);
+    const samples = []; let total = 0;
+    const Y = new Uint8Array(cw * ch), U = new Uint8Array(hw * hh), V = new Uint8Array(hw * hh);
+    const rY = new Uint8Array(cw * ch), rU = new Uint8Array(hw * hh), rV = new Uint8Array(hw * hh);
+    const gw = mbW * 4, cgw = mbW * 2, tcY = new Uint8Array(gw * mbH * 4), tcU = new Uint8Array(cgw * mbH * 2), tcV = new Uint8Array(cgw * mbH * 2);
     function BitW(cap) {
-      let buf = new Uint8Array(cap), len = 0, cur = 0, n = 0;
-      const grow = () => { const nb = new Uint8Array(buf.length * 2); nb.set(buf); buf = nb; };
+      let buf = new Uint8Array(cap), len = 0, acc = 0, n = 0;
+      const need = (k) => { if (len + k > buf.length) { const nb = new Uint8Array(Math.max(buf.length * 2, len + k + 64)); nb.set(buf.subarray(0, len)); buf = nb; } };
       return {
-        bit(b) { cur = (cur << 1) | (b & 1); if (++n === 8) { if (len >= buf.length) grow(); buf[len++] = cur; cur = 0; n = 0; } },
-        bits(v, c) { for (let i = c - 1; i >= 0; i--) this.bit((v >>> i) & 1); },
-        ue(v) { v += 1; let l = 0; while ((v >>> (l + 1)) > 0) l++; this.bits(0, l); this.bits(v, l + 1); },
+        put(v, c) { if (c <= 0) return; need(4); acc = (acc << c) | (v & ((1 << c) - 1)); n += c; while (n >= 8) { n -= 8; buf[len++] = (acc >>> n) & 255; } acc &= (1 << n) - 1; },
+        bit(b) { this.put(b & 1, 1); }, bits(v, c) { this.put(v, c); },
+        ue(v) { v += 1; let l = 0; while ((v >>> (l + 1)) > 0) l++; if (l) this.put(0, l); this.put(v, l + 1); },
         se(v) { this.ue(v <= 0 ? -2 * v : 2 * v - 1); },
-        align() { while (n !== 0) this.bit(0); },
-        isAligned() { return n === 0; },
-        raw(src, from, to) { if (len + (to - from) > buf.length) { const nb = new Uint8Array(Math.max(buf.length * 2, len + (to - from) + 16)); nb.set(buf.subarray(0, len)); buf = nb; } buf.set(src.subarray(from, to), len); len += to - from; },
-        trailing() { this.bit(1); this.align(); },
+        trailing() { this.put(1, 1); if (n) this.put(0, 8 - n); },
         out() { return buf.subarray(0, len); },
       };
     }
-    function escape(rbsp) {
-      const out = new Uint8Array(rbsp.length + (rbsp.length >> 6) + 8);
-      let o = 0, zeros = 0;
-      for (let i = 0; i < rbsp.length; i++) {
-        const b = rbsp[i];
-        if (zeros >= 2 && b <= 3) { out[o++] = 3; zeros = 0; }
-        out[o++] = b;
-        zeros = b === 0 ? zeros + 1 : 0;
+    const escape = (rbsp) => { const out = new Uint8Array(rbsp.length + (rbsp.length >> 6) + 8); let o = 0, zeros = 0; for (let i = 0; i < rbsp.length; i++) { const b = rbsp[i]; if (zeros >= 2 && b <= 3) { out[o++] = 3; zeros = 0; } out[o++] = b; zeros = b === 0 ? zeros + 1 : 0; } return out.subarray(0, o); };
+    const nal = (hdr, rbsp) => { const e = escape(rbsp), out = new Uint8Array(1 + e.length); out[0] = hdr; out.set(e, 1); return out; };
+    const sps = (() => { const b = BitW(64); b.bits(66,8); b.bits(0xc0,8); b.bits(40,8); b.ue(0); b.ue(0); b.ue(2); b.ue(1); b.bit(0); b.ue(mbW-1); b.ue(mbH-1); b.bit(1); b.bit(1); const cr = (cw-w)>>1, cb = (ch-h)>>1; if (cr||cb){b.bit(1);b.ue(0);b.ue(cr);b.ue(0);b.ue(cb);}else b.bit(0); b.bit(0); b.trailing(); return nal(0x67, b.out()); })();
+    const pps = (() => { const b = BitW(16); b.ue(0); b.ue(0); b.bit(0); b.bit(0); b.ue(0); b.ue(0); b.ue(0); b.bit(0); b.bits(0,2); b.se(0); b.se(0); b.se(0); b.bit(1); b.bit(0); b.bit(0); b.trailing(); return nal(0x68, b.out()); })();
+    const T = new Int32Array(16), res = new Int32Array(16), Wc = new Int32Array(16), dq = new Int32Array(16), rec = new Int32Array(16), dcm = new Int32Array(16), dcz = new Int32Array(16), dcLev = new Int32Array(16), m = new Int32Array(16), f2 = new Int32Array(16);
+    const acL = Array.from({ length: 16 }, () => new Int32Array(15));
+    const acC = [[0,1,2,3].map(() => new Int32Array(15)), [0,1,2,3].map(() => new Int32Array(15))];
+    const dcC = [new Int32Array(4), new Int32Array(4)];
+    const fwd4 = (r, W) => {
+      for (let i = 0; i < 4; i++) { const a=r[i*4],b=r[i*4+1],c=r[i*4+2],d=r[i*4+3],s0=a+d,s1=b+c,d0=a-d,d1=b-c; T[i*4]=s0+s1;T[i*4+1]=2*d0+d1;T[i*4+2]=s0-s1;T[i*4+3]=d0-2*d1; }
+      for (let i = 0; i < 4; i++) { const a=T[i],b=T[4+i],c=T[8+i],d=T[12+i],s0=a+d,s1=b+c,d0=a-d,d1=b-c; W[i]=s0+s1;W[4+i]=2*d0+d1;W[8+i]=s0-s1;W[12+i]=d0-2*d1; }
+    };
+    const inv4 = (d, out) => {
+      for (let i = 0; i < 4; i++) { const d0=d[i*4],d1=d[i*4+1],d2=d[i*4+2],d3=d[i*4+3],e0=d0+d2,e1=d0-d2,e2=(d1>>1)-d3,e3=d1+(d3>>1); T[i*4]=e0+e3;T[i*4+1]=e1+e2;T[i*4+2]=e1-e2;T[i*4+3]=e0-e3; }
+      for (let i = 0; i < 4; i++) { const d0=T[i],d1=T[4+i],d2=T[8+i],d3=T[12+i],e0=d0+d2,e1=d0-d2,e2=(d1>>1)-d3,e3=d1+(d3>>1); out[i]=(e0+e3+32)>>6;out[4+i]=(e1+e2+32)>>6;out[8+i]=(e1-e2+32)>>6;out[12+i]=(e0-e3+32)>>6; }
+    };
+    const clip = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
+    const quant = (absW, mf, f, qbits) => Math.min(2000, (absW * mf + f) >> qbits);
+    const nCof = (tc, gw_, x, y) => (x > 0 && y > 0 ? (tc[y*gw_+x-1]+tc[(y-1)*gw_+x]+1)>>1 : x > 0 ? tc[y*gw_+x-1] : y > 0 ? tc[(y-1)*gw_+x] : 0);
+    function writeBlock(b, coefs, nCoef, maxNum, nC) {
+      let tot = 0, t1 = 0; const lv = [], pos = [];
+      for (let i = nCoef - 1; i >= 0; i--) if (coefs[i] !== 0) { lv.push(coefs[i]); pos.push(i); tot++; }
+      while (t1 < 3 && t1 < tot && (lv[t1] === 1 || lv[t1] === -1)) t1++;
+      const idx = tot * 4 + t1;
+      if (nC < 0) b.put(_CDC_BITS[idx], _CDC_LEN[idx]);
+      else { const tb = nC < 2 ? 0 : nC < 4 ? 1 : nC < 8 ? 2 : 3; b.put(_CT_BITS[tb][idx], _CT_LEN[tb][idx]); }
+      if (!tot) return 0;
+      for (let i = 0; i < t1; i++) b.put(lv[i] < 0 ? 1 : 0, 1);
+      let sl = tot > 10 && t1 < 3 ? 1 : 0;
+      for (let i = t1; i < tot; i++) {
+        const lvl = lv[i]; let code = lvl > 0 ? 2 * lvl - 2 : -2 * lvl - 1;
+        if (i === t1 && t1 < 3) code -= 2;
+        if (!sl) { if (code < 14) b.put(1, code + 1); else if (code < 30) { b.put(1, 15); b.put(code - 14, 4); } else { b.put(1, 16); b.put(code - 30, 12); } }
+        else if (code < (15 << sl)) { b.put(1, (code >> sl) + 1); b.put(code & ((1 << sl) - 1), sl); }
+        else { b.put(1, 16); b.put(code - (15 << sl), 12); }
+        if (!sl) sl = 1;
+        if ((lvl < 0 ? -lvl : lvl) > (3 << (sl - 1)) && sl < 6) sl++;
       }
-      return out.subarray(0, o);
+      const tz = pos[0] + 1 - tot;
+      if (tot < maxNum) (maxNum === 4 ? b.put(_CTZ_BITS[tot - 1][tz], _CTZ_LEN[tot - 1][tz]) : b.put(_TZ_BITS[tot - 1][tz], _TZ_LEN[tot - 1][tz]));
+      let zl = tz;
+      for (let i = 0; i < tot - 1 && zl > 0; i++) { const run = pos[i] - pos[i + 1] - 1, t = Math.min(zl, 7) - 1; b.put(_RUN_BITS[t][run], _RUN_LEN[t][run]); zl -= run; }
+      return tot;
     }
-    function nal(hdr, rbsp) {
-      const e = escape(rbsp);
-      const out = new Uint8Array(1 + e.length);
-      out[0] = hdr; out.set(e, 1);
-      return out;
-    }
-
-    const sps = (() => {
-      const b = BitW(64);
-      b.bits(66, 8); b.bits(0xc0, 8); b.bits(40, 8);
-      b.ue(0); b.ue(0); b.ue(2); b.ue(1); b.bit(0);
-      b.ue(mbW - 1); b.ue(mbH - 1); b.bit(1); b.bit(1);
-      const cropR = (cw - w) >> 1, cropB = (ch - h) >> 1;
-      if (cropR || cropB) { b.bit(1); b.ue(0); b.ue(cropR); b.ue(0); b.ue(cropB); } else b.bit(0);
-      b.bit(0);
-      b.trailing();
-      return nal(0x67, b.out());
-    })();
-    const pps = (() => {
-      const b = BitW(16);
-      b.ue(0); b.ue(0); b.bit(0); b.bit(0); b.ue(0); b.ue(0); b.ue(0); b.bit(0); b.bits(0, 2);
-      b.se(0); b.se(0); b.se(0); b.bit(1); b.bit(0); b.bit(0);
-      b.trailing();
-      return nal(0x68, b.out());
-    })();
 
     function addFrame(rgb, srcW, srcH, delayCs) {
-      // RGB -> padded planar YUV 4:2:0 (BT.601 limited range)
-      for (let y = 0; y < ch; y++) {
-        const sy = Math.min(y, h - 1);
-        for (let x = 0; x < cw; x++) {
-          const o = (sy * srcW + Math.min(x, w - 1)) * 3;
-          const v = ((66 * rgb[o] + 129 * rgb[o + 1] + 25 * rgb[o + 2] + 128) >> 8) + 16;
-          Y[y * cw + x] = v < 1 ? 1 : v > 235 ? 235 : v;
+      for (let y = 0; y < ch; y++) { const sy = Math.min(y, h - 1); for (let x = 0; x < cw; x++) { const o = (sy * srcW + Math.min(x, w - 1)) * 3, v = ((66*rgb[o]+129*rgb[o+1]+25*rgb[o+2]+128)>>8)+16; Y[y*cw+x] = v<1?1:v>235?235:v; } }
+      for (let y = 0; y < hh; y++) { const sy = Math.min(y * 2, h - 2); for (let x = 0; x < hw; x++) { const sx = Math.min(x * 2, w - 2); let r=0,g=0,bl=0; for (let dy=0;dy<2;dy++) for (let dx=0;dx<2;dx++){const o=((sy+dy)*srcW+sx+dx)*3;r+=rgb[o];g+=rgb[o+1];bl+=rgb[o+2];} r>>=2;g>>=2;bl>>=2; const u=((-38*r-74*g+112*bl+128)>>8)+128, v=((112*r-94*g-18*bl+128)>>8)+128; U[y*hw+x]=u<1?1:u>240?240:u; V[y*hw+x]=v<1?1:v>240?240:v; } }
+      const b = BitW(Math.max(4096, mbW * mbH * 64));
+      b.ue(0); b.ue(7); b.ue(0); b.bits(0,4); b.ue(samples.length & 0xffff); b.bit(0); b.bit(0); b.se(QP - 26); b.ue(0); b.se(0); b.se(0);
+      tcY.fill(0); tcU.fill(0); tcV.fill(0);
+      for (let my = 0; my < mbH; my++) for (let mx = 0; mx < mbW; mx++) {
+        const hasL = mx > 0, hasT = my > 0, x0 = mx * 16, y0 = my * 16;
+        let pred = 128;
+        if (hasL || hasT) { let s = 0, c = 0; if (hasT) { const o = (y0 - 1) * cw + x0; for (let i = 0; i < 16; i++) s += rY[o + i]; c += 16; } if (hasL) { for (let i = 0; i < 16; i++) s += rY[(y0 + i) * cw + x0 - 1]; c += 16; } pred = c === 32 ? (s + 16) >> 5 : (s + 8) >> 4; }
+        let anyAC = false;
+        for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
+          for (let y = 0; y < 4; y++) { const o = (y0 + by * 4 + y) * cw + x0 + bx * 4; for (let x = 0; x < 4; x++) res[y * 4 + x] = Y[o + x] - pred; }
+          fwd4(res, Wc); dcm[by * 4 + bx] = Wc[0]; const blk = acL[by * 4 + bx];
+          for (let k = 1; k < 16; k++) { const p = ZZ[k], wv = Wc[p], z = quant(wv < 0 ? -wv : wv, QL.mf[CLS[p]], QL.f, QL.qbits); blk[k - 1] = wv < 0 ? -z : z; if (z) anyAC = true; }
         }
-      }
-      const hw = cw >> 1;
-      for (let y = 0; y < ch >> 1; y++) {
-        const sy = Math.min(y * 2, h - 2);
-        for (let x = 0; x < hw; x++) {
-          const sx = Math.min(x * 2, w - 2);
-          let r = 0, g = 0, bl = 0;
-          for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
-            const o = ((sy + dy) * srcW + sx + dx) * 3;
-            r += rgb[o]; g += rgb[o + 1]; bl += rgb[o + 2];
+        for (let i = 0; i < 4; i++) { const a=dcm[i*4],bq=dcm[i*4+1],c=dcm[i*4+2],d=dcm[i*4+3]; T[i*4]=a+bq+c+d;T[i*4+1]=a+bq-c-d;T[i*4+2]=a-bq-c+d;T[i*4+3]=a-bq+c-d; }
+        for (let i = 0; i < 4; i++) { const a=T[i],bq=T[4+i],c=T[8+i],d=T[12+i]; dcz[i]=a+bq+c+d;dcz[4+i]=a+bq-c-d;dcz[8+i]=a-bq-c+d;dcz[12+i]=a-bq+c-d; }
+        for (let i = 0; i < 16; i++) { const v = dcz[i], z = Math.min(2000, ((v < 0 ? -v : v) * QL.mf[0] + 4 * QL.f) >> (QL.qbits + 2)); dcz[i] = v < 0 ? -z : z; }
+        for (let k = 0; k < 16; k++) dcLev[k] = dcz[ZZ[k]];
+        let cbpC = 0; const cPred = [new Int32Array(4), new Int32Array(4)];
+        for (let p = 0; p < 2; p++) {
+          const S = p === 0 ? U : V, R = p === 0 ? rU : rV, cx0 = mx * 8, cy0 = my * 8, sumT = [0, 0], sumL = [0, 0];
+          if (hasT) for (let i = 0; i < 8; i++) sumT[i >> 2] += R[(cy0 - 1) * hw + cx0 + i];
+          if (hasL) for (let i = 0; i < 8; i++) sumL[i >> 2] += R[(cy0 + i) * hw + cx0 - 1];
+          const pc = cPred[p];
+          pc[0] = hasT && hasL ? (sumT[0]+sumL[0]+4)>>3 : hasT ? (sumT[0]+2)>>2 : hasL ? (sumL[0]+2)>>2 : 128;
+          pc[1] = hasT ? (sumT[1]+2)>>2 : hasL ? (sumL[0]+2)>>2 : 128;
+          pc[2] = hasL ? (sumL[1]+2)>>2 : hasT ? (sumT[0]+2)>>2 : 128;
+          pc[3] = hasT && hasL ? (sumT[1]+sumL[1]+4)>>3 : hasT ? (sumT[1]+2)>>2 : hasL ? (sumL[1]+2)>>2 : 128;
+          const dcv = dcC[p];
+          for (let bi = 0; bi < 4; bi++) {
+            const bx = bi & 1, by = bi >> 1;
+            for (let y = 0; y < 4; y++) { const o = (cy0 + by * 4 + y) * hw + cx0 + bx * 4; for (let x = 0; x < 4; x++) res[y * 4 + x] = S[o + x] - pc[bi]; }
+            fwd4(res, Wc); dcv[bi] = Wc[0]; const blk = acC[p][bi];
+            for (let k = 1; k < 16; k++) { const pp = ZZ[k], wv = Wc[pp], z = quant(wv < 0 ? -wv : wv, QC.mf[CLS[pp]], QC.f, QC.qbits); blk[k - 1] = wv < 0 ? -z : z; if (z) cbpC = 2; }
           }
-          r >>= 2; g >>= 2; bl >>= 2;
-          const u = ((-38 * r - 74 * g + 112 * bl + 128) >> 8) + 128;
-          const v = ((112 * r - 94 * g - 18 * bl + 128) >> 8) + 128;
-          U[y * hw + x] = u < 1 ? 1 : u > 240 ? 240 : u;
-          V[y * hw + x] = v < 1 ? 1 : v > 240 ? 240 : v;
+          const d0=dcv[0],d1=dcv[1],d2=dcv[2],d3=dcv[3], cs=[d0+d1+d2+d3, d0-d1+d2-d3, d0+d1-d2-d3, d0-d1-d2+d3];
+          for (let i = 0; i < 4; i++) { const v = cs[i], z = Math.min(2000, ((v < 0 ? -v : v) * QC.mf[0] + 2 * QC.f) >> (QC.qbits + 1)); dcv[i] = v < 0 ? -z : z; if (z && cbpC < 1) cbpC = 1; }
         }
-      }
-      const b = BitW(frameBytes);
-      b.ue(0); b.ue(7); b.ue(0); b.bits(0, 4); b.ue(samples.length & 0xffff);
-      b.bit(0); b.bit(0);          // dec_ref_pic_marking (IDR)
-      b.se(0);                     // slice_qp_delta
-      b.ue(1);                     // deblocking disabled
-      const mb = new Uint8Array(384);
-      for (let my = 0; my < mbH; my++) {
-        for (let mx = 0; mx < mbW; mx++) {
-          b.ue(25); b.align();
-          let k = 0;
-          for (let y = 0; y < 16; y++) { const o = (my * 16 + y) * cw + mx * 16; for (let x = 0; x < 16; x++) mb[k++] = Y[o + x]; }
-          for (let y = 0; y < 8; y++) { const o = (my * 8 + y) * hw + mx * 8; for (let x = 0; x < 8; x++) mb[k++] = U[o + x]; }
-          for (let y = 0; y < 8; y++) { const o = (my * 8 + y) * hw + mx * 8; for (let x = 0; x < 8; x++) mb[k++] = V[o + x]; }
-          b.raw(mb, 0, 384);
+        b.ue(1 + 2 + 4 * cbpC + (anyAC ? 12 : 0)); b.ue(0); b.se(0);
+        writeBlock(b, dcLev, 16, 16, nCof(tcY, gw, mx * 4, my * 4));
+        if (anyAC) for (let bi = 0; bi < 16; bi++) { const gx = mx*4+LUMA_ORDER[bi][0], gy = my*4+LUMA_ORDER[bi][1]; tcY[gy*gw+gx] = writeBlock(b, acL[LUMA_ORDER[bi][1]*4+LUMA_ORDER[bi][0]], 15, 15, nCof(tcY, gw, gx, gy)); }
+        if (cbpC > 0) { writeBlock(b, dcC[0], 4, 4, -1); writeBlock(b, dcC[1], 4, 4, -1); }
+        if (cbpC === 2) for (let p = 0; p < 2; p++) { const tc = p === 0 ? tcU : tcV; for (let bi = 0; bi < 4; bi++) { const gx = mx*2+(bi&1), gy = my*2+(bi>>1); tc[gy*cgw+gx] = writeBlock(b, acC[p][bi], 15, 15, nCof(tc, cgw, gx, gy)); } }
+        for (let k = 0; k < 16; k++) m[ZZ[k]] = dcLev[k];
+        for (let i = 0; i < 4; i++) { const a=m[i*4],bq=m[i*4+1],c=m[i*4+2],d=m[i*4+3]; T[i*4]=a+bq+c+d;T[i*4+1]=a+bq-c-d;T[i*4+2]=a-bq-c+d;T[i*4+3]=a-bq+c-d; }
+        for (let i = 0; i < 4; i++) { const a=T[i],bq=T[4+i],c=T[8+i],d=T[12+i]; f2[i]=a+bq+c+d;f2[4+i]=a+bq-c-d;f2[8+i]=a-bq-c+d;f2[12+i]=a-bq+c-d; }
+        for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
+          dq.fill(0); dq[0] = (f2[by * 4 + bx] * QL.v[0]) << (QL.sh - 2);
+          if (anyAC) { const blk = acL[by * 4 + bx]; for (let k = 1; k < 16; k++) { const p = ZZ[k]; dq[p] = (blk[k - 1] * QL.v[CLS[p]]) << QL.sh; } }
+          inv4(dq, rec);
+          for (let y = 0; y < 4; y++) { const o = (y0 + by * 4 + y) * cw + x0 + bx * 4; for (let x = 0; x < 4; x++) rY[o + x] = clip(pred + rec[y * 4 + x]); }
+        }
+        for (let p = 0; p < 2; p++) {
+          const R = p === 0 ? rU : rV, cx0 = mx * 8, cy0 = my * 8, l = dcC[p], fs = [l[0]+l[1]+l[2]+l[3], l[0]-l[1]+l[2]-l[3], l[0]+l[1]-l[2]-l[3], l[0]-l[1]-l[2]+l[3]];
+          for (let bi = 0; bi < 4; bi++) {
+            const bx = bi & 1, by = bi >> 1; dq.fill(0); dq[0] = cbpC > 0 ? ((fs[bi] * QC.v[0]) << QC.sh) >> 1 : 0;
+            if (cbpC === 2) { const blk = acC[p][bi]; for (let k = 1; k < 16; k++) { const pp = ZZ[k]; dq[pp] = (blk[k - 1] * QC.v[CLS[pp]]) << QC.sh; } }
+            inv4(dq, rec); const pc = cPred[p][bi];
+            for (let y = 0; y < 4; y++) { const o = (cy0 + by * 4 + y) * hw + cx0 + bx * 4; for (let x = 0; x < 4; x++) R[o + x] = clip(pc + rec[y * 4 + x]); }
+          }
         }
       }
       b.trailing();
-      const n = nal(0x65, b.out());
-      const smp = new Uint8Array(4 + n.length);
-      smp[0] = n.length >>> 24; smp[1] = (n.length >>> 16) & 255; smp[2] = (n.length >>> 8) & 255; smp[3] = n.length & 255;
-      smp.set(n, 4);
+      const n = nal(0x65, b.out()), smp = new Uint8Array(4 + n.length);
+      wr32(smp, 0, n.length); smp.set(n, 4);
       samples.push({ data: smp, dur: Math.max(1, delayCs | 0) });
       total += smp.length;
       return total;
@@ -2259,77 +1930,52 @@
       const u16 = (v) => new Uint8Array([(v >>> 8) & 255, v & 255]);
       const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let q = 0; for (const x of p) { o.set(x, q); q += x.length; } return o; };
       const full = (type, ver, parts) => makeBox(type, [u32(ver), ...parts]);
-      const TS = 100;
-      const dur = samples.reduce((n, s) => n + s.dur, 0);
+      const TS = 100, dur = samples.reduce((n, s) => n + s.dur, 0);
       const ftyp = makeBox("ftyp", [ascii("isom"), u32(512), ascii("isom"), ascii("iso2"), ascii("avc1"), ascii("mp41")]);
-      const mdatSize = 8 + total;
-      const mdatHead = cat(u32(mdatSize), ascii("mdat"));
-      const matrix = cat(u32(0x10000), u32(0), u32(0), u32(0), u32(0x10000), u32(0), u32(0), u32(0), u32(0x40000000));
-      const avcC = makeBox("avcC", [new Uint8Array([1, sps[1], sps[2], sps[3], 0xff, 0xe1]), u16(sps.length), sps, new Uint8Array([1]), u16(pps.length), pps]);
-      const avc1 = makeBox("avc1", [new Uint8Array(6), u16(1), new Uint8Array(16), u16(w), u16(h), u32(0x480000), u32(0x480000), u32(0), u16(1), new Uint8Array(32), u16(0x18), u16(0xffff), avcC]);
-      const stsd = full("stsd", 0, [u32(1), avc1]);
-      // stts: run-length of durations
-      const runs = [];
-      for (const s of samples) { const l = runs[runs.length - 1]; if (l && l[1] === s.dur) l[0]++; else runs.push([1, s.dur]); }
-      const stts = full("stts", 0, [u32(runs.length), ...runs.map((r) => cat(u32(r[0]), u32(r[1])))]);
-      const stsc = full("stsc", 0, [u32(1), u32(1), u32(samples.length), u32(1)]);
-      const stsz = full("stsz", 0, [u32(0), u32(samples.length), ...samples.map((s) => u32(s.data.length))]);
-      const build = (chunkOff) => {
-        const stco = full("stco", 0, [u32(1), u32(chunkOff)]);
-        const stbl = makeBox("stbl", [stsd, stts, stsc, stsz, stco]);
-        const minf = makeBox("minf", [full("vmhd", 1, [new Uint8Array(8)]), makeBox("dinf", [full("dref", 0, [u32(1), full("url ", 1, [])])]), stbl]);
-        const mdia = makeBox("mdia", [
-          full("mdhd", 0, [u32(0), u32(0), u32(TS), u32(dur), u16(0x55c4), u16(0)]),
-          full("hdlr", 0, [u32(0), ascii("vide"), new Uint8Array(12), new Uint8Array([86, 105, 100, 101, 111, 0])]),
-          minf]);
-        const trak = makeBox("trak", [
-          full("tkhd", 3, [u32(0), u32(0), u32(1), u32(0), u32(dur), new Uint8Array(8), u16(0), u16(0), u16(0), u16(0), matrix, u32(w << 16), u32(h << 16)]),
-          mdia]);
-        const mvhd = full("mvhd", 0, [u32(0), u32(0), u32(TS), u32(dur), u32(0x10000), u16(0x100), new Uint8Array(10), matrix, new Uint8Array(24), u32(2)]);
-        return makeBox("moov", [mvhd, trak]);
-      };
-      const off = ftyp.length + 8;
-      const moov = build(off);
-      const out = new Uint8Array(ftyp.length + mdatHead.length + total + moov.length);
-      let p = 0;
-      out.set(ftyp, p); p += ftyp.length;
-      out.set(mdatHead, p); p += mdatHead.length;
-      for (const s of samples) { out.set(s.data, p); p += s.data.length; }
-      out.set(moov, p);
+      const mdatHead = cat(u32(8 + total), ascii("mdat"));
+      const matrix = cat(u32(0x10000),u32(0),u32(0),u32(0),u32(0x10000),u32(0),u32(0),u32(0),u32(0x40000000));
+      const avcC = makeBox("avcC", [new Uint8Array([1,sps[1],sps[2],sps[3],0xff,0xe1]),u16(sps.length),sps,new Uint8Array([1]),u16(pps.length),pps]);
+      const avc1 = makeBox("avc1", [new Uint8Array(6),u16(1),new Uint8Array(16),u16(w),u16(h),u32(0x480000),u32(0x480000),u32(0),u16(1),new Uint8Array(32),u16(0x18),u16(0xffff),avcC]);
+      const runs = []; for (const s of samples) { const l = runs[runs.length-1]; if (l && l[1]===s.dur) l[0]++; else runs.push([1,s.dur]); }
+      const stts = full("stts",0,[u32(runs.length),...runs.map((r)=>cat(u32(r[0]),u32(r[1])))]);
+      const stsc = full("stsc",0,[u32(1),u32(1),u32(samples.length),u32(1)]);
+      const stsz = full("stsz",0,[u32(0),u32(samples.length),...samples.map((s)=>u32(s.data.length))]);
+      const stco = full("stco",0,[u32(1),u32(ftyp.length+8)]);
+      const minf = makeBox("minf",[full("vmhd",1,[new Uint8Array(8)]),makeBox("dinf",[full("dref",0,[u32(1),full("url ",1,[])])]),makeBox("stbl",[full("stsd",0,[u32(1),avc1]),stts,stsc,stsz,stco])]);
+      const mdia = makeBox("mdia",[full("mdhd",0,[u32(0),u32(0),u32(TS),u32(dur),u16(0x55c4),u16(0)]),full("hdlr",0,[u32(0),ascii("vide"),new Uint8Array(12),new Uint8Array([86,105,100,101,111,0])]),minf]);
+      const trak = makeBox("trak",[full("tkhd",3,[u32(0),u32(0),u32(1),u32(0),u32(dur),new Uint8Array(8),u16(0),u16(0),u16(0),u16(0),matrix,u32(w<<16),u32(h<<16)]),mdia]);
+      const moov = makeBox("moov",[full("mvhd",0,[u32(0),u32(0),u32(TS),u32(dur),u32(0x10000),u16(0x100),new Uint8Array(10),matrix,new Uint8Array(24),u32(2)]),trak]);
+      const out = new Uint8Array(ftyp.length+mdatHead.length+total+moov.length);
+      let p = 0; out.set(ftyp,p);p+=ftyp.length; out.set(mdatHead,p);p+=mdatHead.length;
+      for (const s of samples) { out.set(s.data,p);p+=s.data.length; } out.set(moov,p);
       return out;
     }
-    return { addFrame, finish, frameSize: () => mbW * mbH * 390, get count() { return samples.length; } };
+    return { addFrame, finish, get count() { return samples.length; } };
   }
 
   async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress) {
     if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
     if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
-    const fileMap = parseZipStoreMap(zipBytes);
+    const fileMap = await parseZipStoreMap(zipBytes);
     if (!fileMap) return null;
     const yieldUi = () => new Promise((r) => setTimeout(r, 0));
     try {
       let rgbBuf = null;
       const first = ugoiraMeta.frames[0] && fileMap.get(ugoiraMeta.frames[0].file);
-      if (!first || first.method !== 0) return null;
+      if (!first) return null;
       const f0 = decodeJpegHalf(first.data, rgbBuf);
       const W = f0.w & ~1, H = f0.h & ~1;
       if (W < 16 || H < 16) return null;
-      const per = Math.ceil(W / 16) * Math.ceil(H / 16) * 390 + 64;
-      const budget = Math.floor(maxMp4Bytes * 0.92) - 4096;
-      const target = Math.min(60, Math.floor(budget / per));
-      if (target < 8) return null; // too big for lossless frames, caller falls back to GIF
-      const picked = sampleUgoiraFrames(ugoiraMeta.frames, target);
-      for (const pf of picked) {
-        const entry = fileMap.get(pf.file);
-        if (!entry || entry.method !== 0) return null;
-      }
-      const wr = PcmMp4Writer(W, H);
+      const picked = sampleUgoiraFrames(ugoiraMeta.frames, 45);
+      for (const pf of picked) { if (!fileMap.get(pf.file)) return null; }
+      const wr = H264Mp4Writer(W, H, 28);
       for (let i = 0; i < picked.length; i++) {
         job?.check();
         const frame = decodeJpegHalf(fileMap.get(picked[i].file).data, rgbBuf);
         if (frame.w !== f0.w || frame.h !== f0.h) return null;
         rgbBuf = frame.rgb;
         wr.addFrame(frame.rgb, frame.w, frame.h, picked[i].delayCs);
+        if (wr.finish().length > maxMp4Bytes) return null;
         if (onProgress) onProgress(Math.min(99, Math.floor(((i + 1) * 100) / picked.length)));
         await yieldUi();
       }
