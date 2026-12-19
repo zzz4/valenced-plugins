@@ -14,6 +14,7 @@ const DEFAULT_CFG = {
   index: 0,
   spacing: NATIVE_GAP,
   autoSend: true,
+  confirmAutoSend: true,
   sendStickers: true,
   splitParts: true,
 };
@@ -43,6 +44,16 @@ const I18N = {
     settingsSendingTitle: "SENDING",
     autoSendLabel: "Send immediately",
     autoSendDesc: "Send shortcuts right away instead of inserting them. When off, stickers cannot be attached.",
+    confirmAutoSendLabel: "Confirm before sending",
+    confirmAutoSendDesc: "Ask for confirmation before auto-sending a shortcut to prevent accidental sends.",
+    confirmAutoSendNeedAuto: "Enable Send immediately to use send confirmation.",
+    confirmSendTitle: "Confirm Send",
+    confirmSendDesc: (n) => (n > 1 ? `Send these ${n} messages now?` : "Send this message now?"),
+    confirmToChannel: (ch) => `To ${ch}`,
+    confirmMsgCount: (n) => `${n} message${n > 1 ? "s" : ""}`,
+    confirmSendBtn: "Send",
+    confirmPartLabel: (i, total) => `MESSAGE ${i}/${total}`,
+    confirmStickerLabel: (name) => `Sticker: ${name}`,
     sendStickersLabel: "Attach stickers",
     sendStickersDesc: "Include saved stickers when sending immediately (up to 3 per message).",
     sendStickersNeedAuto: "Enable Send immediately to attach stickers.",
@@ -115,6 +126,16 @@ const I18N = {
     splitPartsLabel: "Envoyer les parties séparément",
     splitPartsDesc: "Envoie chaque partie dans l'ordre en messages distincts. Désactivez pour tout regrouper.",
     badgeAutoSend: "Envoi auto",
+    confirmAutoSendLabel: "Confirmer avant l'envoi",
+    confirmAutoSendDesc: "Demande une confirmation avant d'envoyer un raccourci pour \u00e9viter les envois accidentels.",
+    confirmAutoSendNeedAuto: "Activez \u00ab Envoyer imm\u00e9diatement \u00bb pour utiliser la confirmation d'envoi.",
+    confirmSendTitle: "Confirmer l'envoi",
+    confirmSendDesc: (n) => (n > 1 ? `Envoyer ces ${n} messages maintenant ?` : "Envoyer ce message maintenant ?"),
+    confirmToChannel: (ch) => `Dans ${ch}`,
+    confirmMsgCount: (n) => `${n} message${n > 1 ? "s" : ""}`,
+    confirmSendBtn: "Envoyer",
+    confirmPartLabel: (i, total) => `MESSAGE ${i}/${total}`,
+    confirmStickerLabel: (name) => `Autocollant : ${name}`,
     addPart: "+ Partie",
     addFromLink: "+ Lien",
     toastSending: "Envoi\u2026",
@@ -906,6 +927,16 @@ const t = {
   settingsSendingTitle: () => pick("settingsSendingTitle"),
   autoSendLabel: () => pick("autoSendLabel"),
   autoSendDesc: () => pick("autoSendDesc"),
+  confirmAutoSendLabel: () => pick("confirmAutoSendLabel"),
+  confirmAutoSendDesc: () => pick("confirmAutoSendDesc"),
+  confirmAutoSendNeedAuto: () => pick("confirmAutoSendNeedAuto"),
+  confirmSendTitle: () => pick("confirmSendTitle"),
+  confirmSendDesc: (n) => pick("confirmSendDesc")(n),
+  confirmToChannel: (ch) => pick("confirmToChannel")(ch),
+  confirmMsgCount: (n) => pick("confirmMsgCount")(n),
+  confirmSendBtn: () => pick("confirmSendBtn"),
+  confirmPartLabel: (i, total) => pick("confirmPartLabel")(i, total),
+  confirmStickerLabel: (name) => pick("confirmStickerLabel")(name),
   sendStickersLabel: () => pick("sendStickersLabel"),
   sendStickersDesc: () => pick("sendStickersDesc"),
   sendStickersNeedAuto: () => pick("sendStickersNeedAuto"),
@@ -1057,6 +1088,7 @@ const normalizeCfg = (raw) => {
     index: (typeof r.index === "number" && Number.isFinite(r.index)) ? Math.max(0, Math.round(r.index)) : 0,
     spacing,
     autoSend: r.autoSend !== false,
+    confirmAutoSend: r.confirmAutoSend !== false,
     sendStickers: r.sendStickers !== false,
     splitParts: r.splitParts !== false,
   };
@@ -1744,12 +1776,13 @@ function startPlugin() {
     const [linkError, setLinkError] = React.useState("");
     const [loadingLink, setLoadingLink] = React.useState(false);
     const [draft, setDraft] = React.useState(null);
+    const [pendingCombo, setPendingCombo] = React.useState(null);
     const [kbHeight, setKbHeight] = React.useState(0);
 
     React.useEffect(() => {
       dbg.mountCount++;
       uiListeners.add(rerender);
-      globalThis.__zenoQM_open = () => { setOpen((o) => !o); setView("list"); setLinkError(""); };
+      globalThis.__zenoQM_open = () => { setOpen((o) => !o); setView("list"); setLinkError(""); setPendingCombo(null); };
 
       const s1 = RN.Keyboard?.addListener?.("keyboardWillShow", (e) => setKbHeight(e?.endCoordinates?.height || 0));
       const s2 = RN.Keyboard?.addListener?.("keyboardDidShow", (e) => setKbHeight(e?.endCoordinates?.height || 0));
@@ -1780,11 +1813,18 @@ function startPlugin() {
     const winW = RN.Dimensions.get("window").width;
     const panelW = Math.min(352, Math.max(272, winW - 24));
 
+    const closeModal = () => {
+      setOpen(false);
+      setPendingCombo(null);
+      setLinkError("");
+      setView("list");
+    };
+
     const toggle = () => {
       dbg.pressCount++;
       setOpen((prev) => {
         const next = !prev;
-        if (next) { dbg.openCount++; setView("list"); setLinkError(""); }
+        if (next) { dbg.openCount++; setView("list"); setLinkError(""); setPendingCombo(null); } else { setPendingCombo(null); }
         return next;
       });
     };
@@ -1848,7 +1888,7 @@ function startPlugin() {
         h(
           RN.Text,
           { numberOfLines: 1, style: { color: fg, fontSize: 15, fontWeight: "800", flexShrink: 1 } },
-          view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()
+          view === "confirm" ? t.confirmSendTitle() : view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()
         ),
         (view === "list" && placeCfg.autoSend)
           ? h(
@@ -1873,11 +1913,12 @@ function startPlugin() {
           onPress: () => {
             setLinkError("");
             if (view === "link") setView(draft ? "edit" : "list");
-            else setOpen(false);
+            else if (view === "confirm") { setPendingCombo(null); setView("list"); }
+            else closeModal();
           },
           style: { paddingHorizontal: 6, paddingVertical: 2 },
         },
-        h(RN.Text, { style: { color: muted, fontSize: 15, fontWeight: "700" } }, view === "link" ? t.back() : "\u2715")
+        h(RN.Text, { style: { color: muted, fontSize: 15, fontWeight: "700" } }, (view === "link" || view === "confirm") ? t.back() : "\u2715")
       )
     );
 
@@ -1918,7 +1959,15 @@ function startPlugin() {
                 h(
                   RN.TouchableOpacity,
                   {
-                    onPress: () => { setOpen(false); triggerShortcut(c, channelId); },
+                    onPress: () => {
+                      if (placeCfg.autoSend && placeCfg.confirmAutoSend && buildSendPayloads(c, placeCfg).length > 0) {
+                        setPendingCombo(c);
+                        setView("confirm");
+                      } else {
+                        closeModal();
+                        triggerShortcut(c, channelId);
+                      }
+                    },
                     style: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
                   },
                   h(
@@ -2148,6 +2197,147 @@ function startPlugin() {
         )
       : null;
 
+    const confirmBody = (() => {
+      if (view !== "confirm" || !pendingCombo) return null;
+      const payloads = buildSendPayloads(pendingCombo, placeCfg);
+      const activeCid =
+        channelId ||
+        safe(() => Stores.SelectedChannelStore?.getChannelId?.(), null) ||
+        lastChannelId;
+      const channelLabel = safe(() => {
+        if (!activeCid) return "";
+        const ch = Stores.ChannelStore?.getChannel?.(activeCid);
+        if (!ch) return "";
+        if (ch.name) return "#" + ch.name;
+        const uid0 = Array.isArray(ch.recipients) ? ch.recipients[0] : null;
+        if (uid0) {
+          const u = Stores.UserStore?.getUser?.(uid0);
+          const n = u?.globalName || u?.username;
+          if (n) return "@" + n;
+        }
+        return "";
+      }, "");
+      const stickerNames = {};
+      for (const part of pendingCombo.parts || []) {
+        for (const st of Array.isArray(part?.stickers) ? part.stickers : []) {
+          if (st?.id != null && st.name) stickerNames[String(st.id)] = st.name;
+        }
+      }
+
+      return h(
+        Fragment,
+        null,
+        h(
+          RN.View,
+          { style: { marginBottom: 10, gap: 4 } },
+          h(
+            RN.View,
+            { style: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" } },
+            h(
+              RN.Text,
+              { numberOfLines: 1, style: { color: fg, fontSize: 14, fontWeight: "700", flexShrink: 1 } },
+              pendingCombo.name
+            ),
+            h(
+              RN.View,
+              { style: { backgroundColor: inputBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 } },
+              h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "600" } }, t.confirmMsgCount(payloads.length))
+            ),
+            channelLabel
+              ? h(
+                  RN.View,
+                  { style: { backgroundColor: "rgba(88,101,242,0.16)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 } },
+                  h(RN.Text, { numberOfLines: 1, style: { color: accent, fontSize: 10, fontWeight: "700" } }, t.confirmToChannel(channelLabel))
+                )
+              : null
+          ),
+          h(RN.Text, { style: { color: muted, fontSize: 12 } }, t.confirmSendDesc(payloads.length))
+        ),
+        h(
+          RN.ScrollView,
+          { style: { maxHeight: 220 }, keyboardShouldPersistTaps: "handled" },
+          payloads.map((p, idx) =>
+            h(
+              RN.View,
+              {
+                key: "cfm-" + idx,
+                style: {
+                  backgroundColor: cardBg,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: border,
+                  padding: 10,
+                  marginBottom: idx === payloads.length - 1 ? 0 : 8,
+                  gap: 6,
+                },
+              },
+              payloads.length > 1
+                ? h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "700" } }, t.confirmPartLabel(idx + 1, payloads.length))
+                : null,
+              p.content
+                ? h(RN.Text, { style: { color: fg, fontSize: 13, lineHeight: 18 } }, p.content)
+                : null,
+              Array.isArray(p.sticker_ids) && p.sticker_ids.length
+                ? h(
+                    RN.View,
+                    { style: { flexDirection: "row", flexWrap: "wrap", gap: 6 } },
+                    p.sticker_ids.map((sid, si) =>
+                      h(
+                        RN.View,
+                        {
+                          key: String(sid) + "-" + si,
+                          style: { backgroundColor: inputBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+                        },
+                        h(RN.Text, { style: { color: muted, fontSize: 11 } }, t.confirmStickerLabel(stickerNames[String(sid)] || sid))
+                      )
+                    )
+                  )
+                : null
+            )
+          )
+        ),
+        h(
+          RN.View,
+          { style: { flexDirection: "row", marginTop: 12 } },
+          h(
+            RN.TouchableOpacity,
+            {
+              onPress: () => { setPendingCombo(null); setView("list"); },
+              style: {
+                flex: 1,
+                backgroundColor: cardBg,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: border,
+                paddingVertical: 10,
+                alignItems: "center",
+                marginRight: 8,
+              },
+            },
+            h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700" } }, t.cancel())
+          ),
+          h(
+            RN.TouchableOpacity,
+            {
+              onPress: () => {
+                const target = pendingCombo;
+                closeModal();
+                if (target) triggerShortcut(target, channelId);
+              },
+              style: {
+                flex: 1,
+                backgroundColor: accent,
+                borderRadius: 10,
+                paddingVertical: 10,
+                alignItems: "center",
+              },
+            },
+            h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, t.confirmSendBtn())
+          )
+        )
+      );
+    })();
+
     const panelContent = h(
       RN.View,
       {
@@ -2162,7 +2352,7 @@ function startPlugin() {
         },
       },
       headerNode,
-      view === "edit" ? editBody : view === "link" ? linkBody : listBody
+      view === "confirm" ? confirmBody : view === "edit" ? editBody : view === "link" ? linkBody : listBody
     );
 
     const modalNode = h(
@@ -2172,7 +2362,7 @@ function startPlugin() {
         transparent: true,
         animationType: "fade",
         statusBarTranslucent: true,
-        onRequestClose: () => setOpen(false),
+        onRequestClose: closeModal,
       },
       h(
         RN.Pressable,
@@ -2185,7 +2375,7 @@ function startPlugin() {
             paddingHorizontal: 14,
             paddingBottom: 90 + kbHeight,
           },
-          onPress: () => setOpen(false),
+          onPress: closeModal,
         },
         h(RN.Pressable, { onPress: (e) => e.stopPropagation?.() }, panelContent)
       )
@@ -3064,6 +3254,15 @@ function Settings({ api }) {
           description: t.autoSendDesc(),
           value: cfg.autoSend,
           onToggle: (val) => updateCfg({ autoSend: val }),
+          brand, trackBg, textPrimary, textMuted,
+        }),
+        h(View, { style: { height: 1, backgroundColor: pillBorder } }),
+        h(ToggleRow, {
+          label: t.confirmAutoSendLabel(),
+          description: cfg.autoSend ? t.confirmAutoSendDesc() : t.confirmAutoSendNeedAuto(),
+          value: cfg.confirmAutoSend,
+          disabled: !cfg.autoSend,
+          onToggle: (val) => updateCfg({ confirmAutoSend: val }),
           brand, trackBg, textPrimary, textMuted,
         }),
         h(View, { style: { height: 1, backgroundColor: pillBorder } }),
