@@ -1,20 +1,20 @@
 {
-    "format":  1,
-    "id":  "zeno.video-shrink",
-    "name":  "Video Shrink",
-    "description":  "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
-    "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
-    "icon":  "DownloadIcon",
-    "version":  "1.15.10",
-    "dependencies":  {
-                         "valenced.api":  {
-                                              "version":  "\u003e=1 \u003c2"
-                                          },
-                         "discord":  {
-                                         "version":  "*"
-                                     }
-                     },
-    "dist":  {
-                 "script":  "index.js"
-             }
+  "format": 1,
+  "id": "zeno.video-shrink",
+  "name": "Video Shrink",
+  "description": "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
+  "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+  "icon": "DownloadIcon",
+  "version": "1.15.11",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
 }
