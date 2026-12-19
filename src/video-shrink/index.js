@@ -18,6 +18,164 @@
   const PIXIV_REFERER = "https://www.pixiv.net/";
   const PIXIV_MIRRORS = ["i.pixiv.re", "i.pixiv.cat", "i.pixiv.nl"];
 
+  const PLATFORMS = [
+    { id: "tiktok", label: "TikTok", desc: "tiktok.com, vm.tiktok.com, vt.tiktok.com", regex: TIKTOK_REGEX },
+    { id: "instagram", label: "Instagram", desc: "instagram.com, instagr.am (reel, p, tv)", regex: INSTAGRAM_REGEX },
+    { id: "twitter", label: "X / Twitter", desc: "x.com, twitter.com", regex: TWITTER_REGEX },
+    { id: "reddit", label: "Reddit", desc: "reddit.com, redd.it, v.redd.it", regex: REDDIT_REGEX },
+    { id: "youtube", label: "YouTube", desc: "youtube.com, youtu.be (videos, shorts, live)", regex: YOUTUBE_REGEX },
+    { id: "pixiv", label: "Pixiv", desc: "pixiv.net (artworks, member_illust.php)", regex: PIXIV_REGEX },
+  ];
+  const DEFAULT_PLATFORMS = {
+    tiktok: true,
+    instagram: true,
+    twitter: true,
+    reddit: true,
+    youtube: true,
+    pixiv: true,
+  };
+  const VIDEO_URL_REGEX_GLOBAL = new RegExp(VIDEO_URL_REGEX.source, "gi");
+  const STORAGE_KEY = "zeno.video-shrink:settings";
+  let pluginRef = null;
+  let enabledPlatforms = { ...DEFAULT_PLATFORMS };
+  let settingsLoaded = false;
+  let settingsDirty = false;
+  const settingsSubs = new Set();
+
+  function normalizePlatforms(raw) {
+    const out = { ...DEFAULT_PLATFORMS };
+    if (raw && typeof raw === "object") {
+      for (const p of PLATFORMS) {
+        if (typeof raw[p.id] === "boolean") out[p.id] = raw[p.id];
+      }
+    }
+    return out;
+  }
+
+  function parseStoredSettings(raw) {
+    if (raw == null) return null;
+    if (typeof raw === "string") {
+      try {
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (typeof raw === "object") return raw;
+    return null;
+  }
+
+  function getStorageBackend() {
+    const candidates = [
+      pluginRef?.storage,
+      valenced?.storage?.json,
+      valenced?.storage,
+      valenced?.jsonStorage,
+      valenced?.api?.storage,
+    ];
+    for (const c of candidates) {
+      if (!c || typeof c !== "object") continue;
+      if (typeof c.get === "function" && typeof c.set === "function") return { kind: "gs", api: c };
+      if (typeof c.getItem === "function" && typeof c.setItem === "function") return { kind: "gi", api: c };
+      if (typeof c.read === "function" && typeof c.write === "function") return { kind: "rw", api: c };
+    }
+    return null;
+  }
+
+  function notifySettings() {
+    const snap = { ...enabledPlatforms };
+    for (const fn of settingsSubs) {
+      try {
+        fn(snap);
+      } catch (_) {}
+    }
+  }
+
+  function applyLoadedSettings(raw) {
+    if (settingsDirty) return;
+    const parsed = parseStoredSettings(raw);
+    if (!parsed) return;
+    enabledPlatforms = normalizePlatforms(parsed);
+    notifySettings();
+  }
+
+  function loadSettings(selfRef) {
+    if (selfRef) pluginRef = selfRef;
+    if (settingsLoaded) return;
+    const store = getStorageBackend();
+    if (!store) return;
+    settingsLoaded = true;
+    try {
+      const res =
+        store.kind === "gi"
+          ? store.api.getItem(STORAGE_KEY)
+          : store.kind === "rw"
+          ? store.api.read(STORAGE_KEY)
+          : store.api.get(STORAGE_KEY);
+      if (res && typeof res.then === "function") {
+        res.then(applyLoadedSettings).catch(() => {});
+      } else {
+        applyLoadedSettings(res);
+      }
+    } catch (_) {}
+  }
+
+  function saveSettings(next) {
+    const store = getStorageBackend();
+    if (!store) return;
+    const payload = normalizePlatforms(next);
+    try {
+      if (store.kind === "gi") {
+        store.api.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } else if (store.kind === "rw") {
+        store.api.write(STORAGE_KEY, payload);
+      } else {
+        try {
+          const r = store.api.set(STORAGE_KEY, payload);
+          if (r && typeof r.catch === "function") {
+            r.catch(() => {
+              try {
+                store.api.set(STORAGE_KEY, JSON.stringify(payload));
+              } catch (_) {}
+            });
+          }
+        } catch (_) {
+          store.api.set(STORAGE_KEY, JSON.stringify(payload));
+        }
+      }
+    } catch (_) {}
+  }
+
+  function isPlatformEnabled(platformId) {
+    return enabledPlatforms[platformId] !== false;
+  }
+
+  function setPlatformEnabled(platformId, value) {
+    settingsDirty = true;
+    enabledPlatforms = { ...enabledPlatforms, [platformId]: Boolean(value) };
+    saveSettings(enabledPlatforms);
+    notifySettings();
+  }
+
+  function detectPlatform(url) {
+    if (!url) return null;
+    for (const p of PLATFORMS) {
+      if (p.regex.test(url)) return p.id;
+    }
+    return null;
+  }
+
+  function findEnabledVideoUrl(content) {
+    if (typeof content !== "string") return null;
+    const matches = content.match(VIDEO_URL_REGEX_GLOBAL);
+    if (!matches) return null;
+    for (const url of matches) {
+      const pid = detectPlatform(url);
+      if (pid && isPlatformEnabled(pid)) return url;
+    }
+    return null;
+  }
+
   const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
   const activeJobs = new Map(); // channelId:url -> job
   const MAX_FILES = 10;
@@ -75,6 +233,7 @@
       uploadAlt: (lbl) => `Upload ${lbl}`,
       detectTitle: "Media Link Detected", detectBody: "Upload this video/photo directly as a file, or send the link normally?",
       uploadMedia: "Upload Media", sendLinkNormally: "Send Link Normally",
+      settingsTitle: "Supported Platforms", settingsNote: "Disable a platform to send its links normally without showing the upload popup.",
     },
     fr: {
       preparing: "Préparation...", readingIndex: "Lecture de l'index...", preparingUpload: "Préparation de l'envoi...",
@@ -92,6 +251,7 @@
       uploadAlt: (lbl) => `Envoyer ${lbl}`,
       detectTitle: "Lien média détecté", detectBody: "Envoyer cette vidéo/photo directement en fichier, ou envoyer le lien normalement ?",
       uploadMedia: "Envoyer le média", sendLinkNormally: "Envoyer le lien",
+      settingsTitle: "Plateformes prises en charge", settingsNote: "D\u00e9sactive une plateforme pour envoyer ses liens normalement sans afficher le popup.",
     },
     es: {
       preparing: "Preparando...", readingIndex: "Leyendo índice...", preparingUpload: "Preparando subida...",
@@ -316,6 +476,8 @@
     detectBody: () => getDict().detectBody,
     uploadMedia: () => getDict().uploadMedia,
     sendLinkNormally: () => getDict().sendLinkNormally,
+    settingsTitle: () => getDict().settingsTitle || I18N.en.settingsTitle,
+    settingsNote: () => getDict().settingsNote || I18N.en.settingsNote,
   };
   let progressText = "";
   const progressSubs = new Set();
@@ -2128,8 +2290,137 @@
     });
   }
 
+  function VideoShrinkSettings(props) {
+    const React = valenced.react.React;
+    const RN = valenced.react.ReactNative;
+    const { ScrollView, View, Text, Switch, StyleSheet } = RN;
+    const Design = valenced.discord?.design?.Design || {};
+    const TableRowGroup = Design.TableRowGroup;
+    const TableSwitchRow = Design.TableSwitchRow;
+
+    if (props?.plugin) pluginRef = props.plugin;
+    const [platforms, setPlatforms] = React.useState(() => ({ ...enabledPlatforms }));
+
+    React.useEffect(() => {
+      settingsSubs.add(setPlatforms);
+      loadSettings(props?.plugin || pluginRef);
+      setPlatforms({ ...enabledPlatforms });
+      return () => {
+        settingsSubs.delete(setPlatforms);
+      };
+    }, []);
+
+    const styles = React.useMemo(
+      () =>
+        StyleSheet.create({
+          container: { flex: 1 },
+          content: { padding: 16 },
+          note: { color: "#B5BAC1", fontSize: 13, marginBottom: 12 },
+          groupTitle: {
+            color: "#B5BAC1",
+            fontSize: 12,
+            fontWeight: "700",
+            textTransform: "uppercase",
+            marginBottom: 8,
+          },
+          card: {
+            backgroundColor: "#2B2D31",
+            borderRadius: 12,
+            overflow: "hidden",
+          },
+          row: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: "rgba(255,255,255,0.06)",
+          },
+          rowLast: { borderBottomWidth: 0 },
+          rowText: { flex: 1, paddingRight: 12 },
+          label: { color: "#F2F3F5", fontSize: 15, fontWeight: "600" },
+          desc: { color: "#B5BAC1", fontSize: 12, marginTop: 2 },
+        }),
+      [StyleSheet]
+    );
+
+    const noteEl = Design.Text
+      ? jsx(Design.Text, {
+          variant: "text-sm/normal",
+          color: "text-muted",
+          style: { marginBottom: 12 },
+          children: t.settingsNote(),
+        })
+      : jsx(Text, { style: styles.note, children: t.settingsNote() });
+
+    if (TableRowGroup && TableSwitchRow) {
+      return jsxs(ScrollView, {
+        style: styles.container,
+        contentContainerStyle: styles.content,
+        children: [
+          noteEl,
+          jsx(TableRowGroup, {
+            title: t.settingsTitle(),
+            children: PLATFORMS.map((p) =>
+              jsx(
+                TableSwitchRow,
+                {
+                  label: p.label,
+                  subLabel: p.desc,
+                  value: platforms[p.id] !== false,
+                  onValueChange: (val) => setPlatformEnabled(p.id, val),
+                },
+                p.id
+              )
+            ),
+          }),
+        ],
+      });
+    }
+
+    return jsxs(ScrollView, {
+      style: styles.container,
+      contentContainerStyle: styles.content,
+      children: [
+        noteEl,
+        jsx(Text, { style: styles.groupTitle, children: t.settingsTitle() }),
+        jsx(View, {
+          style: styles.card,
+          children: PLATFORMS.map((p, idx) =>
+            jsxs(
+              View,
+              {
+                style: idx === PLATFORMS.length - 1 ? [styles.row, styles.rowLast] : styles.row,
+                children: [
+                  jsxs(View, {
+                    style: styles.rowText,
+                    children: [
+                      jsx(Text, { style: styles.label, children: p.label }),
+                      jsx(Text, { style: styles.desc, children: p.desc }),
+                    ],
+                  }),
+                  jsx(Switch, {
+                    value: platforms[p.id] !== false,
+                    onValueChange: (val) => setPlatformEnabled(p.id, val),
+                    trackColor: { false: "#4E5058", true: "#5865F2" },
+                    thumbColor: "#FFFFFF",
+                  }),
+                ],
+              },
+              p.id
+            )
+          ),
+        }),
+      ],
+    });
+  }
+
   exports.default = plugin({
+    SettingsComponent: VideoShrinkSettings,
     start({ cleanup, plugin: self }) {
+      pluginRef = self;
+      loadSettings(self);
       if (self.startedLate) self.requireReload(); // restart needed when enabled
       cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
       const React = valenced.react.React;
@@ -2659,9 +2950,8 @@
             const content = message?.content;
 
             if (typeof content === "string" && !message?.__videoShrinkBypass) {
-              const match = content.match(VIDEO_URL_REGEX);
-              if (match) {
-                const videoUrl = match[0];
+              const videoUrl = findEnabledVideoUrl(content);
+              if (videoUrl) {
                 const remainingText = content.replace(videoUrl, "").trim();
                 const running = activeJobs.get(`${channelId}:${videoUrl}`);
                 if (running) promptRunning(channelId, message, running, args.slice(2));
