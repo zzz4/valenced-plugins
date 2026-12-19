@@ -2434,32 +2434,75 @@
         const askQ = askQualityOn();
         const wantVideo = enabledPlatforms.pixivUgoiraVideo === true;
         const opts = [];
-        const push = (bytes, mimeType, ext, label) => {
+        const optLabel = (o) => `${o.kindLabel}${o.variant ? " " + o.variant : ""} (~${formatMB(o.size)})`;
+        const push = (bytes, mimeType, ext, kindLabel, variant) => {
           if (!bytes || !bytes.length || bytes.length > maxBytes) return false;
-          opts.push({
-            label: `${label} (~${formatMB(bytes.length)})`,
+          const o = {
+            kindLabel,
+            variant,
             size: bytes.length,
+            label: "",
             media: {
               pixivUpload: true,
               readyFiles: [{ ok: true, bytes, size: bytes.length, mimeType, filename: `${baseName}.${ext}` }],
               maxBytes,
             },
-          });
+          };
+          o.label = optLabel(o);
+          opts.push(o);
           return true;
         };
-        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
-          if (opts.length && !askQ) break;
+        const encode = async (kind, zipBytes, variant) => {
           job?.check();
-          if (kind === "mp4") {
-            setProgress("MP4 0%");
-            const mp4 = await ugoiraZipToMp4(zipDl.bytes, ugoira, Math.min(maxBytes, 9 * MB), job, (pct) => setProgress(`MP4 ${pct}%`));
+          const name = kind === "mp4" ? "MP4" : "GIF";
+          setProgress(`${name} 0%`);
+          const onPct = (pct) => setProgress(`${name} ${pct}%`);
+          const bytes = kind === "mp4"
+            ? await ugoiraZipToMp4(zipBytes, ugoira, Math.min(maxBytes, 9 * MB), job, onPct)
+            : await ugoiraZipToGif(zipBytes, ugoira, Math.min(maxBytes, 8 * MB), job, onPct);
+          job?.check();
+          const ok = kind === "mp4"
+            ? push(bytes, "video/mp4", "mp4", name, variant)
+            : push(bytes, "image/gif", "gif", name, variant);
+          if (!ok) errorsLog?.push(`Pixiv ${name}${variant ? " " + variant : ""}: too large or failed`);
+          return ok;
+        };
+
+        // un seul format : celui choisi dans les reglages. L'autre ne sert que de secours si le premier echoue.
+        let okKind = null;
+        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
+          if (opts.length) break;
+          if (await encode(kind, zipDl.bytes, "")) okKind = kind;
+        }
+
+        // Ask for quality : meme format, en resolution d'origine en plus de la version 600 px
+        if (askQ && okKind) {
+          const origUrl = String(ugoira.src).replace(/_ugoira\d+x\d+\.zip/i, "_ugoira1920x1080.zip");
+          if (origUrl !== ugoira.src) {
+            setProgress(t.downloading(0));
+            const origDl = await downloadPixivBytes(
+              origUrl,
+              baseName,
+              25 * MB,
+              job,
+              (pct) => setProgress(t.downloading(pct)),
+              PIXIV_UA,
+              true
+            );
             job?.check();
-            if (!push(mp4, "video/mp4", "mp4", "MP4")) errorsLog?.push("Pixiv MP4: too large or failed");
-          } else {
-            setProgress("GIF 0%");
-            const gif = await ugoiraZipToGif(zipDl.bytes, ugoira, Math.min(maxBytes, 8 * MB), job, (pct) => setProgress(`GIF ${pct}%`));
-            job?.check();
-            if (!push(gif, "image/gif", "gif", "GIF")) errorsLog?.push("Pixiv GIF: too large or failed");
+            if (origDl?.ok && origDl.bytes) {
+              if (await encode(okKind, origDl.bytes, "Original")) {
+                if (opts[1].size === opts[0].size) {
+                  opts.pop(); // image plus petite que 600 px : meme resultat, pas la peine de proposer deux fois
+                } else {
+                  opts[0].variant = "600px";
+                  opts[0].label = optLabel(opts[0]);
+                  opts.reverse(); // Original en premier (meilleure qualite)
+                }
+              }
+            } else {
+              errorsLog?.push(`Pixiv original zip: ${origDl?.tooLarge ? "too large" : origDl?.error || "unavailable"}`);
+            }
           }
         }
         if (opts.length > 1) return makeTooLargeWithOptions(opts[0].label, opts[0].size, opts, true);
