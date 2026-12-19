@@ -3008,13 +3008,23 @@
         let zipBytes = cachedZip;
         if (!zipBytes) {
           setProgress(t.downloading(0));
-          const zipDl = await downloadPixivZip(
-            src, baseName, maxZip, jb, (pct) => setProgress(t.downloading(pct))
-          );
+          let zipDl = null;
+          let zipErr = "";
+          try {
+            zipDl = await downloadPixivZip(
+              src, baseName, maxZip, jb, (pct) => setProgress(t.downloading(pct))
+            );
+          } catch (e) {
+            if (e?.message === CANCELLED || jb?.cancelled) throw e;
+            zipErr = `exception ${e?.message || String(e)}`;
+          }
           jb?.check();
           if (!zipDl?.ok || !zipDl.bytes) {
             const tail = String(src).split("/").slice(-1)[0];
-            errorsLog?.push(`Pixiv ugoira zip (${tail}): ${zipDl?.error || "no answer"}`);
+            const shape = zipDl
+              ? `result {${Object.keys(zipDl).join("/")}} ok=${zipDl.ok} bytes=${typeof zipDl.bytes} maxZip=${maxZip}`
+              : `result ${String(zipDl)} maxZip=${maxZip}`;
+            errorsLog?.push(`Pixiv ugoira zip (${tail}): ${zipErr || zipDl?.error || shape}`);
             return null;
           }
           zipBytes = zipDl.bytes;
