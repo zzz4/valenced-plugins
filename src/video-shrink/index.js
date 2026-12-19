@@ -421,7 +421,7 @@
     return tags;
   }
 
-  async function probeStreamSize(streamUrl, qualityLabel, baseName, isImageHint = false) {
+  async function probeStreamSize(streamUrl, qualityLabel, baseName, isImageHint) { if (isImageHint === undefined) isImageHint = false;
     if (typeof streamUrl !== "string" || !/^https?:\/\//i.test(streamUrl)) {
       return null;
     }
@@ -476,7 +476,7 @@
     };
   }
 
-  async function checkMediaStream(streamUrl, qualityLabel, baseName, maxBytes, isImageHint = false) {
+  async function checkMediaStream(streamUrl, qualityLabel, baseName, maxBytes, isImageHint) { if (isImageHint === undefined) isImageHint = false;
     const probed = await probeStreamSize(streamUrl, qualityLabel, baseName, isImageHint);
     if (!probed) return null;
     if (probed.sizeBytes > 0 && probed.sizeBytes > maxBytes) {
@@ -1420,7 +1420,7 @@
     return null;
   }
 
-  async function downloadPixivBytes(pxUrl, baseName, maxBytes, job, onProgress, ua = PIXIV_UA, expectZip = false) {
+  async function downloadPixivBytes(pxUrl, baseName, maxBytes, job, onProgress, ua, expectZip) { if (ua === undefined) ua = PIXIV_UA; if (expectZip === undefined) expectZip = false;
     let lastErr = null;
     for (const cand of pixivMirrorUrls(pxUrl)) {
       job?.check();
@@ -2854,7 +2854,7 @@
 
   const MAX_UGOIRA_FRAMES = Infinity;
 
-  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress, isHd = false) {
+  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress, isHd) { if (isHd === undefined) isHd = false;
     if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
     if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
     const fileMap = await parseZipStoreMap(zipBytes);
@@ -3020,7 +3020,7 @@
       const hasOrig = origUrl !== ugoira.src;
 
       // Telecharge le zip `src` puis encode : un seul format (celui des reglages), l'autre en secours.
-      const buildUgoira = async (src, jb, cachedZip = null, limitOverride = maxBytes) => {
+      const buildUgoira = async (src, jb, cachedZip, limitOverride) => { if (cachedZip === undefined) cachedZip = null; if (limitOverride === undefined) limitOverride = maxBytes;
         const isHd = src !== ugoira.src;
         const maxZip = Math.min(Math.max(limitOverride * 2, 25 * MB), 60 * MB);
         let zipBytes = cachedZip;
@@ -4128,7 +4128,7 @@
         } catch (_) {}
       }
 
-      async function sendNormally(channelId, originalMessage, extraArgs = []) {
+      async function sendNormally(channelId, originalMessage, extraArgs) { if (extraArgs === undefined) extraArgs = [];
         try {
           if (origSendMessage) {
             await Reflect.apply(origSendMessage, MessageActions, [channelId, originalMessage, ...extraArgs]);
@@ -4215,7 +4215,7 @@
         return { skipped: mediaOrList?.skipped, truncated: mediaOrList?.truncated };
       }
 
-      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs = [], preselectedMedia = null) {
+      async function processAndSend(channelId, videoUrl, remainingText, originalMessage, extraArgs, preselectedMedia) { if (extraArgs === undefined) extraArgs = []; if (preselectedMedia === undefined) preselectedMedia = null;
         const jobKey = `${channelId}:${videoUrl}`;
         if (activeJobs.has(jobKey)) return;
         const job = createJob();
