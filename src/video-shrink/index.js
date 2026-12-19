@@ -1319,9 +1319,15 @@
     return null;
   }
 
-  // --- 5. PIXIV (XHR + timeout/abort + i.pixiv.re direct + byte upload) ---
+  // --- 5. PIXIV (/touch API + R-18 + multi-pages + direct i.pximg.net + Ugoira->GIF89a) ---
   const PIXIV_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-  let lastPixivMirror = "i.pixiv.re";
+  let lastPixivMirror = "i.pximg.net";
+
+  const isPixivPlaceholder = (url) =>
+    !url ||
+    !/^https?:\/\//i.test(url) ||
+    /^https?:\/\/s\.pximg\.net\//i.test(url) ||
+    /pixiv_logo/i.test(url);
 
   function pixivXhrGet(url, { headers = {}, timeoutMs = 8000, headersOnly = false, job = null } = {}) {
     return new Promise((resolve) => {
@@ -1394,21 +1400,29 @@
 
   function pixivMirrorUrls(pxUrl) {
     if (!pxUrl) return [];
-    if (!/^https?:\/\/i(?:-cf)?\.pximg\.net/i.test(pxUrl)) return [{ host: null, url: pxUrl }];
-    const order = lastPixivMirror
-      ? [lastPixivMirror, ...PIXIV_MIRRORS.filter((h) => h !== lastPixivMirror)]
-      : PIXIV_MIRRORS.slice();
+    if (!/^https?:\/\/i(?:-cf)?\.pximg\.net/i.test(pxUrl)) {
+      return [{ host: null, url: pxUrl, referer: false }];
+    }
+    const hosts = ["i.pximg.net", ...PIXIV_MIRRORS];
+    const order = lastPixivMirror && hosts.includes(lastPixivMirror)
+      ? [lastPixivMirror, ...hosts.filter((h) => h !== lastPixivMirror)]
+      : hosts;
     return order.map((host) => ({
       host,
-      url: pxUrl.replace(/^https?:\/\/i(?:-cf)?\.pximg\.net/i, `https://${host}`),
+      url: host === "i.pximg.net"
+        ? pxUrl
+        : pxUrl.replace(/^https?:\/\/i(?:-cf)?\.pximg\.net/i, `https://${host}`),
+      referer: host === "i.pximg.net",
     }));
   }
 
   async function probePixivSize(pxUrl, qualityLabel, baseName, job) {
     for (const cand of pixivMirrorUrls(pxUrl)) {
       job?.check();
+      const hdrs = { Range: "bytes=0-1", "User-Agent": PIXIV_UA };
+      if (cand.referer) hdrs.Referer = PIXIV_REFERER;
       const r = await pixivXhrGet(cand.url, {
-        headers: { Range: "bytes=0-1", "User-Agent": PIXIV_UA },
+        headers: hdrs,
         timeoutMs: 5000,
         headersOnly: true,
         job,
@@ -1435,7 +1449,7 @@
     return null;
   }
 
-  async function downloadPixivBytes(pxUrl, baseName, maxBytes, job, onProgress, ua = PIXIV_UA) {
+  async function downloadPixivBytes(pxUrl, baseName, maxBytes, job, onProgress, ua = PIXIV_UA, expectZip = false) {
     let lastErr = null;
     for (const cand of pixivMirrorUrls(pxUrl)) {
       job?.check();
@@ -1448,13 +1462,14 @@
         const xhr = new XMLHttpRequest();
         job?.xhrs?.add(xhr);
 
+        const timeoutMs = expectZip ? 35000 : 22000;
         const timer = setTimeout(() => {
           if (settled) return;
           settled = true;
           job?.xhrs?.delete(xhr);
           try { xhr.abort(); } catch (_) {}
           resolve({ error: "Timeout" });
-        }, 22000);
+        }, timeoutMs + 1000);
 
         const finish = (obj) => {
           if (settled) return;
@@ -1466,8 +1481,11 @@
 
         xhr.open("GET", cand.url);
         xhr.responseType = "arraybuffer";
-        xhr.timeout = 20000;
+        xhr.timeout = timeoutMs;
         try { xhr.setRequestHeader("User-Agent", ua); } catch (_) {}
+        if (cand.referer) {
+          try { xhr.setRequestHeader("Referer", PIXIV_REFERER); } catch (_) {}
+        }
 
         xhr.onreadystatechange = () => {
           if (xhr.readyState === 2 && !settled) {
@@ -1480,7 +1498,13 @@
               try { xhr.abort(); } catch (_) {}
               return;
             }
-            if (!ct.startsWith("image/")) {
+            if (expectZip) {
+              if (!ct.includes("zip") && !ct.includes("octet-stream")) {
+                finish({ error: `Unexpected type ${ct || "unknown"}` });
+                try { xhr.abort(); } catch (_) {}
+                return;
+              }
+            } else if (!ct.startsWith("image/")) {
               finish({ error: `Unexpected type ${ct || "unknown"}` });
               try { xhr.abort(); } catch (_) {}
               return;
@@ -1518,10 +1542,13 @@
           const bytes = buf ? new Uint8Array(buf) : new Uint8Array(0);
           if (!bytes.length) return finish({ error: "Empty body" });
           if (bytes.length > maxBytes) return finish({ tooLarge: true, sizeBytes: bytes.length });
+          if (cand.host) lastPixivMirror = cand.host;
+          if (expectZip) {
+            return finish({ ok: true, bytes, size: bytes.length, mimeType: "application/zip", filename: `${baseName}.zip` });
+          }
           const finalUrl = xhr.responseURL || cand.url;
           const finalCt = ct || String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
           const info = inferMimeAndExt(finalUrl, finalCt, true);
-          if (cand.host) lastPixivMirror = cand.host;
           finish({
             ok: true,
             bytes,
@@ -1553,6 +1580,526 @@
     return { ok: false, error: lastErr || "Mirror unavailable" };
   }
 
+  // --- Ugoira ZIP (STORE) -> GIF89a (300x300, pure JS) ---
+  const _u16le = (b, o) => b[o] | (b[o + 1] << 8);
+  const _u32le = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+
+  function parseZipStoreMap(buf) {
+    let eocd = -1;
+    const minOff = Math.max(0, buf.length - 65558);
+    for (let i = buf.length - 22; i >= minOff; i--) {
+      if (buf[i] === 0x50 && buf[i + 1] === 0x4b && buf[i + 2] === 0x05 && buf[i + 3] === 0x06) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd < 0) return null;
+    const count = _u16le(buf, eocd + 10);
+    let p = _u32le(buf, eocd + 16);
+    const map = new Map();
+    for (let i = 0; i < count; i++) {
+      if (p + 46 > buf.length || _u32le(buf, p) !== 0x02014b50) return null;
+      const method = _u16le(buf, p + 10);
+      const compSize = _u32le(buf, p + 20);
+      const fnLen = _u16le(buf, p + 28);
+      const exLen = _u16le(buf, p + 30);
+      const cmLen = _u16le(buf, p + 32);
+      const lhOff = _u32le(buf, p + 42);
+      if (p + 46 + fnLen > buf.length || lhOff + 30 > buf.length) return null;
+      let name = "";
+      for (let j = 0; j < fnLen; j++) name += String.fromCharCode(buf[p + 46 + j]);
+      const dataStart = lhOff + 30 + _u16le(buf, lhOff + 26) + _u16le(buf, lhOff + 28);
+      if (dataStart + compSize > buf.length) return null;
+      map.set(name, { method, data: buf.subarray(dataStart, dataStart + compSize) });
+      p += 46 + fnLen + exLen + cmLen;
+    }
+    return map;
+  }
+
+  const _ZZ = [
+     0,  1,  8, 16,  9,  2,  3, 10,
+    17, 24, 32, 25, 18, 11,  4,  5,
+    12, 19, 26, 33, 40, 48, 41, 34,
+    27, 20, 13,  6,  7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36,
+    29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46,
+    53, 60, 61, 54, 47, 55, 62, 63,
+  ];
+  const _ZZ_KEEP = new Uint8Array(64);
+  for (let k = 0; k < 64; k++) {
+    const r = _ZZ[k] >> 3, c = _ZZ[k] & 7;
+    _ZZ_KEEP[k] = r < 4 && c < 4 ? (r << 2) | c : 255;
+  }
+  const _K0 = 0.3535533905932738, _K1 = 0.4619397662556434, _K2 = 0.3535533905932738, _K3 = 0.1913417161825449;
+  const _idctTmp = new Float32Array(16), _idctBlk = new Float32Array(16);
+
+  function idct4x4(inp, out, bw, baseOff) {
+    for (let r = 0; r < 4; r++) {
+      const i = r << 2;
+      const x0 = inp[i], x1 = inp[i + 1], x2 = inp[i + 2], x3 = inp[i + 3];
+      const e0 = _K0 * x0 + _K2 * x2, e1 = _K0 * x0 - _K2 * x2;
+      const o0 = _K1 * x1 + _K3 * x3, o1 = _K3 * x1 - _K1 * x3;
+      _idctTmp[i] = e0 + o0; _idctTmp[i + 1] = e1 + o1; _idctTmp[i + 2] = e1 - o1; _idctTmp[i + 3] = e0 - o0;
+    }
+    for (let c = 0; c < 4; c++) {
+      const x0 = _idctTmp[c], x1 = _idctTmp[c + 4], x2 = _idctTmp[c + 8], x3 = _idctTmp[c + 12];
+      const e0 = _K0 * x0 + _K2 * x2, e1 = _K0 * x0 - _K2 * x2;
+      const o0 = _K1 * x1 + _K3 * x3, o1 = _K3 * x1 - _K1 * x3;
+      out[baseOff + c] = e0 + o0;
+      out[baseOff + bw + c] = e1 + o1;
+      out[baseOff + bw * 2 + c] = e1 - o1;
+      out[baseOff + bw * 3 + c] = e0 - o0;
+    }
+  }
+
+  function buildHuff(counts, syms) {
+    const minCode = new Int32Array(17), maxCode = new Int32Array(17), valPtr = new Int32Array(17);
+    const lut = new Int16Array(256);
+    lut.fill(-1);
+    let code = 0, ptr = 0;
+    for (let len = 1; len <= 16; len++) {
+      const c = counts[len - 1];
+      if (!c) {
+        maxCode[len] = -1;
+      } else {
+        valPtr[len] = ptr; minCode[len] = code; maxCode[len] = code + c - 1;
+        if (len <= 8) {
+          const shift = 8 - len, span = 1 << shift;
+          for (let i = 0; i < c; i++) {
+            const entry = (len << 8) | syms[ptr + i];
+            const base = (code + i) << shift;
+            for (let j = 0; j < span; j++) lut[base + j] = entry;
+          }
+        }
+        ptr += c; code += c;
+      }
+      code <<= 1;
+    }
+    return { minCode, maxCode, valPtr, syms, lut };
+  }
+
+  function decodeJpegHalf(data, reusedRgb) {
+    const dataLen = data.length;
+    if (dataLen < 4 || data[0] !== 0xff || data[1] !== 0xd8) throw new Error("Not JPEG");
+    const qts = [], huffDC = [], huffAC = [];
+    let w = 0, h = 0, comps = [], scanComps = [], dri = 0, p = 2, maxH = 1, maxV = 1, sof = 0;
+
+    while (p < dataLen) {
+      if (data[p] !== 0xff) { p++; continue; }
+      while (p < dataLen && data[p] === 0xff) p++;
+      if (p >= dataLen) break;
+      const marker = data[p++];
+      if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (p + 2 > dataLen) break;
+      const segLen = (data[p] << 8) | data[p + 1];
+      const segEnd = p + segLen;
+      p += 2;
+      if (marker === 0xdb) {
+        while (p < segEnd) {
+          const info = data[p++], pq = info >> 4, tq = info & 15;
+          const qt = new Int32Array(64);
+          for (let i = 0; i < 64; i++) { qt[i] = pq ? (data[p] << 8) | data[p + 1] : data[p]; p += pq ? 2 : 1; }
+          qts[tq] = qt;
+        }
+      } else if (marker === 0xc4) {
+        while (p < segEnd) {
+          const info = data[p++], tc = info >> 4, th = info & 15;
+          const counts = new Uint8Array(16);
+          let total = 0;
+          for (let i = 0; i < 16; i++) { counts[i] = data[p++]; total += counts[i]; }
+          const syms = data.subarray(p, p + total);
+          p += total;
+          if (tc === 0) huffDC[th] = buildHuff(counts, syms);
+          else huffAC[th] = buildHuff(counts, syms);
+        }
+      } else if (marker === 0xc0) {
+        sof = marker; p++;
+        h = (data[p] << 8) | data[p + 1];
+        w = (data[p + 2] << 8) | data[p + 3];
+        const nf = data[p + 4]; p += 5;
+        comps = []; maxH = 1; maxV = 1;
+        for (let i = 0; i < nf; i++) {
+          const id = data[p++], hv = data[p++], tq = data[p++];
+          const ch = hv >> 4, cv = hv & 15;
+          if (ch > maxH) maxH = ch;
+          if (cv > maxV) maxV = cv;
+          comps.push({ id, h: ch, v: cv, tq, dcId: 0, acId: 0, pred: 0, bw: ch * 4, buf: new Float32Array(ch * cv * 16) });
+        }
+      } else if (marker === 0xc2) {
+        throw new Error("Progressive JPEG (SOF2) unsupported");
+      } else if (marker === 0xdd) {
+        dri = (data[p] << 8) | data[p + 1];
+      } else if (marker === 0xda) {
+        const ns = data[p++]; scanComps = [];
+        for (let i = 0; i < ns; i++) {
+          const id = data[p++], tbl = data[p++];
+          const c = comps.find((x) => x.id === id);
+          if (!c) throw new Error("Unknown component id");
+          c.dcId = tbl >> 4; c.acId = tbl & 15;
+          scanComps.push(c);
+        }
+        p = segEnd; break;
+      }
+      p = segEnd;
+    }
+    if (!sof || !w || !h) throw new Error("Invalid JPEG");
+
+    const outW = (w + 1) >> 1, outH = (h + 1) >> 1;
+    const needBytes = outW * outH * 3;
+    const rgb = reusedRgb && reusedRgb.length === needBytes ? reusedRgb : new Uint8Array(needBytes);
+    const mcuOutW = maxH * 4, mcuOutH = maxV * 4;
+    const mcusX = Math.ceil(w / (maxH * 8)), mcusY = Math.ceil(h / (maxV * 8));
+    const c0 = comps[0], c1 = comps[1], c2 = comps[2];
+    const is444 = !!(c1 && c2 && c0.h === 1 && c0.v === 1 && c1.h === 1 && c1.v === 1 && c2.h === 1 && c2.v === 1);
+    const is420 = !!(c1 && c2 && c0.h === 2 && c0.v === 2 && c1.h === 1 && c1.v === 1 && c2.h === 1 && c2.v === 1);
+
+    let bitBuf = 0, bitCnt = 0, markerHit = false;
+    const fillBits = () => {
+      while (bitCnt <= 24 && !markerHit) {
+        if (p >= dataLen) { markerHit = true; break; }
+        const b = data[p++];
+        if (b === 0xff) {
+          while (p < dataLen && data[p] === 0xff) p++;
+          if (p >= dataLen) { markerHit = true; break; }
+          const nb = data[p++];
+          if (nb !== 0) { p -= 2; markerHit = true; break; }
+        }
+        bitBuf = (bitBuf << 8) | b;
+        bitCnt += 8;
+      }
+    };
+    const decodeH = (t) => {
+      if (bitCnt < 8) fillBits();
+      if (bitCnt >= 8) {
+        const entry = t.lut[(bitBuf >>> (bitCnt - 8)) & 0xff];
+        if (entry >= 0) { bitCnt -= entry >>> 8; return entry & 0xff; }
+      }
+      let code = 0;
+      const mc = t.maxCode;
+      for (let len = 1; len <= 16; len++) {
+        if (bitCnt === 0) fillBits();
+        if (bitCnt === 0) return 0;
+        code = (code << 1) | ((bitBuf >>> --bitCnt) & 1);
+        if (mc[len] >= 0 && code <= mc[len]) return t.syms[t.valPtr[len] + (code - t.minCode[len])];
+      }
+      throw new Error("Bad Huffman code");
+    };
+    const recv = (n) => {
+      if (!n) return 0;
+      if (bitCnt < n) fillBits();
+      if (bitCnt < n) return 0;
+      bitCnt -= n;
+      const v = (bitBuf >>> bitCnt) & ((1 << n) - 1);
+      return v < (1 << (n - 1)) ? v - ((1 << n) - 1) : v;
+    };
+
+    let mcuIdx = 0;
+    for (let my = 0; my < mcusY; my++) {
+      for (let mx = 0; mx < mcusX; mx++) {
+        if (dri > 0 && mcuIdx > 0 && mcuIdx % dri === 0) {
+          bitBuf = 0; bitCnt = 0; markerHit = false;
+          while (p + 1 < dataLen && !(data[p] === 0xff && data[p + 1] >= 0xd0 && data[p + 1] <= 0xd7)) p++;
+          if (p + 1 < dataLen) p += 2;
+          for (let i = 0; i < scanComps.length; i++) scanComps[i].pred = 0;
+        }
+        mcuIdx++;
+        for (let ci = 0; ci < scanComps.length; ci++) {
+          const c = scanComps[ci], qt = qts[c.tq], dcT = huffDC[c.dcId], acT = huffAC[c.acId], bw = c.bw;
+          for (let by = 0; by < c.v; by++) {
+            for (let bx = 0; bx < c.h; bx++) {
+              _idctBlk.fill(0);
+              const s = decodeH(dcT);
+              c.pred += recv(s);
+              const dcVal = c.pred * qt[0];
+              _idctBlk[0] = dcVal;
+              let hasAc = false;
+              for (let k = 1; k < 64;) {
+                const rs = decodeH(acT);
+                const run = rs >> 4, sz = rs & 15;
+                if (sz === 0) { if (run === 15) { k += 16; continue; } break; }
+                k += run;
+                if (k >= 64) break;
+                const val = recv(sz);
+                const dst = _ZZ_KEEP[k];
+                if (dst !== 255) { _idctBlk[dst] = val * qt[k]; hasAc = true; }
+                k++;
+              }
+              const baseOff = (by << 2) * bw + (bx << 2);
+              if (!hasAc) {
+                const dc = dcVal * 0.125, buf = c.buf;
+                for (let ry = 0; ry < 4; ry++) {
+                  const o = baseOff + ry * bw;
+                  buf[o] = dc; buf[o + 1] = dc; buf[o + 2] = dc; buf[o + 3] = dc;
+                }
+              } else {
+                idct4x4(_idctBlk, c.buf, bw, baseOff);
+              }
+            }
+          }
+        }
+        const ox0 = mx * mcuOutW, oy0 = my * mcuOutH;
+        const maxLy = Math.min(mcuOutH, outH - oy0), maxLx = Math.min(mcuOutW, outW - ox0);
+        const yBuf = c0.buf, cbBuf = c1?.buf, crBuf = c2?.buf;
+        for (let ly = 0; ly < maxLy; ly++) {
+          let rowOff = ((oy0 + ly) * outW + ox0) * 3;
+          if (is444) {
+            const yRow = ly << 2;
+            for (let lx = 0; lx < maxLx; lx++) {
+              const idx = yRow + lx;
+              const y = yBuf[idx] + 128, cb = cbBuf[idx], cr = crBuf[idx];
+              const r = (y + 1.402 * cr) | 0;
+              const g = (y - 0.344136 * cb - 0.714136 * cr) | 0;
+              const b = (y + 1.772 * cb) | 0;
+              rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r;
+              rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g;
+              rgb[rowOff++] = b < 0 ? 0 : b > 255 ? 255 : b;
+            }
+          } else if (is420) {
+            const yRow = ly * c0.bw, cRow = (ly >> 1) << 2;
+            for (let lx = 0; lx < maxLx; lx++) {
+              const y = yBuf[yRow + lx] + 128;
+              const idx = cRow + (lx >> 1);
+              const cb = cbBuf[idx], cr = crBuf[idx];
+              const r = (y + 1.402 * cr) | 0;
+              const g = (y - 0.344136 * cb - 0.714136 * cr) | 0;
+              const b = (y + 1.772 * cb) | 0;
+              rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r;
+              rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g;
+              rgb[rowOff++] = b < 0 ? 0 : b > 255 ? 255 : b;
+            }
+          } else if (comps.length === 1) {
+            const yRow = ly * c0.bw;
+            for (let lx = 0; lx < maxLx; lx++) {
+              const v = (yBuf[yRow + lx] + 128) | 0;
+              const c = v < 0 ? 0 : v > 255 ? 255 : v;
+              rgb[rowOff++] = c; rgb[rowOff++] = c; rgb[rowOff++] = c;
+            }
+          } else {
+            for (let lx = 0; lx < maxLx; lx++) {
+              const y = yBuf[(((ly * c0.v) / maxV) | 0) * c0.bw + (((lx * c0.h) / maxH) | 0)] + 128;
+              const cb = cbBuf[(((ly * c1.v) / maxV) | 0) * c1.bw + (((lx * c1.h) / maxH) | 0)];
+              const cr = crBuf[(((ly * c2.v) / maxV) | 0) * c2.bw + (((lx * c2.h) / maxH) | 0)];
+              const r = (y + 1.402 * cr) | 0;
+              const g = (y - 0.344136 * cb - 0.714136 * cr) | 0;
+              const b = (y + 1.772 * cb) | 0;
+              rgb[rowOff++] = r < 0 ? 0 : r > 255 ? 255 : r;
+              rgb[rowOff++] = g < 0 ? 0 : g > 255 ? 255 : g;
+              rgb[rowOff++] = b < 0 ? 0 : b > 255 ? 255 : b;
+            }
+          }
+        }
+      }
+    }
+    return { w: outW, h: outH, rgb };
+  }
+
+  function buildGifPalette(samples) {
+    const info = (arr) => {
+      let r0 = 255, r1 = 0, g0 = 255, g1 = 0, b0 = 255, b1 = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const px = arr[i], r = (px >> 16) & 255, g = (px >> 8) & 255, b = px & 255;
+        if (r < r0) r0 = r; if (r > r1) r1 = r;
+        if (g < g0) g0 = g; if (g > g1) g1 = g;
+        if (b < b0) b0 = b; if (b > b1) b1 = b;
+      }
+      const dr = r1 - r0, dg = g1 - g0, db = b1 - b0;
+      return { arr, range: Math.max(dr, dg, db), ch: dr >= dg && dr >= db ? 16 : dg >= db ? 8 : 0 };
+    };
+    const boxes = [info(samples)];
+    while (boxes.length < 256) {
+      let best = -1, bestRange = 0;
+      for (let i = 0; i < boxes.length; i++) {
+        if (boxes[i].arr.length > 1 && boxes[i].range > bestRange) { bestRange = boxes[i].range; best = i; }
+      }
+      if (best < 0) break;
+      const box = boxes[best], ch = box.ch;
+      box.arr.sort((a, b) => ((a >> ch) & 255) - ((b >> ch) & 255));
+      const mid = box.arr.length >> 1;
+      boxes.splice(best, 1, info(box.arr.slice(0, mid)), info(box.arr.slice(mid)));
+    }
+    const pal = new Uint8Array(256 * 3);
+    for (let i = 0; i < boxes.length; i++) {
+      const a = boxes[i].arr;
+      let sr = 0, sg = 0, sb = 0;
+      for (let j = 0; j < a.length; j++) { sr += (a[j] >> 16) & 255; sg += (a[j] >> 8) & 255; sb += a[j] & 255; }
+      const n = a.length || 1;
+      pal[i * 3] = (sr / n) | 0; pal[i * 3 + 1] = (sg / n) | 0; pal[i * 3 + 2] = (sb / n) | 0;
+    }
+    const count = boxes.length, lut = new Int16Array(32768);
+    lut.fill(-1);
+    return {
+      pal,
+      mapRgb(r, g, b) {
+        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        let idx = lut[key];
+        if (idx >= 0) return idx;
+        let bestD = 1e9, bestI = 0;
+        for (let i = 0; i < count; i++) {
+          const dr = r - pal[i * 3], dg = g - pal[i * 3 + 1], db = b - pal[i * 3 + 2];
+          const d = dr * dr + dg * dg + db * db;
+          if (d < bestD) { bestD = d; bestI = i; }
+        }
+        lut[key] = bestI;
+        return bestI;
+      },
+    };
+  }
+
+  class GifWriter {
+    constructor(cap = 524288) { this.b = new Uint8Array(cap); this.len = 0; }
+    ensure(n) {
+      if (this.len + n <= this.b.length) return;
+      let nc = this.b.length;
+      while (nc < this.len + n) nc *= 2;
+      const nb = new Uint8Array(nc);
+      nb.set(this.b.subarray(0, this.len));
+      this.b = nb;
+    }
+    byte(v) { this.ensure(1); this.b[this.len++] = v; }
+    u16(v) { this.ensure(2); this.b[this.len++] = v & 255; this.b[this.len++] = (v >>> 8) & 255; }
+    bytes(arr, n = arr.length) { this.ensure(n); this.b.set(n === arr.length ? arr : arr.subarray(0, n), this.len); this.len += n; }
+    ascii(s) { this.ensure(s.length); for (let i = 0; i < s.length; i++) this.b[this.len++] = s.charCodeAt(i); }
+    finish() { return this.b.subarray(0, this.len); }
+  }
+
+  const _htKey = new Int32Array(16384), _htVal = new Int16Array(16384), _lzwSub = new Uint8Array(255);
+  function writeGifLzw(bw, indices) {
+    bw.byte(8);
+    let codeSize = 9, nextCode = 258, acc = 0, accBits = 0, subLen = 0;
+    const emit = (code, bits) => {
+      acc |= code << accBits; accBits += bits;
+      while (accBits >= 8) {
+        _lzwSub[subLen++] = acc & 255;
+        if (subLen === 255) { bw.byte(255); bw.bytes(_lzwSub, 255); subLen = 0; }
+        acc >>>= 8; accBits -= 8;
+      }
+    };
+    _htKey.fill(-1);
+    emit(256, codeSize);
+    let prefix = indices[0];
+    for (let i = 1; i < indices.length; i++) {
+      const k = indices[i], key = (prefix << 8) | k;
+      let slot = ((prefix << 5) ^ k) & 16383, found = false;
+      while (_htKey[slot] !== -1) {
+        if (_htKey[slot] === key) { prefix = _htVal[slot]; found = true; break; }
+        slot = (slot + 1) & 16383;
+      }
+      if (found) continue;
+      emit(prefix, codeSize);
+      if (nextCode < 4096) {
+        _htKey[slot] = key; _htVal[slot] = nextCode;
+        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+        nextCode++;
+      } else {
+        emit(256, codeSize); _htKey.fill(-1); nextCode = 258; codeSize = 9;
+      }
+      prefix = k;
+    }
+    emit(prefix, codeSize); emit(257, codeSize);
+    if (accBits > 0) _lzwSub[subLen++] = acc & 255;
+    if (subLen > 0) { bw.byte(subLen); bw.bytes(_lzwSub, subLen); }
+    bw.byte(0);
+  }
+
+  function sampleUgoiraFrames(frames, maxFrames) {
+    const n = frames.length;
+    if (n <= maxFrames) {
+      return frames.map((f) => ({
+        file: f.file,
+        delayCs: Math.max(2, Math.round(Math.max(10, Number(f?.delay) || 30) / 10)),
+      }));
+    }
+    const out = [], step = n / maxFrames;
+    for (let k = 0; k < maxFrames; k++) {
+      const start = Math.floor(k * step), end = Math.min(n, Math.floor((k + 1) * step));
+      if (start >= end) continue;
+      let sum = 0;
+      for (let i = start; i < end; i++) sum += Math.max(10, Number(frames[i]?.delay) || 30);
+      out.push({ file: frames[start].file, delayCs: Math.max(2, Math.round(sum / 10)) });
+    }
+    return out;
+  }
+
+  async function ugoiraZipToGif(zipBytes, ugoiraMeta, maxGifBytes, job, onProgress) {
+    if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
+    if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
+    const fileMap = parseZipStoreMap(zipBytes);
+    if (!fileMap) return null;
+
+    const yieldUi = () => new Promise((r) => setTimeout(r, 0));
+    const maxFrames = 45;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      job?.check();
+      const target = attempt === 0 ? maxFrames : Math.max(12, Math.floor(maxFrames / 2));
+      const picked = sampleUgoiraFrames(ugoiraMeta.frames, target);
+      for (const pf of picked) {
+        const entry = fileMap.get(pf.file);
+        if (!entry || entry.method !== 0) return null;
+      }
+
+      let w = 0, h = 0, rgbBuf = null;
+      const samples = [];
+      try {
+        const sampleCount = Math.min(5, picked.length);
+        for (let s = 0; s < sampleCount; s++) {
+          job?.check();
+          const idx = sampleCount === 1 ? 0 : Math.floor((s * (picked.length - 1)) / (sampleCount - 1));
+          const frame = decodeJpegHalf(fileMap.get(picked[idx].file).data, rgbBuf);
+          if (!w) { w = frame.w; h = frame.h; rgbBuf = frame.rgb; }
+          else if (frame.w !== w || frame.h !== h) return null;
+          const step = Math.max(1, Math.floor((w * h) / 900));
+          for (let i = 0; i < w * h; i += step) {
+            const o = i * 3;
+            samples.push((rgbBuf[o] << 16) | (rgbBuf[o + 1] << 8) | rgbBuf[o + 2]);
+          }
+          await yieldUi();
+        }
+      } catch (_) {
+        return null;
+      }
+
+      const { pal, mapRgb } = buildGifPalette(samples);
+      const idxBuf = new Uint8Array(w * h);
+      const bw = new GifWriter(512 * 1024);
+      bw.ascii("GIF89a");
+      bw.u16(w); bw.u16(h);
+      bw.byte(0xf7); bw.byte(0); bw.byte(0);
+      bw.bytes(pal, 768);
+      bw.bytes([0x21, 0xff, 0x0b]); bw.ascii("NETSCAPE2.0"); bw.bytes([0x03, 0x01, 0x00, 0x00, 0x00]);
+
+      let tooLarge = false;
+      try {
+        for (let i = 0; i < picked.length; i++) {
+          job?.check();
+          const frame = decodeJpegHalf(fileMap.get(picked[i].file).data, rgbBuf);
+          if (frame.w !== w || frame.h !== h) return null;
+          for (let p = 0, o = 0; p < idxBuf.length; p++, o += 3) {
+            idxBuf[p] = mapRgb(rgbBuf[o], rgbBuf[o + 1], rgbBuf[o + 2]);
+          }
+          const d = picked[i].delayCs;
+          bw.bytes([0x21, 0xf9, 0x04, 0x04, d & 255, (d >>> 8) & 255, 0x00, 0x00]);
+          bw.byte(0x2c); bw.u16(0); bw.u16(0); bw.u16(w); bw.u16(h); bw.byte(0);
+          writeGifLzw(bw, idxBuf);
+          if (bw.len > maxGifBytes) { tooLarge = true; break; }
+          if ((i + 1) % 3 === 0) {
+            if (onProgress) onProgress(Math.min(99, Math.floor(((i + 1) * 100) / picked.length)));
+            await yieldUi();
+          }
+        }
+      } catch (e) {
+        if (e?.message === CANCELLED || job?.cancelled) throw e;
+        return null;
+      }
+
+      if (tooLarge && attempt === 0) continue;
+      if (tooLarge) return null;
+      bw.byte(0x3b);
+      return bw.finish();
+    }
+    return null;
+  }
+
   async function resolvePixiv(videoUrl, maxBytes, errorsLog, job) {
     const m = videoUrl.match(PIXIV_REGEX);
     if (!m) return null;
@@ -1564,66 +2111,111 @@
     };
 
     let pageList = [];
-    let pageCount = 1;
-    let isUgoira = false;
+    let ugoira = null;
 
+    // 1) Primary endpoint: /touch/ajax/illust/details (works on SFW, R-18, multi-pages & Ugoira)
     setProgress("Pixiv (info)...");
-    const metaRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}`, {
+    const touchRes = await pixivXhrGet(`https://www.pixiv.net/touch/ajax/illust/details?illust_id=${illustId}`, {
       headers,
       timeoutMs: 8000,
       job,
     });
     job?.check();
 
-    if (metaRes.ok && metaRes.text) {
+    if (touchRes.ok && touchRes.text) {
       try {
-        const metaJson = JSON.parse(metaRes.text);
-        if (metaJson?.error) {
-          errorsLog?.push(`Pixiv: ${metaJson.message || "unavailable"}`);
-          return null;
-        }
-        const body = metaJson?.body || {};
-        pageCount = Number(body.pageCount || 1);
-        if (Number(body.illustType) === 2) {
-          isUgoira = true;
-          errorsLog?.push("Pixiv: animated ugoira not supported");
-          return null;
-        }
-        if (body?.urls?.original || body?.urls?.regular) {
-          pageList = [{ orig: body.urls.original || null, reg: body.urls.regular || null }];
+        const touchJson = JSON.parse(touchRes.text);
+        const d = touchJson && !touchJson.error ? touchJson.body?.illust_details : null;
+        if (d) {
+          const type = Number(d.type ?? 0);
+          if (Array.isArray(d.manga_a) && d.manga_a.length > 0) {
+            const sorted = [...d.manga_a].sort((a, b) => Number(a?.page ?? 0) - Number(b?.page ?? 0));
+            pageList = sorted
+              .map((p) => ({
+                orig: !isPixivPlaceholder(p?.url_big) ? p.url_big : null,
+                reg: !isPixivPlaceholder(p?.url) ? p.url : null,
+              }))
+              .filter((p) => p.orig || p.reg);
+          } else {
+            const orig = !isPixivPlaceholder(d.url_big) ? d.url_big : null;
+            const reg = !isPixivPlaceholder(d.url) ? d.url : null;
+            if (orig || reg) pageList = [{ orig, reg }];
+          }
+
+          const um = d.ugoira_meta;
+          if (type === 2 && um?.src && !isPixivPlaceholder(um.src) && Array.isArray(um.frames) && um.frames.length > 0) {
+            ugoira = { src: um.src, mimeType: um.mime_type || "image/jpeg", frames: um.frames };
+          }
         }
       } catch (e) {
-        errorsLog?.push(`Pixiv parse: ${e?.message || String(e)}`);
+        errorsLog?.push(`Pixiv touch parse: ${e?.message || String(e)}`);
       }
     } else {
-      errorsLog?.push(`Pixiv ajax: ${metaRes.error || `HTTP ${metaRes.status}`}`);
+      errorsLog?.push(`Pixiv touch: ${touchRes.error || `HTTP ${touchRes.status}`}`);
     }
 
-    // Only fetch /pages if there are multiple images (or if metadata is empty)
-    if (!isUgoira && (pageCount > 1 || !pageList.length)) {
-      setProgress("Pixiv (pages)...");
-      const pagesRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}/pages`, {
+    // 2) Fallback: /ajax/illust/:id (SFW only) if /touch returned nothing
+    if (!pageList.length && !ugoira) {
+      const metaRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}`, {
         headers,
         timeoutMs: 8000,
         job,
       });
       job?.check();
-      if (pagesRes.ok && pagesRes.text) {
+      if (metaRes.ok && metaRes.text) {
         try {
-          const pagesJson = JSON.parse(pagesRes.text);
-          const pages = Array.isArray(pagesJson?.body) ? pagesJson.body : [];
-          if (pages.length > 0) {
-            pageList = pages
-              .map((p) => ({
-                orig: p?.urls?.original || null,
-                reg: p?.urls?.regular || null,
-              }))
-              .filter((p) => p.orig || p.reg);
+          const metaJson = JSON.parse(metaRes.text);
+          const body = metaJson && !metaJson.error ? metaJson.body : null;
+          if (body) {
+            const orig = !isPixivPlaceholder(body.urls?.original) ? body.urls.original : null;
+            const reg = !isPixivPlaceholder(body.urls?.regular) ? body.urls.regular : null;
+            if (orig || reg) pageList = [{ orig, reg }];
           }
         } catch (_) {}
       }
     }
 
+    // 3) Ugoira -> GIF89a (fallback to cover image if ZIP/decode fails)
+    if (ugoira) {
+      const baseName = `pixiv_${illustId}`;
+      setProgress(t.downloading(0));
+      const zipDl = await downloadPixivBytes(
+        ugoira.src,
+        baseName,
+        25 * MB,
+        job,
+        (pct) => setProgress(t.downloading(pct)),
+        PIXIV_UA,
+        true
+      );
+      job?.check();
+      if (zipDl?.ok && zipDl.bytes) {
+        setProgress("GIF 0%");
+        const gifBytes = await ugoiraZipToGif(
+          zipDl.bytes,
+          ugoira,
+          Math.min(maxBytes, 8 * MB),
+          job,
+          (pct) => setProgress(`GIF ${pct}%`)
+        );
+        job?.check();
+        if (gifBytes && gifBytes.length > 0 && gifBytes.length <= maxBytes) {
+          return {
+            pixivUpload: true,
+            readyFiles: [{
+              ok: true,
+              bytes: gifBytes,
+              size: gifBytes.length,
+              mimeType: "image/gif",
+              filename: `${baseName}.gif`,
+            }],
+            maxBytes,
+          };
+        }
+      }
+    }
+
+    // 4) Single static image
     if (pageList.length === 1) {
       const p = pageList[0];
       const baseName = `pixiv_${illustId}`;
@@ -1671,6 +2263,7 @@
       return null;
     }
 
+    // 5) Multi-page manga/illustration
     if (pageList.length > 1) {
       const limited = pageList.slice(0, MAX_FILES).map((p, i) => ({
         orig: p.orig,
@@ -1685,38 +2278,8 @@
       };
     }
 
-    // Final fallback: phixiv
-    setProgress("Pixiv (phixiv)...");
-    const phx = await pixivXhrGet(`https://www.phixiv.net/artworks/${illustId}`, {
-      headers: { "User-Agent": BOT_UA, Accept: "text/html,application/xhtml+xml" },
-      timeoutMs: 8000,
-      job,
-    });
-    job?.check();
-    if (!phx.ok || !phx.text) {
-      errorsLog?.push(`Pixiv (phixiv): ${phx.error || `HTTP ${phx.status}`}`);
-      return null;
-    }
-    const tags = extractOgTags(phx.text);
-    const allImgs = (tags["og:image"] || [])
-      .map((raw) => normalizeUrl(raw, "https://www.phixiv.net"))
-      .filter(Boolean);
-    if (!allImgs.length) {
-      errorsLog?.push("Pixiv (phixiv): no image found");
-      return null;
-    }
-    const imgs = allImgs.slice(0, MAX_FILES);
-    return {
-      pixivUpload: true,
-      maxBytes,
-      ua: BOT_UA,
-      pages: imgs.map((url, i) => ({
-        orig: url,
-        reg: null,
-        baseName: imgs.length > 1 ? `pixiv_${illustId}_${i + 1}` : `pixiv_${illustId}`,
-      })),
-      truncated: allImgs.length > MAX_FILES,
-    };
+    errorsLog?.push("Pixiv: no media found");
+    return null;
   }
 
   async function uploadPixivToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job) {
@@ -1866,6 +2429,7 @@
     }
     return { skipped, truncated };
   }
+
 
   async function resolveBestMedia(videoUrl, profile, errorsLog, job) {
     if (YOUTUBE_REGEX.test(videoUrl)) {
