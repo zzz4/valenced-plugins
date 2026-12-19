@@ -34,6 +34,7 @@
     youtube: true,
     pixiv: true,
     pixivUgoiraVideo: false,
+    askQuality: false,
   };
   const VIDEO_URL_REGEX_GLOBAL = new RegExp(VIDEO_URL_REGEX.source, "gi");
   let pluginJsonStorage = null;
@@ -47,6 +48,7 @@
         if (typeof raw[p.id] === "boolean") out[p.id] = raw[p.id];
       }
       if (typeof raw.pixivUgoiraVideo === "boolean") out.pixivUgoiraVideo = raw.pixivUgoiraVideo;
+      if (typeof raw.askQuality === "boolean") out.askQuality = raw.askQuality;
     }
     return out;
   }
@@ -58,6 +60,8 @@
       } catch (_) {}
     }
   }
+
+  const askQualityOn = () => enabledPlatforms.askQuality === true;
 
   function isPlatformEnabled(platformId) {
     return enabledPlatforms[platformId] !== false;
@@ -132,6 +136,7 @@
       tooLargeSentLink: "Too large - sent link instead",
       runningTitle: "Already uploading", runningBody: "This link is still being uploaded in this channel.",
       cancelUpload: "Cancel Upload", sendLink: "Send Link", keepUploading: "Keep Uploading",
+      chooseQualityTitle: "Choose quality", chooseQualityBody: (l, tier) => `Pick a quality that fits your upload limit (${l}, ${tier}):`,
       bestTooLargeTitle: "Best quality too large", mediaTooLargeTitle: "Media too large",
       bestTooLargeBody: (s, l, tier) => `Best quality${s} exceeds your upload limit (${l}, ${tier}). Choose a lower quality that fits or send the link instead:`,
       mediaTooLargeBody: (s, l, tier) => `This media${s} is bigger than your upload limit (${l}, ${tier}), so it can't be uploaded as a file. Send the link instead?`,
@@ -150,6 +155,7 @@
       tooLargeSentLink: "Trop lourd - lien envoyé",
       runningTitle: "Envoi déjà en cours", runningBody: "Ce lien est déjà en cours d'envoi dans ce salon.",
       cancelUpload: "Annuler l'envoi", sendLink: "Envoyer le lien", keepUploading: "Continuer",
+      chooseQualityTitle: "Choisir la qualité", chooseQualityBody: (l, tier) => `Choisissez une qualité qui tient dans votre limite (${l}, ${tier}) :`,
       bestTooLargeTitle: "Meilleure qualité trop lourde", mediaTooLargeTitle: "Média trop lourd",
       bestTooLargeBody: (s, l, tier) => `La meilleure qualité${s} dépasse votre limite d'envoi (${l}, ${tier}). Choisissez une qualité inférieure ou envoyez le lien :`,
       mediaTooLargeBody: (s, l, tier) => `Ce média${s} dépasse votre limite d'envoi (${l}, ${tier}) et ne peut pas être envoyé en fichier. Envoyer le lien ?`,
@@ -373,6 +379,8 @@
     sendLink: () => getDict().sendLink,
     keepUploading: () => getDict().keepUploading,
     bestTooLargeTitle: () => getDict().bestTooLargeTitle,
+    chooseQualityTitle: () => getDict().chooseQualityTitle || I18N.en.chooseQualityTitle,
+    chooseQualityBody: (l, tier) => (getDict().chooseQualityBody || I18N.en.chooseQualityBody)(l, tier),
     mediaTooLargeTitle: () => getDict().mediaTooLargeTitle,
     bestTooLargeBody: (s, l, tier) => getDict().bestTooLargeBody(s, l, tier),
     mediaTooLargeBody: (s, l, tier) => getDict().mediaTooLargeBody(s, l, tier),
@@ -545,9 +553,10 @@
   }
 
   // Builds a "too large with lower quality options" payload for the choice modal.
-  function makeTooLargeWithOptions(bestLabel, bestSizeBytes, alternatives) {
+  function makeTooLargeWithOptions(bestLabel, bestSizeBytes, alternatives, choose = false) {
     return {
       tooLarge: true,
+      choose,
       bestLabel,
       bestSizeBytes,
       alternatives: alternatives || [],
@@ -611,6 +620,14 @@
           if (probedList.length) {
             const top = probedList[0];
             const fitting = probedList.filter((p) => !p.sizeBytes || p.sizeBytes <= maxBytes);
+            if (askQualityOn() && top.sizeBytes <= maxBytes && fitting.length > 1) {
+              return makeTooLargeWithOptions(
+                top.quality,
+                top.sizeBytes,
+                fitting.map((f) => ({ label: `${f.quality} (~${formatMB(f.sizeBytes)})`, media: f })),
+                true
+              );
+            }
             // If best quality (HD) exceeds the limit while SD fits, offer the choice
             if (top.sizeBytes > maxBytes) {
               if (fitting.length > 0) {
@@ -838,6 +855,14 @@
           if (probedVariants.length) {
             const top = probedVariants[0];
             const fitting = probedVariants.filter((p) => !p.sizeBytes || p.sizeBytes <= maxBytes);
+            if (askQualityOn() && top.sizeBytes <= maxBytes && fitting.length > 1) {
+              return makeTooLargeWithOptions(
+                top.quality,
+                top.sizeBytes,
+                fitting.map((f) => ({ label: `${f.quality} (~${formatMB(f.sizeBytes)})`, media: f })),
+                true
+              );
+            }
             if (top.sizeBytes > maxBytes) {
               if (fitting.length > 0) {
                 return makeTooLargeWithOptions(
@@ -1313,6 +1338,17 @@
           );
         }
 
+        if (askQualityOn() && fittingSpecs.length > 1) {
+          return makeTooLargeWithOptions(
+            topVideo.qualityLabel || `${topVideo.height}p`,
+            topTotalBytes,
+            fittingSpecs.map((spec) => ({
+              label: `${spec.quality} (~${formatMB(spec.estimatedBytes)})`,
+              media: spec,
+            })),
+            true
+          );
+        }
         return fittingSpecs[0];
       } catch (e) {
         errorsLog?.push(`YouTube ${c.name}: ${e?.message || String(e)}`);
@@ -2393,54 +2429,40 @@
         true
       );
       job?.check();
-      if (zipDl?.ok && zipDl.bytes && enabledPlatforms.pixivUgoiraVideo === true) {
-        setProgress("MP4 0%");
-        const mp4Bytes = await ugoiraZipToMp4(
-          zipDl.bytes,
-          ugoira,
-          Math.min(maxBytes, 9 * MB),
-          job,
-          (pct) => setProgress(`MP4 ${pct}%`)
-        );
-        job?.check();
-        if (mp4Bytes && mp4Bytes.length > 0 && mp4Bytes.length <= maxBytes) {
-          return {
-            pixivUpload: true,
-            readyFiles: [{
-              ok: true,
-              bytes: mp4Bytes,
-              size: mp4Bytes.length,
-              mimeType: "video/mp4",
-              filename: `${baseName}.mp4`,
-            }],
-            maxBytes,
-          };
-        }
-        errorsLog?.push("Pixiv video: too large or failed, using GIF");
-      }
       if (zipDl?.ok && zipDl.bytes) {
-        setProgress("GIF 0%");
-        const gifBytes = await ugoiraZipToGif(
-          zipDl.bytes,
-          ugoira,
-          Math.min(maxBytes, 8 * MB),
-          job,
-          (pct) => setProgress(`GIF ${pct}%`)
-        );
-        job?.check();
-        if (gifBytes && gifBytes.length > 0 && gifBytes.length <= maxBytes) {
-          return {
-            pixivUpload: true,
-            readyFiles: [{
-              ok: true,
-              bytes: gifBytes,
-              size: gifBytes.length,
-              mimeType: "image/gif",
-              filename: `${baseName}.gif`,
-            }],
-            maxBytes,
-          };
+        const askQ = askQualityOn();
+        const wantVideo = enabledPlatforms.pixivUgoiraVideo === true;
+        const opts = [];
+        const push = (bytes, mimeType, ext, label) => {
+          if (!bytes || !bytes.length || bytes.length > maxBytes) return false;
+          opts.push({
+            label: `${label} (~${formatMB(bytes.length)})`,
+            size: bytes.length,
+            media: {
+              pixivUpload: true,
+              readyFiles: [{ ok: true, bytes, size: bytes.length, mimeType, filename: `${baseName}.${ext}` }],
+              maxBytes,
+            },
+          });
+          return true;
+        };
+        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
+          if (opts.length && !askQ) break;
+          job?.check();
+          if (kind === "mp4") {
+            setProgress("MP4 0%");
+            const mp4 = await ugoiraZipToMp4(zipDl.bytes, ugoira, Math.min(maxBytes, 9 * MB), job, (pct) => setProgress(`MP4 ${pct}%`));
+            job?.check();
+            if (!push(mp4, "video/mp4", "mp4", "MP4")) errorsLog?.push("Pixiv MP4: too large or failed");
+          } else {
+            setProgress("GIF 0%");
+            const gif = await ugoiraZipToGif(zipDl.bytes, ugoira, Math.min(maxBytes, 8 * MB), job, (pct) => setProgress(`GIF ${pct}%`));
+            job?.check();
+            if (!push(gif, "image/gif", "gif", "GIF")) errorsLog?.push("Pixiv GIF: too large or failed");
+          }
         }
+        if (opts.length > 1) return makeTooLargeWithOptions(opts[0].label, opts[0].size, opts, true);
+        if (opts.length === 1) return opts[0].media;
       }
     }
 
@@ -2453,6 +2475,24 @@
         const origDl = await downloadPixivBytes(p.orig, baseName, maxBytes, job, (pct) => setProgress(t.downloading(pct)));
         job?.check();
         if (origDl.ok) {
+          if (askQualityOn() && p.reg) {
+            const regProbe = await probePixivSize(p.reg, "1200px", baseName, job);
+            job?.check();
+            if (regProbe && (!regProbe.sizeBytes || regProbe.sizeBytes <= maxBytes)) {
+              return makeTooLargeWithOptions(
+                "Original",
+                origDl.sizeBytes || origDl.size || 0,
+                [
+                  { label: `Original (~${formatMB(origDl.sizeBytes || origDl.size || 0)})`, media: { pixivUpload: true, readyFiles: [origDl], maxBytes } },
+                  {
+                    label: regProbe.sizeBytes ? `1200px (~${formatMB(regProbe.sizeBytes)})` : "1200px",
+                    media: { pixivUpload: true, maxBytes, pages: [{ orig: null, reg: p.reg, baseName }] },
+                  },
+                ],
+                true
+              );
+            }
+          }
           return { pixivUpload: true, readyFiles: [origDl], maxBytes };
         }
         if (origDl.tooLarge) {
@@ -3008,6 +3048,8 @@
 
     const platforms = normalizePlatforms(store?.cache ?? enabledPlatforms);
 
+    const askLabel = "Ask for quality";
+    const askDesc = "Before each upload, choose between all the qualities that fit your limit.";
     const videoLabel = "Pixiv animations as video";
     const videoDesc = "Send Pixiv ugoira as an MP4 instead of a GIF. Falls back to GIF if the video would be too big.";
     const updatePlatform = (platformId, val) => {
@@ -3098,6 +3140,14 @@
               ];
             }),
           }),
+          jsx(TableRowGroup, {
+            children: jsx(TableSwitchRow, {
+              label: askLabel,
+              subLabel: askDesc,
+              value: platforms.askQuality === true,
+              onValueChange: (val) => updatePlatform("askQuality", val),
+            }),
+          }),
         ],
       });
     }
@@ -3159,6 +3209,27 @@
               "pixivUgoiraVideo"
             );
             return [main, sub];
+          }),
+        }),
+        jsx(View, {
+          style: [styles.card, { marginTop: 16 }],
+          children: jsxs(View, {
+            style: [styles.row, styles.rowLast],
+            children: [
+              jsxs(View, {
+                style: styles.rowText,
+                children: [
+                  jsx(Text, { style: styles.label, children: askLabel }),
+                  jsx(Text, { style: styles.desc, children: askDesc }),
+                ],
+              }),
+              jsx(Switch, {
+                value: platforms.askQuality === true,
+                onValueChange: (val) => updatePlatform("askQuality", val),
+                trackColor: { false: "#4E5058", true: "#5865F2" },
+                thumbColor: "#FFFFFF",
+              }),
+            ],
           }),
         }),
       ],
@@ -3589,8 +3660,11 @@
             ? ` (${qualityInfo.bestLabel}: ~${formatMB(qualityInfo.bestSizeBytes)})`
             : "";
 
+        const choosing = Boolean(qualityInfo?.choose) && alternatives.length > 0;
         const description =
-          alternatives.length > 0
+          choosing
+            ? t.chooseQualityBody(profile.labelMB, profile.tierName)
+            : alternatives.length > 0
             ? t.bestTooLargeBody(sizeNote, profile.labelMB, profile.tierName)
             : t.mediaTooLargeBody(sizeNote, profile.labelMB, profile.tierName);
 
@@ -3635,7 +3709,7 @@
         AlertActionCreators.openAlert(
           "video-shrink-toolarge",
           jsx(AlertModal, {
-            title: alternatives.length > 0 ? t.bestTooLargeTitle() : t.mediaTooLargeTitle(),
+            title: choosing ? t.chooseQualityTitle() : alternatives.length > 0 ? t.bestTooLargeTitle() : t.mediaTooLargeTitle(),
             extraContent: jsx(DText, {
               variant: "text-sm/normal",
               children: description,
