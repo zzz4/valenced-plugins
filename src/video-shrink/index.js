@@ -3010,7 +3010,7 @@
 
       const blocks = [];
       for (let p = 0; p < bytes.length; p += 255) {
-        const chunk = bytes.subarray(p, Math.min(bytes.length, p + 255));
+        const chunk = bytes.slice(p, Math.min(bytes.length, p + 255));
         blocks.push(chunk.length, ...chunk);
       }
       blocks.push(0x00);
@@ -3078,8 +3078,9 @@
       return gif.length <= maxGifBytes ? gif : null;
     } catch (e) {
       if (e?.message === CANCELLED || job?.cancelled) throw e;
-      return null;
+      throw new Error(`GIF encode failed: ${e?.message || String(e)}`);
     }
+
   }
 
 
@@ -3302,7 +3303,7 @@
           zipBytes = zipDl.bytes;
         }
 
-        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
+        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif"]) {
           jb?.check();
           const name = kind === "mp4" ? "MP4" : "GIF";
           setProgress(`${name} 0%`);
