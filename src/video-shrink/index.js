@@ -1552,76 +1552,94 @@
   }
 
   // Telechargement d'un zip (ugoira) : GET arraybuffer + onload, comme le script de test (pas d'abandon en cours
-  // de route). En cas d'echec, la raison de chaque miroir est renvoyee pour pouvoir diagnostiquer.
-  async function downloadPixivZip(pxUrl, baseName, maxBytes, job, onProgress) {
+  // de route). Ecrit en chaine de promesses (sans async/await) ; zipTrace garde les etapes pour les diagnostics.
+  const zipTrace = [];
+  function fetchZipOnce(cand, maxBytes, job, onProgress) {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      let settled = false;
+      let timer = null;
+      let lastUi = 0;
+      const timeoutMs = 40000;
+      if (job && job.xhrs) job.xhrs.add(xhr);
+      const done = (o) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (job && job.xhrs) job.xhrs.delete(xhr);
+        resolve(o);
+      };
+      timer = setTimeout(() => {
+        try { xhr.abort(); } catch (_) {}
+        done({ error: "timeout" });
+      }, timeoutMs + 1000);
+      xhr.open("GET", cand.url);
+      xhr.responseType = "arraybuffer";
+      xhr.timeout = timeoutMs;
+      try { xhr.setRequestHeader("User-Agent", PIXIV_UA); } catch (_) {}
+      if (cand.referer) {
+        try { xhr.setRequestHeader("Referer", PIXIV_REFERER); } catch (_) {}
+      }
+      xhr.onprogress = (e) => {
+        if (!onProgress || !e || !(e.total > 0)) return;
+        const now = Date.now();
+        if (now - lastUi >= 120) {
+          lastUi = now;
+          try { onProgress(Math.min(99, Math.floor((e.loaded * 100) / e.total))); } catch (_) {}
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) return done({ error: "HTTP " + xhr.status });
+        const ct = String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
+        if (ct.indexOf("zip") < 0 && ct.indexOf("octet-stream") < 0) return done({ error: "type " + (ct || "unknown") });
+        const bytes = xhr.response ? new Uint8Array(xhr.response) : new Uint8Array(0);
+        if (!bytes.length) return done({ error: "empty body" });
+        if (bytes.length > maxBytes) return done({ tooLarge: true, size: bytes.length });
+        done({ ok: true, bytes });
+      };
+      xhr.onerror = () => done({ error: "network error" });
+      xhr.ontimeout = () => done({ error: "timeout" });
+      xhr.onabort = () => done({ aborted: true });
+      try {
+        xhr.send();
+      } catch (e) {
+        done({ error: String(e) });
+      }
+    });
+  }
+
+  function downloadPixivZip(pxUrl, baseName, maxBytes, job, onProgress) {
+    const cands = pixivMirrorUrls(pxUrl);
     const reasons = [];
-    for (const cand of pixivMirrorUrls(pxUrl)) {
-      job?.check();
+    zipTrace.push("start:" + cands.length);
+    const attempt = (i) => {
+      if (i >= cands.length) {
+        zipTrace.push("end");
+        return Promise.resolve({ ok: false, error: reasons.length ? reasons.join(", ") : "no mirror to try" });
+      }
+      if (job && job.cancelled) return Promise.reject(new Error(CANCELLED));
+      const cand = cands[i];
       const label = cand.host || "direct";
-      const res = await new Promise((resolve) => {
-        const xhr = new XMLHttpRequest();
-        let settled = false;
-        let timer = null;
-        let lastUi = 0;
-        const timeoutMs = 40000;
-        job?.xhrs?.add(xhr);
-        const done = (o) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          job?.xhrs?.delete(xhr);
-          resolve(o);
-        };
-        timer = setTimeout(() => {
-          try { xhr.abort(); } catch (_) {}
-          done({ error: "timeout" });
-        }, timeoutMs + 1000);
-        xhr.open("GET", cand.url);
-        xhr.responseType = "arraybuffer";
-        xhr.timeout = timeoutMs;
-        try { xhr.setRequestHeader("User-Agent", PIXIV_UA); } catch (_) {}
-        if (cand.referer) {
-          try { xhr.setRequestHeader("Referer", PIXIV_REFERER); } catch (_) {}
+      zipTrace.push("try:" + label);
+      return fetchZipOnce(cand, maxBytes, job, onProgress).then((res) => {
+        zipTrace.push("res:" + label + ":" + (res.ok ? "ok" : res.tooLarge ? "big" : res.aborted ? "abort" : res.error));
+        if (res.aborted) {
+          if (job && job.cancelled) throw new Error(CANCELLED);
+          reasons.push(label + ": aborted");
+          return attempt(i + 1);
         }
-        xhr.onprogress = (e) => {
-          if (!onProgress || !e || !(e.total > 0)) return;
-          const now = Date.now();
-          if (now - lastUi >= 120) {
-            lastUi = now;
-            onProgress(Math.min(99, Math.floor((e.loaded * 100) / e.total)));
-          }
-        };
-        xhr.onload = () => {
-          if (xhr.status < 200 || xhr.status >= 300) return done({ error: `HTTP ${xhr.status}` });
-          const ct = String(xhr.getResponseHeader("Content-Type") || "").toLowerCase();
-          if (!ct.includes("zip") && !ct.includes("octet-stream")) return done({ error: `type ${ct || "unknown"}` });
-          const bytes = xhr.response ? new Uint8Array(xhr.response) : new Uint8Array(0);
-          if (!bytes.length) return done({ error: "empty body" });
-          if (bytes.length > maxBytes) return done({ tooLarge: true, size: bytes.length });
-          done({ ok: true, bytes });
-        };
-        xhr.onerror = () => done({ error: "network error" });
-        xhr.ontimeout = () => done({ error: "timeout" });
-        xhr.onabort = () => done({ aborted: true });
-        try {
-          xhr.send();
-        } catch (e) {
-          done({ error: String(e) });
+        if (res.tooLarge) {
+          return { ok: false, tooLarge: true, sizeBytes: res.size, error: "too large (" + (res.size / MB).toFixed(1) + " MB)" };
         }
+        if (res.ok) {
+          if (cand.host) lastPixivMirror = cand.host;
+          return { ok: true, bytes: res.bytes, size: res.bytes.length, mimeType: "application/zip", filename: baseName + ".zip" };
+        }
+        reasons.push(label + ": " + res.error);
+        return attempt(i + 1);
       });
-      if (res.aborted) {
-        job?.check();
-        reasons.push(`${label}: aborted`);
-        continue;
-      }
-      if (res.tooLarge) return { ok: false, tooLarge: true, sizeBytes: res.size, error: `too large (${(res.size / MB).toFixed(1)} MB)` };
-      if (res.ok) {
-        if (cand.host) lastPixivMirror = cand.host;
-        return { ok: true, bytes: res.bytes, size: res.bytes.length, mimeType: "application/zip", filename: `${baseName}.zip` };
-      }
-      reasons.push(`${label}: ${res.error}`);
-    }
-    return { ok: false, error: reasons.length ? reasons.join(", ") : "no mirror to try" };
+    };
+    return attempt(0);
   }
 
   // --- ZIP reader (STORE + DEFLATE via DecompressionStream) ---
@@ -3010,10 +3028,14 @@
           setProgress(t.downloading(0));
           let zipDl = null;
           let zipErr = "";
+          zipTrace.length = 0;
           try {
-            zipDl = await downloadPixivZip(
+            const pending = downloadPixivZip(
               src, baseName, maxZip, jb, (pct) => setProgress(t.downloading(pct))
             );
+            zipTrace.push("call:" + typeof pending + (pending && typeof pending.then === "function" ? ":thenable" : ""));
+            zipDl = await pending;
+            zipTrace.push("awaited:" + typeof zipDl);
           } catch (e) {
             if (e?.message === CANCELLED || jb?.cancelled) throw e;
             zipErr = `exception ${e?.message || String(e)}`;
@@ -3022,9 +3044,9 @@
           if (!zipDl?.ok || !zipDl.bytes) {
             const tail = String(src).split("/").slice(-1)[0];
             const shape = zipDl
-              ? `result {${Object.keys(zipDl).join("/")}} ok=${zipDl.ok} bytes=${typeof zipDl.bytes} maxZip=${maxZip}`
-              : `result ${String(zipDl)} maxZip=${maxZip}`;
-            errorsLog?.push(`Pixiv ugoira zip (${tail}): ${zipErr || zipDl?.error || shape}`);
+              ? `result {${Object.keys(zipDl).join("/")}} ok=${zipDl.ok} bytes=${typeof zipDl.bytes}`
+              : `result ${String(zipDl)}`;
+            errorsLog?.push(`Pixiv ugoira zip (${tail}): ${zipErr || zipDl?.error || shape} [trace ${zipTrace.join(">")}]`);
             return null;
           }
           zipBytes = zipDl.bytes;
