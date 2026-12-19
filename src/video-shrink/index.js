@@ -4458,12 +4458,16 @@
         } catch (_) {}
       }
 
-      function showDoneToast(text, variant = "success") {
+      function showDoneToast(text, variant = "success", job = null) {
         activeToastJob = null;
         clearToastReopen();
+        let finalText = text;
+        if (variant === "success" && job?.startedAt) {
+          finalText = `${text} · ${formatElapsed(Date.now() - job.startedAt)}`;
+        }
         try {
           ToastActionCreators?.open?.("video-shrink-done", {
-            text,
+            text: finalText,
             icon,
             variant,
             duration: 2000,
@@ -4625,7 +4629,11 @@
           const notes = [];
           if (notesInfo.skipped) notes.push(t.tooLarge(notesInfo.skipped));
           if (notesInfo.truncated) notes.push(t.firstOnly(MAX_FILES));
-          showDoneToast(notes.length ? t.sentWithNotes(notes.join(", ")) : t.sent(), "success");
+          showDoneToast(
+            notes.length ? t.sentWithNotes(notes.join(", ")) : t.sent(),
+            "success",
+            job
+          );
         } catch (err) {
           const msg = err?.message || String(err);
           if (job.cancelled) {
