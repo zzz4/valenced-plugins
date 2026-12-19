@@ -13,15 +13,17 @@ https://zzz4.github.io/valenced-plugins/index.json
 ## Plugins
 
 <details>
-<summary><b>Video Shrink</b> : send TikTok, Instagram, X, Reddit and YouTube links as real files</summary>
+<summary><b>Video Shrink</b> : send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files</summary>
 
 - Prompt on each link: upload as file or send the link.
 - Picks the best quality under your limit (20 MB Free, 50 MB Basic, 1 GB Nitro). No re-encode.
 - Too big: choose a lower quality or send the link.
+- TikTok: codec probing to avoid HEVC playback freezes, plus SD/HD fallback.
 - YouTube: up to 1080p, original audio, merged on device.
-- Up to 10 photos in one message. Replies are kept.
-- Cancel from the toast or by sending the link again.
-- Uses tikwm, lovetik, eeinstagram, fxtwitter, vxtwitter, vxreddit, redditez to fetch media.
+- Pixiv: SFW, R-18, multi-page posts (up to 10 per message), and ugoira animations (GIF or MP4, with Original/600px choice when **Ask for quality** is enabled).
+- Replies are kept. Cancel from the toast or by sending the link again.
+- Settings: per-platform toggles, **Pixiv animations as video**, and **Ask for quality**.
+- Uses tikwm, lovetik, eeinstagram, fxtwitter, vxtwitter, vxreddit, redditez, and Pixiv endpoints to fetch media.
 
 </details>
 
@@ -60,8 +62,8 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 - Adds a `✦` button in the chat input bar to create, edit, and send saved shortcuts (text, emojis, GIF URLs, and stickers).
 - Create shortcuts manually (with multi-part editing) or import them from a Discord message link (edit or delete anytime).
-- Instant send enabled by default (`autoSend`), with native sticker sending (up to 3 per message; required to attach stickers) and toast feedback when finished.
-- Settings with a live preview: hold and drag to reorder the button (including after the Voice button), adjust spacing (`0–24 px`, `10 px` native default) with reset, and toggle **Send immediately**, **Attach stickers**, and **Send parts separately**.
+- Instant send enabled by default (`autoSend`) with an optional confirmation prompt, native sticker sending (up to 3 per message; required to attach stickers), and toast feedback when finished.
+- Settings with a live preview: hold and drag to reorder the button (including after the Voice button), adjust spacing (`0–24 px`, `10 px` native default) with reset, and toggle **Send immediately**, **Confirm auto-send**, **Attach stickers**, and **Send parts separately**.
 - Auto-translates the UI to match your Discord language (13 languages, English fallback).
 
 </details>
