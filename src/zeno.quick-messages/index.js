@@ -3256,15 +3256,15 @@ function Settings({ api }) {
           onToggle: (val) => updateCfg({ autoSend: val }),
           brand, trackBg, textPrimary, textMuted,
         }),
-        h(View, { style: { height: 1, backgroundColor: pillBorder } }),
-        h(ToggleRow, {
+        cfg.autoSend ? h(View, { key: "cfm-div", style: { height: 1, backgroundColor: pillBorder } }) : null,
+        cfg.autoSend ? h(ToggleRow, {
+          key: "cfm-row",
           label: t.confirmAutoSendLabel(),
-          description: cfg.autoSend ? t.confirmAutoSendDesc() : t.confirmAutoSendNeedAuto(),
+          description: t.confirmAutoSendDesc(),
           value: cfg.confirmAutoSend,
-          disabled: !cfg.autoSend,
           onToggle: (val) => updateCfg({ confirmAutoSend: val }),
           brand, trackBg, textPrimary, textMuted,
-        }),
+        }) : null,
         h(View, { style: { height: 1, backgroundColor: pillBorder } }),
         h(ToggleRow, {
           label: t.sendStickersLabel(),
