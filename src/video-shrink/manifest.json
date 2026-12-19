@@ -5,7 +5,7 @@
     "description":  "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
     "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
     "icon":  "DownloadIcon",
-    "version":  "1.12.0",
+    "version":  "1.12.1",
     "dependencies":  {
                          "valenced.api":  {
                                               "version":  "\u003e=1 \u003c2"

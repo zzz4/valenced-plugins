@@ -35,11 +35,8 @@
     pixiv: true,
   };
   const VIDEO_URL_REGEX_GLOBAL = new RegExp(VIDEO_URL_REGEX.source, "gi");
-  const STORAGE_KEY = "zeno.video-shrink:settings";
-  let pluginRef = null;
+  let pluginJsonStorage = null;
   let enabledPlatforms = { ...DEFAULT_PLATFORMS };
-  let settingsLoaded = false;
-  let settingsDirty = false;
   const settingsSubs = new Set();
 
   function normalizePlatforms(raw) {
@@ -52,109 +49,16 @@
     return out;
   }
 
-  function parseStoredSettings(raw) {
-    if (raw == null) return null;
-    if (typeof raw === "string") {
-      try {
-        return JSON.parse(raw);
-      } catch (_) {
-        return null;
-      }
-    }
-    if (typeof raw === "object") return raw;
-    return null;
-  }
-
-  function getStorageBackend() {
-    const candidates = [
-      pluginRef?.storage,
-      valenced?.storage?.json,
-      valenced?.storage,
-      valenced?.jsonStorage,
-      valenced?.api?.storage,
-    ];
-    for (const c of candidates) {
-      if (!c || typeof c !== "object") continue;
-      if (typeof c.get === "function" && typeof c.set === "function") return { kind: "gs", api: c };
-      if (typeof c.getItem === "function" && typeof c.setItem === "function") return { kind: "gi", api: c };
-      if (typeof c.read === "function" && typeof c.write === "function") return { kind: "rw", api: c };
-    }
-    return null;
-  }
-
   function notifySettings() {
-    const snap = { ...enabledPlatforms };
     for (const fn of settingsSubs) {
       try {
-        fn(snap);
+        fn();
       } catch (_) {}
     }
   }
 
-  function applyLoadedSettings(raw) {
-    if (settingsDirty) return;
-    const parsed = parseStoredSettings(raw);
-    if (!parsed) return;
-    enabledPlatforms = normalizePlatforms(parsed);
-    notifySettings();
-  }
-
-  function loadSettings(selfRef) {
-    if (selfRef) pluginRef = selfRef;
-    if (settingsLoaded) return;
-    const store = getStorageBackend();
-    if (!store) return;
-    settingsLoaded = true;
-    try {
-      const res =
-        store.kind === "gi"
-          ? store.api.getItem(STORAGE_KEY)
-          : store.kind === "rw"
-          ? store.api.read(STORAGE_KEY)
-          : store.api.get(STORAGE_KEY);
-      if (res && typeof res.then === "function") {
-        res.then(applyLoadedSettings).catch(() => {});
-      } else {
-        applyLoadedSettings(res);
-      }
-    } catch (_) {}
-  }
-
-  function saveSettings(next) {
-    const store = getStorageBackend();
-    if (!store) return;
-    const payload = normalizePlatforms(next);
-    try {
-      if (store.kind === "gi") {
-        store.api.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } else if (store.kind === "rw") {
-        store.api.write(STORAGE_KEY, payload);
-      } else {
-        try {
-          const r = store.api.set(STORAGE_KEY, payload);
-          if (r && typeof r.catch === "function") {
-            r.catch(() => {
-              try {
-                store.api.set(STORAGE_KEY, JSON.stringify(payload));
-              } catch (_) {}
-            });
-          }
-        } catch (_) {
-          store.api.set(STORAGE_KEY, JSON.stringify(payload));
-        }
-      }
-    } catch (_) {}
-  }
-
   function isPlatformEnabled(platformId) {
     return enabledPlatforms[platformId] !== false;
-  }
-
-  function setPlatformEnabled(platformId, value) {
-    settingsDirty = true;
-    enabledPlatforms = { ...enabledPlatforms, [platformId]: Boolean(value) };
-    saveSettings(enabledPlatforms);
-    notifySettings();
   }
 
   function detectPlatform(url) {
@@ -175,7 +79,6 @@
     }
     return null;
   }
-
   const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
   const activeJobs = new Map(); // channelId:url -> job
   const MAX_FILES = 10;
@@ -2291,6 +2194,7 @@
   }
 
   function VideoShrinkSettings(props) {
+    const api = props?.api;
     const React = valenced.react.React;
     const RN = valenced.react.ReactNative;
     const { ScrollView, View, Text, Switch, StyleSheet } = RN;
@@ -2298,17 +2202,27 @@
     const TableRowGroup = Design.TableRowGroup;
     const TableSwitchRow = Design.TableSwitchRow;
 
-    if (props?.plugin) pluginRef = props.plugin;
-    const [platforms, setPlatforms] = React.useState(() => ({ ...enabledPlatforms }));
+    const store = api?.jsonStorage || pluginJsonStorage;
+    store?.use?.();
+    const [, rerender] = React.useReducer((x) => x + 1, 0);
 
     React.useEffect(() => {
-      settingsSubs.add(setPlatforms);
-      loadSettings(props?.plugin || pluginRef);
-      setPlatforms({ ...enabledPlatforms });
+      settingsSubs.add(rerender);
       return () => {
-        settingsSubs.delete(setPlatforms);
+        settingsSubs.delete(rerender);
       };
     }, []);
+
+    const platforms = normalizePlatforms(store?.cache ?? enabledPlatforms);
+
+    const updatePlatform = (platformId, val) => {
+      const next = normalizePlatforms({ ...platforms, [platformId]: Boolean(val) });
+      enabledPlatforms = next;
+      try {
+        store?.set?.(next);
+      } catch (_) {}
+      notifySettings();
+    };
 
     const styles = React.useMemo(
       () =>
@@ -2369,7 +2283,7 @@
                   label: p.label,
                   subLabel: p.desc,
                   value: platforms[p.id] !== false,
-                  onValueChange: (val) => setPlatformEnabled(p.id, val),
+                  onValueChange: (val) => updatePlatform(p.id, val),
                 },
                 p.id
               )
@@ -2402,7 +2316,7 @@
                   }),
                   jsx(Switch, {
                     value: platforms[p.id] !== false,
-                    onValueChange: (val) => setPlatformEnabled(p.id, val),
+                    onValueChange: (val) => updatePlatform(p.id, val),
                     trackColor: { false: "#4E5058", true: "#5865F2" },
                     thumbColor: "#FFFFFF",
                   }),
@@ -2417,11 +2331,31 @@
   }
 
   exports.default = plugin({
+    jsonStorage: { load: true, default: DEFAULT_PLATFORMS },
     SettingsComponent: VideoShrinkSettings,
-    start({ cleanup, plugin: self }) {
-      pluginRef = self;
-      loadSettings(self);
-      if (self.startedLate) self.requireReload(); // restart needed when enabled
+    start({ cleanup, plugin: self, jsonStorage }) {
+      pluginJsonStorage = jsonStorage || null;
+      const apply = () => {
+        if (jsonStorage) {
+          enabledPlatforms = normalizePlatforms(jsonStorage.cache);
+        }
+        notifySettings();
+      };
+      apply();
+      if (jsonStorage) {
+        if (typeof jsonStorage.subscribe === "function") {
+          cleanup(jsonStorage.subscribe(apply));
+        }
+        if (typeof jsonStorage.get === "function") {
+          try {
+            const p = jsonStorage.get();
+            if (p && typeof p.then === "function") p.then(apply).catch(() => {});
+          } catch (_) {}
+        }
+        cleanup(() => {
+          if (pluginJsonStorage === jsonStorage) pluginJsonStorage = null;
+        });
+      }      if (self.startedLate) self.requireReload(); // restart needed when enabled
       cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
       const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
