@@ -2992,6 +2992,7 @@
 
       const built = await buildUgoira(ugoira.src, job);
       if (built) return built;
+      return null;
     }
 
     // 4) Single static image
