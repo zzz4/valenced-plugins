@@ -2326,8 +2326,9 @@
   const _INTER_CBP_CODE = new Uint8Array(48);
   for (let i = 0; i < 48; i++) _INTER_CBP_CODE[_INTER_CBP[i]] = i;
 
+  const PIXIV_FAST_QP = 30;
   // H.264 Constrained Baseline (CAVLC): IDR + P frames (zero-MV, P_Skip), no deblocking.
-  const H264Mp4Writer = (w, h, qpIn = 20) => {
+  const H264Mp4Writer = (w, h, qpIn = PIXIV_FAST_QP) => {
     w &= ~1; h &= ~1;
     const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16), cw = mbW * 16, ch = mbH * 16, hw = cw >> 1, hh = ch >> 1;
     const mkQ = (qp) => {
@@ -2347,18 +2348,20 @@
       const lumaD = Math.min(zthr(QL, QL.mft[0]) / 16, zthr(QL, QL.mft[2]) / 24, zthr(QL, QL.mft[1]) / 36);
       const chromaD = Math.min(zthr(QC, QC.mft[0]) / 16, zthr(QC, QC.mft[2]) / 24, zthr(QC, QC.mft[1]) / 36);
       const dcD = ((2 * ((1 << QC.qbits) - QC.fi) - 1) / QC.mf0) / 64;
+      const boost = 1.6;
       t = {
         qp,
         qLmf: QL.mfMap, qLv: QL.vMap, qLmf0: QL.mf0, qLv0: QL.v0, qLf: QL.f, qLfi: QL.fi, qLqb: QL.qbits, qLsh: QL.sh, qLshDC: QL.sh - 2,
         qCmf: QC.mfMap, qCv: QC.vMap, qCmf0: QC.mf0, qCv0: QC.v0, qCf: QC.f, qCfi: QC.fi, qCqb: QC.qbits, qCsh: QC.sh,
-        safeD: Math.max(0, Math.floor(Math.min(lumaD, chromaD, dcD))),
-        safeDL: Math.max(0, Math.floor(lumaD)),
-        safeDC: Math.max(0, Math.floor(chromaD)),
+        safeD: Math.floor(Math.min(lumaD, chromaD, dcD) * boost),
+        safeDL: Math.floor(lumaD * boost),
+        safeDC: Math.floor(chromaD * boost),
       };
       qCache.set(qp, t);
       return t;
     };
     let cur = tabFor(qpIn), lastIntra = false;
+
 
 
     const samples = []; let total = 0;
@@ -3086,7 +3089,7 @@
 
   const MAX_UGOIRA_FRAMES = Infinity;
 
-  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress, isHd) { if (isHd === undefined) isHd = false;
+  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress, _isHd) {
     if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
     if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
     const fileMap = await parseZipStoreMap(zipBytes);
@@ -3094,102 +3097,60 @@
     const list = ugoiraMeta.frames.filter((f) => fileMap.has(f.file));
     if (!list.length) return null;
     const yieldUi = () => new Promise((r) => setTimeout(r, 0));
-    const log2 = Math.log2 || ((v) => Math.log(v) / Math.LN2);
     const sameBytes = (a, b) => {
       if (a === b) return true;
       if (!a || !b || a.length !== b.length) return false;
-      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      for (let i = 0; i < a.length; i += 16) if (a[i] !== b[i]) return false;
       return true;
     };
     const dataOf = (file) => fileMap.get(file).data;
-    const qpMin = isHd ? 20 : 18, qpMax = isHd ? 44 : 42;
 
-    const encodeAbr = async (picked, same, W, H, budget, startQp) => {
-      const n = picked.length;
-      const remUniq = new Int32Array(n + 1);
-      for (let i = n - 1; i >= 0; i--) remUniq[i] = remUniq[i + 1] + (same[i] ? 0 : 1);
-      const wr = H264Mp4Writer(W, H, startQp);
-      let qp = startQp, avg = 0, nP = 0, prev = 0, coded = 0, lastYield = Date.now(), lastToast = 0;
-      for (let i = 0; i < n; i++) {
+    try {
+      const maxFrames = Math.min(list.length, MAX_UGOIRA_FRAMES);
+      const picked = [];
+      for (let k = 0; k < maxFrames; k++) {
+        const s = Math.floor((k * list.length) / maxFrames);
+        const e = Math.floor(((k + 1) * list.length) / maxFrames);
+        let delayMs = 0;
+        for (let j = s; j < e; j++) delayMs += Number(list[j].delay ?? 40);
+        picked.push({ file: list[s].file, delayCs: Math.max(1, Math.round(delayMs / 10)) });
+      }
+
+      const s0 = probeJpegSize(dataOf(picked[0].file));
+      const sLast = probeJpegSize(dataOf(picked[picked.length - 1].file));
+      const W = s0.w & ~1, H = s0.h & ~1;
+      if (W < 16 || H < 16 || s0.w !== sLast.w || s0.h !== sLast.h) return null;
+
+      const same = picked.map((p, i) => i > 0 && sameBytes(dataOf(p.file), dataOf(picked[i - 1].file)));
+      const wr = H264Mp4Writer(W, H, PIXIV_FAST_QP);
+      let coded = 0, lastYield = Date.now(), lastToast = 0;
+      for (let i = 0; i < picked.length; i++) {
         job?.check();
         if (same[i] && wr.extendLast(picked[i].delayCs)) continue;
         decodeJpegToYuv420(dataOf(picked[i].file), wr.Y, wr.U, wr.V, W, H, wr.cw, wr.ch, wr.hw, wr.hh);
-        const total = wr.addFrame(picked[i].delayCs, false, coded === 0 ? Math.max(qpMin, qp - 4) : qp);
-        const fsz = total - prev;
-        prev = total;
+        const total = wr.addFrame(picked[i].delayCs, coded === 0, PIXIV_FAST_QP);
         coded++;
-        if (total + 4096 > maxMp4Bytes) return { over: true };
-        if (coded > 1 && !wr.lastIntra) {
-          const norm = fsz * Math.pow(2, (qp - 26) / 6);
-          const w = Math.max(0.15, 1 / (nP + 1));
-          avg = nP ? avg * (1 - w) + norm * w : norm;
-          nP++;
-        }
-        const rem = remUniq[i + 1];
-        if (rem > 0 && nP >= 2) {
-          const avail = budget - total;
-          const want = avail > 0 ? 26 - 6 * log2(avail / (rem * Math.max(avg, 1))) : 99;
-          if (coded >= 6 && want > qpMax + 4) return { hopeless: true };
-          const target = Math.max(qpMin, Math.min(qpMax, Math.round(want)));
-          qp += Math.max(-2, Math.min(2, target - qp));
-        }
+        if (total + 4096 > maxMp4Bytes) return null;
         const now = Date.now();
-        if (i === n - 1 || now - lastYield >= 120) {
+        if (i === picked.length - 1 || now - lastYield >= 180) {
           lastYield = now;
-          if (onProgress && (now - lastToast >= 500 || i === n - 1)) {
+          if (onProgress && (now - lastToast >= 600 || i === picked.length - 1)) {
             lastToast = now;
-            const pct = Math.floor(((i + 1) * 100) / n);
-            onProgress(pct, `MP4 ${W}x${H} QP${qp}: ${pct}%`);
+            const pct = Math.floor(((i + 1) * 100) / picked.length);
+            onProgress(pct, `MP4 fast ${W}x${H}: ${pct}%`);
           }
           await yieldUi();
         }
       }
-      if (onProgress) onProgress(100, `MP4 ${W}x${H} QP${qp}: 100%`);
-      return { out: wr.finish() };
-    };
-
-    try {
-      const baseCap = Math.min(list.length, MAX_UGOIRA_FRAMES);
-      const capList = [...new Set([
-        baseCap,
-        Math.max(1, Math.floor(baseCap * 0.75)),
-        Math.max(1, Math.floor(baseCap * 0.5)),
-      ])];
-
-      for (const maxFrames of capList) {
-        const picked = [];
-        for (let k = 0; k < maxFrames; k++) {
-          const s = Math.floor((k * list.length) / maxFrames);
-          const e = Math.floor(((k + 1) * list.length) / maxFrames);
-          let delayMs = 0;
-          for (let j = s; j < e; j++) delayMs += Number(list[j].delay ?? 40);
-          picked.push({ file: list[s].file, delayCs: Math.max(1, Math.round(delayMs / 10)) });
-        }
-
-        let s0, sLast;
-        try {
-          s0 = probeJpegSize(dataOf(picked[0].file));
-          sLast = probeJpegSize(dataOf(picked[picked.length - 1].file));
-        } catch (_) { break; }
-        const W = s0.w & ~1, H = s0.h & ~1;
-        if (W < 16 || H < 16 || s0.w !== sLast.w || s0.h !== sLast.h) break;
-
-        const same = picked.map((p, i) => i > 0 && sameBytes(dataOf(p.file), dataOf(picked[i - 1].file)));
-        let budget = maxMp4Bytes * 0.93 - 8192;
-        const startQp = Math.max(qpMin, Math.min(30, Math.round(qpMin + 6 * log2(Math.max(1, zipBytes.length / Math.max(budget, 1))))));
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const r = await encodeAbr(picked, same, W, H, budget, startQp);
-          if (r.hopeless) break;
-          if (r.out && r.out.length <= maxMp4Bytes) return r.out;
-          budget *= r.out ? Math.min(0.97, (maxMp4Bytes * 0.95) / r.out.length) : 0.82;
-        }
-      }
-      return null;
+      const out = wr.finish();
+      if (onProgress) onProgress(100, `MP4 fast ${W}x${H}: 100%`);
+      return out.length <= maxMp4Bytes ? out : null;
     } catch (e) {
       if (e?.message === CANCELLED || job?.cancelled) throw e;
       return null;
     }
   }
+
 
 
   async function resolvePixiv(videoUrl, maxBytes, errorsLog, job) {
@@ -3303,7 +3264,8 @@
           zipBytes = zipDl.bytes;
         }
 
-        for (const kind of wantVideo ? ["mp4", "gif"] : ["gif"]) {
+        const kinds = wantVideo ? ["mp4", "gif"] : ["gif"];
+        for (const kind of kinds) {
           jb?.check();
           const name = kind === "mp4" ? "MP4" : "GIF";
           setProgress(`${name} 0%`);
@@ -3323,6 +3285,7 @@
           }
           errorsLog?.push(`Pixiv ${name}: too large or failed`);
         }
+
         return null;
       };
 
