@@ -1700,6 +1700,317 @@
     return { w: outW, h: outH, rgb };
   }
 
+  // --- JPEG -> YUV420 direct (IDCT 8x8 déroulée) ---
+  const _ZZ8 = new Uint8Array(_ZZ);
+  const _ID0 = 0.5 / Math.SQRT2;
+  const _IC2 = 0.5 * Math.cos(Math.PI / 8);
+  const _IC6 = 0.5 * Math.cos((3 * Math.PI) / 8);
+  const _ID1 = 0.5 * Math.cos(Math.PI / 16);
+  const _ID3 = 0.5 * Math.cos((3 * Math.PI) / 16);
+  const _ID5 = 0.5 * Math.cos((5 * Math.PI) / 16);
+  const _ID7 = 0.5 * Math.cos((7 * Math.PI) / 16);
+  const _idctTmp8 = new Float32Array(64), _idctBlk8 = new Float32Array(64);
+
+  const idct8x8 = (inp, out, bw, baseOff) => {
+    const t = _idctTmp8;
+    for (let r = 0; r < 8; r++) {
+      const ro = r << 3;
+      const x0 = inp[ro], x1 = inp[ro + 1], x2 = inp[ro + 2], x3 = inp[ro + 3];
+      const x4 = inp[ro + 4], x5 = inp[ro + 5], x6 = inp[ro + 6], x7 = inp[ro + 7];
+      if (x1 === 0 && x2 === 0 && x3 === 0 && x4 === 0 && x5 === 0 && x6 === 0 && x7 === 0) {
+        const dc = x0 * _ID0;
+        t[ro] = dc; t[ro + 1] = dc; t[ro + 2] = dc; t[ro + 3] = dc;
+        t[ro + 4] = dc; t[ro + 5] = dc; t[ro + 6] = dc; t[ro + 7] = dc;
+        continue;
+      }
+      const s0 = (x0 + x4) * _ID0, s1 = (x0 - x4) * _ID0;
+      const s2 = x2 * _IC2 + x6 * _IC6, s3 = x2 * _IC6 - x6 * _IC2;
+      const e0 = s0 + s2, e1 = s1 + s3, e2 = s1 - s3, e3 = s0 - s2;
+      if (x1 === 0 && x3 === 0 && x5 === 0 && x7 === 0) {
+        t[ro] = e0; t[ro + 1] = e1; t[ro + 2] = e2; t[ro + 3] = e3;
+        t[ro + 4] = e3; t[ro + 5] = e2; t[ro + 6] = e1; t[ro + 7] = e0;
+      } else {
+        const o0 = x1 * _ID1 + x3 * _ID3 + x5 * _ID5 + x7 * _ID7;
+        const o1 = x1 * _ID3 - x3 * _ID7 - x5 * _ID1 - x7 * _ID5;
+        const o2 = x1 * _ID5 - x3 * _ID1 + x5 * _ID7 + x7 * _ID3;
+        const o3 = x1 * _ID7 - x3 * _ID5 + x5 * _ID3 - x7 * _ID1;
+        t[ro] = e0 + o0; t[ro + 7] = e0 - o0;
+        t[ro + 1] = e1 + o1; t[ro + 6] = e1 - o1;
+        t[ro + 2] = e2 + o2; t[ro + 5] = e2 - o2;
+        t[ro + 3] = e3 + o3; t[ro + 4] = e3 - o3;
+      }
+    }
+    const bw2 = bw << 1, bw3 = bw2 + bw, bw4 = bw << 2, bw5 = bw4 + bw, bw6 = bw4 + bw2, bw7 = bw4 + bw3;
+    for (let c = 0; c < 8; c++) {
+      const x0 = t[c], x1 = t[c + 8], x2 = t[c + 16], x3 = t[c + 24];
+      const x4 = t[c + 32], x5 = t[c + 40], x6 = t[c + 48], x7 = t[c + 56];
+      const oo = baseOff + c;
+      if (x1 === 0 && x2 === 0 && x3 === 0 && x4 === 0 && x5 === 0 && x6 === 0 && x7 === 0) {
+        const dc = x0 * _ID0;
+        out[oo] = dc; out[oo + bw] = dc; out[oo + bw2] = dc; out[oo + bw3] = dc;
+        out[oo + bw4] = dc; out[oo + bw5] = dc; out[oo + bw6] = dc; out[oo + bw7] = dc;
+        continue;
+      }
+      const s0 = (x0 + x4) * _ID0, s1 = (x0 - x4) * _ID0;
+      const s2 = x2 * _IC2 + x6 * _IC6, s3 = x2 * _IC6 - x6 * _IC2;
+      const e0 = s0 + s2, e1 = s1 + s3, e2 = s1 - s3, e3 = s0 - s2;
+      if (x1 === 0 && x3 === 0 && x5 === 0 && x7 === 0) {
+        out[oo] = e0; out[oo + bw] = e1; out[oo + bw2] = e2; out[oo + bw3] = e3;
+        out[oo + bw4] = e3; out[oo + bw5] = e2; out[oo + bw6] = e1; out[oo + bw7] = e0;
+      } else {
+        const o0 = x1 * _ID1 + x3 * _ID3 + x5 * _ID5 + x7 * _ID7;
+        const o1 = x1 * _ID3 - x3 * _ID7 - x5 * _ID1 - x7 * _ID5;
+        const o2 = x1 * _ID5 - x3 * _ID1 + x5 * _ID7 + x7 * _ID3;
+        const o3 = x1 * _ID7 - x3 * _ID5 + x5 * _ID3 - x7 * _ID1;
+        out[oo] = e0 + o0; out[oo + bw7] = e0 - o0;
+        out[oo + bw] = e1 + o1; out[oo + bw6] = e1 - o1;
+        out[oo + bw2] = e2 + o2; out[oo + bw5] = e2 - o2;
+        out[oo + bw3] = e3 + o3; out[oo + bw4] = e3 - o3;
+      }
+    }
+  };
+
+  const probeJpegSize = (data) => {
+    const n = data.length;
+    if (n < 4 || data[0] !== 0xff || data[1] !== 0xd8) throw new Error("Not JPEG");
+    let p = 2;
+    while (p < n) {
+      if (data[p] !== 0xff) { p++; continue; }
+      while (p < n && data[p] === 0xff) p++;
+      if (p >= n) break;
+      const m = data[p++];
+      if (m === 0xd8 || m === 0xd9 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) continue;
+      if (p + 2 > n) break;
+      const segLen = (data[p] << 8) | data[p + 1];
+      if (m === 0xc0) return { h: (data[p + 3] << 8) | data[p + 4], w: (data[p + 5] << 8) | data[p + 6] };
+      if (m === 0xc2) throw new Error("Progressive JPEG unsupported");
+      p += segLen;
+    }
+    throw new Error("Unsupported JPEG");
+  };
+
+  const decodeJpegToYuv420 = (data, Y, U, V, targetW, targetH, cw, ch, hw, hh) => {
+    const dataLen = data.length;
+    if (dataLen < 4 || data[0] !== 0xff || data[1] !== 0xd8) throw new Error("Not JPEG");
+    const qts = [], huffDC = [], huffAC = [];
+    let w = 0, h = 0, comps = [], scanComps = [], dri = 0, p = 2, maxH = 1, maxV = 1, sof = 0;
+    while (p < dataLen) {
+      if (data[p] !== 0xff) { p++; continue; }
+      while (p < dataLen && data[p] === 0xff) p++;
+      if (p >= dataLen) break;
+      const marker = data[p++];
+      if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (p + 2 > dataLen) break;
+      const segLen = (data[p] << 8) | data[p + 1], segEnd = Math.min(dataLen, p + segLen);
+      p += 2;
+      if (marker === 0xdb) {
+        while (p < segEnd) {
+          const info = data[p++], pq = info >> 4, tq = info & 15, qt = new Int32Array(64);
+          for (let i = 0; i < 64 && p < segEnd; i++) { qt[i] = pq && p + 1 < segEnd ? (data[p] << 8) | data[p + 1] : data[p]; p += pq ? 2 : 1; }
+          qts[tq] = qt;
+        }
+      } else if (marker === 0xc4) {
+        while (p < segEnd) {
+          const info = data[p++], tc = info >> 4, th = info & 15, counts = new Uint8Array(16);
+          let tot = 0;
+          for (let i = 0; i < 16 && p < segEnd; i++) { counts[i] = data[p++]; tot += counts[i]; }
+          const syms = data.subarray(p, Math.min(segEnd, p + tot));
+          p = Math.min(segEnd, p + tot);
+          (tc === 0 ? huffDC : huffAC)[th] = buildHuff(counts, syms);
+        }
+      } else if (marker === 0xc0) {
+        sof = marker; p++; h = (data[p] << 8) | data[p + 1]; w = (data[p + 2] << 8) | data[p + 3];
+        const nf = data[p + 4]; p += 5; comps = []; maxH = 1; maxV = 1;
+        for (let i = 0; i < nf && p + 2 < segEnd; i++) {
+          const id = data[p++], hv = data[p++], tq = data[p++], chC = Math.max(1, hv >> 4), cvC = Math.max(1, hv & 15);
+          if (chC > maxH) maxH = chC;
+          if (cvC > maxV) maxV = cvC;
+          comps.push({ id, h: chC, v: cvC, tq, dcId: 0, acId: 0, pred: 0, bw: chC * 8, buf: new Float32Array(chC * cvC * 64) });
+        }
+      } else if (marker === 0xdd) dri = (data[p] << 8) | data[p + 1];
+      else if (marker === 0xda) {
+        const ns = data[p++]; scanComps = [];
+        for (let i = 0; i < ns && p + 1 < segEnd; i++) {
+          const id = data[p++], tbl = data[p++], c = comps.find((x) => x.id === id) || comps[i];
+          if (!c) continue;
+          c.dcId = tbl >> 4; c.acId = tbl & 15; scanComps.push(c);
+        }
+        p = segEnd; break;
+      }
+      p = segEnd;
+    }
+    if (!sof || !w || !h || !comps.length || !scanComps.length) throw new Error("Unsupported JPEG");
+    const mcuOutW = maxH * 8, mcuOutH = maxV * 8, mcusX = Math.ceil(w / mcuOutW), mcusY = Math.ceil(h / mcuOutH);
+    const c0 = comps[0], c1 = comps[1], c2 = comps[2];
+    const hasChroma = !!(c1 && c2);
+    const is444 = hasChroma && c0.h === 1 && c0.v === 1 && c1.h === 1 && c1.v === 1 && c2.h === 1 && c2.v === 1;
+    const is420 = hasChroma && c0.h === 2 && c0.v === 2 && c1.h === 1 && c1.v === 1 && c2.h === 1 && c2.v === 1;
+    if (!hasChroma) { U.fill(128); V.fill(128); }
+
+    let bitBuf = 0, bitCnt = 0, markerHit = false;
+    const fillBits = () => {
+      while (bitCnt <= 24 && !markerHit) {
+        if (p >= dataLen) { markerHit = true; break; }
+        const b = data[p++];
+        if (b === 0xff) {
+          while (p < dataLen && data[p] === 0xff) p++;
+          if (p >= dataLen) { markerHit = true; break; }
+          const nb = data[p++];
+          if (nb !== 0) { p -= 2; markerHit = true; break; }
+        }
+        bitBuf = (bitBuf << 8) | b; bitCnt += 8;
+      }
+    };
+    const decodeH = (t) => {
+      if (!t) return 0;
+      if (bitCnt < 8) fillBits();
+      if (bitCnt >= 8) { const e = t.lut[(bitBuf >>> (bitCnt - 8)) & 0xff]; if (e >= 0) { bitCnt -= e >>> 8; return e & 255; } }
+      let code = 0;
+      for (let len = 1; len <= 16; len++) {
+        if (!bitCnt) fillBits();
+        if (!bitCnt) return 0;
+        code = (code << 1) | ((bitBuf >>> --bitCnt) & 1);
+        if (t.maxCode[len] >= 0 && code <= t.maxCode[len]) return t.syms[t.valPtr[len] + (code - t.minCode[len])];
+      }
+      return 0;
+    };
+    const recv = (n) => {
+      if (!n) return 0;
+      if (bitCnt < n) fillBits();
+      if (bitCnt < n) return 0;
+      bitCnt -= n;
+      const v = (bitBuf >>> bitCnt) & ((1 << n) - 1);
+      return v < (1 << (n - 1)) ? v - ((1 << n) - 1) : v;
+    };
+    const fallbackQt = new Int32Array(64).fill(1);
+    const nSc = scanComps.length;
+    let mcuIdx = 0;
+    for (let my = 0; my < mcusY; my++) {
+      const oy0 = my * mcuOutH;
+      const maxLy = oy0 < targetH ? Math.min(mcuOutH, targetH - oy0) : 0;
+      for (let mx = 0; mx < mcusX; mx++) {
+        if (dri > 0 && mcuIdx > 0 && mcuIdx % dri === 0) {
+          bitBuf = 0; bitCnt = 0; markerHit = false;
+          while (p + 1 < dataLen && !(data[p] === 0xff && data[p + 1] >= 0xd0 && data[p + 1] <= 0xd7)) p++;
+          if (p + 1 < dataLen) p += 2;
+          for (let ci = 0; ci < nSc; ci++) scanComps[ci].pred = 0;
+        }
+        mcuIdx++;
+        for (let ci = 0; ci < nSc; ci++) {
+          const c = scanComps[ci], qt = qts[c.tq] || fallbackQt, dcT = huffDC[c.dcId], acT = huffAC[c.acId], bw = c.bw, cb = c.buf;
+          for (let by = 0; by < c.v; by++) for (let bx = 0; bx < c.h; bx++) {
+            _idctBlk8.fill(0);
+            c.pred += recv(decodeH(dcT));
+            const dcVal = c.pred * qt[0];
+            _idctBlk8[0] = dcVal;
+            let hasAc = false;
+            for (let k = 1; k < 64;) {
+              const rs = decodeH(acT), run = rs >> 4, sz = rs & 15;
+              if (!sz) { if (run === 15) { k += 16; continue; } break; }
+              k += run; if (k >= 64) break;
+              _idctBlk8[_ZZ8[k]] = recv(sz) * qt[k]; hasAc = true; k++;
+            }
+            const baseOff = (by << 3) * bw + (bx << 3);
+            if (!hasAc) {
+              const dc = dcVal * 0.125;
+              for (let ry = 0; ry < 8; ry++) {
+                const oo = baseOff + ry * bw;
+                cb[oo] = dc; cb[oo + 1] = dc; cb[oo + 2] = dc; cb[oo + 3] = dc;
+                cb[oo + 4] = dc; cb[oo + 5] = dc; cb[oo + 6] = dc; cb[oo + 7] = dc;
+              }
+            } else idct8x8(_idctBlk8, cb, bw, baseOff);
+          }
+        }
+        const ox0 = mx * mcuOutW;
+        const maxLx = ox0 < targetW ? Math.min(mcuOutW, targetW - ox0) : 0;
+        if (!maxLy || !maxLx) continue;
+
+        if (is420) {
+          const b0 = c0.buf, b1 = c1.buf, b2 = c2.buf;
+          for (let ly = 0; ly < maxLy; ly++) {
+            const dst = (oy0 + ly) * cw + ox0, src = ly << 4;
+            for (let lx = 0; lx < maxLx; lx++) {
+              const yv = (b0[src + lx] * 0.859375 + 126.5) | 0;
+              Y[dst + lx] = yv < 16 ? 16 : yv > 235 ? 235 : yv;
+            }
+          }
+          const cOy = oy0 >> 1, cOx = ox0 >> 1, maxCy = maxLy >> 1, maxCx = maxLx >> 1;
+          for (let cy = 0; cy < maxCy; cy++) {
+            const dst = (cOy + cy) * hw + cOx, src = cy << 3;
+            for (let cx = 0; cx < maxCx; cx++) {
+              const uv = (b1[src + cx] * 0.875 + 128.5) | 0;
+              const vv = (b2[src + cx] * 0.875 + 128.5) | 0;
+              U[dst + cx] = uv < 16 ? 16 : uv > 240 ? 240 : uv;
+              V[dst + cx] = vv < 16 ? 16 : vv > 240 ? 240 : vv;
+            }
+          }
+        } else if (is444) {
+          const b0 = c0.buf, b1 = c1.buf, b2 = c2.buf;
+          for (let ly = 0; ly < maxLy; ly++) {
+            const dst = (oy0 + ly) * cw + ox0, src = ly << 3;
+            for (let lx = 0; lx < maxLx; lx++) {
+              const yv = (b0[src + lx] * 0.859375 + 126.5) | 0;
+              Y[dst + lx] = yv < 16 ? 16 : yv > 235 ? 235 : yv;
+            }
+          }
+          const cOy = oy0 >> 1, cOx = ox0 >> 1, maxCy = maxLy >> 1, maxCx = maxLx >> 1;
+          for (let cy = 0; cy < maxCy; cy++) {
+            const dst = (cOy + cy) * hw + cOx, s0 = (cy << 1) << 3, s1 = s0 + 8;
+            for (let cx = 0; cx < maxCx; cx++) {
+              const sx = cx << 1;
+              const uv = ((b1[s0 + sx] + b1[s0 + sx + 1] + b1[s1 + sx] + b1[s1 + sx + 1]) * 0.21875 + 128.5) | 0;
+              const vv = ((b2[s0 + sx] + b2[s0 + sx + 1] + b2[s1 + sx] + b2[s1 + sx + 1]) * 0.21875 + 128.5) | 0;
+              U[dst + cx] = uv < 16 ? 16 : uv > 240 ? 240 : uv;
+              V[dst + cx] = vv < 16 ? 16 : vv > 240 ? 240 : vv;
+            }
+          }
+        } else {
+          for (let ly = 0; ly < maxLy; ly++) {
+            const dst = (oy0 + ly) * cw + ox0, r0 = (((ly * c0.v) / maxV) | 0) * c0.bw;
+            for (let lx = 0; lx < maxLx; lx++) {
+              const yv = (c0.buf[r0 + (((lx * c0.h) / maxH) | 0)] * 0.859375 + 126.5) | 0;
+              Y[dst + lx] = yv < 16 ? 16 : yv > 235 ? 235 : yv;
+            }
+          }
+          if (hasChroma) {
+            const cOy = oy0 >> 1, cOx = ox0 >> 1, maxCy = maxLy >> 1, maxCx = maxLx >> 1;
+            for (let cy = 0; cy < maxCy; cy++) {
+              const ly = cy << 1, dst = (cOy + cy) * hw + cOx;
+              const r1 = (((ly * c1.v) / maxV) | 0) * c1.bw, r2 = (((ly * c2.v) / maxV) | 0) * c2.bw;
+              for (let cx = 0; cx < maxCx; cx++) {
+                const lx = cx << 1;
+                const uv = (c1.buf[r1 + (((lx * c1.h) / maxH) | 0)] * 0.875 + 128.5) | 0;
+                const vv = (c2.buf[r2 + (((lx * c2.h) / maxH) | 0)] * 0.875 + 128.5) | 0;
+                U[dst + cx] = uv < 16 ? 16 : uv > 240 ? 240 : uv;
+                V[dst + cx] = vv < 16 ? 16 : vv > 240 ? 240 : vv;
+              }
+            }
+          }
+        }
+      }
+    }
+    if (cw > targetW) {
+      for (let y = 0; y < targetH; y++) { const row = y * cw; Y.fill(Y[row + targetW - 1], row + targetW, row + cw); }
+    }
+    if (ch > targetH) {
+      const lastY = Y.subarray((targetH - 1) * cw, targetH * cw);
+      for (let y = targetH; y < ch; y++) Y.set(lastY, y * cw);
+    }
+    const tw2 = targetW >> 1, th2 = targetH >> 1;
+    if (hw > tw2) {
+      for (let y = 0; y < th2; y++) {
+        const row = y * hw;
+        U.fill(U[row + tw2 - 1], row + tw2, row + hw);
+        V.fill(V[row + tw2 - 1], row + tw2, row + hw);
+      }
+    }
+    if (hh > th2) {
+      const lastU = U.subarray((th2 - 1) * hw, th2 * hw), lastV = V.subarray((th2 - 1) * hw, th2 * hw);
+      for (let y = th2; y < hh; y++) { U.set(lastU, y * hw); V.set(lastV, y * hw); }
+    }
+    return { w, h };
+  };
+
   // --- H.264 encoder (QP 28, CAVLC I-frames) ---
   const _CT_LEN = [[1,0,0,0,6,2,0,0,8,6,3,0,9,8,7,5,10,9,8,6,11,10,9,7,13,11,10,8,13,13,11,9,13,13,13,10,14,14,13,11,14,14,14,13,15,15,14,14,15,15,15,14,16,15,15,15,16,16,16,15,16,16,16,16,16,16,16,16],[2,0,0,0,6,2,0,0,6,5,3,0,7,6,6,4,8,6,6,4,8,7,7,5,9,8,8,6,11,9,9,6,11,11,11,7,12,11,11,9,12,12,12,11,12,12,12,11,13,13,13,12,13,13,13,13,13,14,13,13,14,14,14,13,14,14,14,14],[4,0,0,0,6,4,0,0,6,5,4,0,6,5,5,4,7,5,5,4,7,5,5,4,7,6,6,4,7,6,6,4,8,7,7,5,8,8,7,6,9,8,8,7,9,9,8,8,9,9,9,8,10,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10],[6,0,0,0,6,6,0,0,6,6,6,0,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6]];
   const _CT_BITS = [[1,0,0,0,5,1,0,0,7,4,1,0,7,6,5,3,7,6,5,3,7,6,5,4,15,6,5,4,11,14,5,4,8,10,13,4,15,14,9,4,11,10,13,12,15,14,9,12,11,10,13,8,15,1,9,12,11,14,13,8,7,10,9,12,4,6,5,8],[3,0,0,0,11,2,0,0,7,7,3,0,7,10,9,5,7,6,5,4,4,6,5,6,7,6,5,8,15,6,5,4,11,14,13,4,15,10,9,4,11,14,13,12,8,10,9,8,15,14,13,12,11,10,9,12,7,11,6,8,9,8,10,1,7,6,5,4],[15,0,0,0,15,14,0,0,11,15,13,0,8,12,14,12,15,10,11,11,11,8,9,10,9,14,13,9,8,10,9,8,15,14,13,13,11,14,10,12,15,10,13,12,11,14,9,12,8,10,13,8,13,7,9,12,9,12,11,10,5,8,7,6,1,4,3,2],[3,0,0,0,0,1,0,0,4,5,6,0,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63]];
@@ -1710,157 +2021,552 @@
   const _RUN_LEN = [[1,1],[1,2,2],[2,2,2,2],[2,2,2,3,3],[2,2,3,3,3,3],[2,3,3,3,3,3,3],[3,3,3,3,3,3,3,4,5,6,7,8,9,10,11]];
   const _RUN_BITS = [[1,0],[1,1,0],[3,2,1,0],[3,2,1,1,0],[3,2,3,2,1,0],[3,0,1,3,2,5,4],[7,6,5,4,3,2,1,1,1,1,1,1,1,1,1]];
 
-  function H264Mp4Writer(w, h, qpIn = 28) {
+  const _H264_ZZ = new Uint8Array([0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15]);
+  const _CLS = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) { const x = i & 3, y = i >> 2; _CLS[i] = (x & 1) === 0 && (y & 1) === 0 ? 0 : (x & 1) === 1 && (y & 1) === 1 ? 1 : 2; }
+  const _LOX = new Uint8Array([0,1,0,1,2,3,2,3,0,1,0,1,2,3,2,3]);
+  const _LOY = new Uint8Array([0,0,1,1,0,0,1,1,2,2,3,3,2,2,3,3]);
+  const _MFt = [[13107,5243,8066],[11916,4660,7490],[10082,4194,6554],[9362,3647,5825],[8192,3355,5243],[7282,2893,4559]];
+  const _Vt = [[10,16,13],[11,18,14],[13,20,16],[14,23,18],[16,25,20],[18,29,23]];
+  const _QPC_TAB = [29,30,31,32,32,33,34,34,35,35,36,36,37,37,37,38,38,38,39,39,39,39];
+
+  const _INTER_CBP = [0,16,1,2,4,8,32,3,5,10,12,15,47,7,11,13,14,6,9,31,35,37,42,44,33,34,36,40,39,43,45,46,17,18,20,24,19,21,26,28,23,27,29,30,22,25,38,41];
+  const _INTER_CBP_CODE = new Uint8Array(48);
+  for (let i = 0; i < 48; i++) _INTER_CBP_CODE[_INTER_CBP[i]] = i;
+
+  // H.264 Constrained Baseline (CAVLC): IDR + P frames (zero-MV, P_Skip), no deblocking.
+  const H264Mp4Writer = (w, h, qpIn = 20) => {
     w &= ~1; h &= ~1;
     const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16), cw = mbW * 16, ch = mbH * 16, hw = cw >> 1, hh = ch >> 1;
     const QP = Math.max(14, Math.min(46, qpIn | 0));
-    const QPC_TAB = [29,30,31,32,32,33,34,34,35,35,36,36,37,37,37,38,38,38,39,39,39,39];
-    const QPC = QP < 30 ? QP : QPC_TAB[QP - 30];
-    const MFt = [[13107,5243,8066],[11916,4660,7490],[10082,4194,6554],[9362,3647,5825],[8192,3355,5243],[7282,2893,4559]];
-    const Vt = [[10,16,13],[11,18,14],[13,20,16],[14,23,18],[16,25,20],[18,29,23]];
-    const ZZ = [0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15];
-    const CLS = new Uint8Array(16);
-    for (let p = 0; p < 16; p++) { const x = p & 3, y = p >> 2; CLS[p] = (x & 1) === 0 && (y & 1) === 0 ? 0 : (x & 1) === 1 && (y & 1) === 1 ? 1 : 2; }
-    const LUMA_ORDER = [[0,0],[1,0],[0,1],[1,1],[2,0],[3,0],[2,1],[3,1],[0,2],[1,2],[0,3],[1,3],[2,2],[3,2],[2,3],[3,3]];
-    const mkQ = (qp) => ({ qp, mf: MFt[qp % 6], v: Vt[qp % 6], sh: (qp / 6) | 0, qbits: 15 + ((qp / 6) | 0), f: ((1 << (15 + ((qp / 6) | 0))) / 3) | 0 });
+    const QPC = QP < 30 ? QP : _QPC_TAB[QP - 30];
+    const mkQ = (qp) => {
+      const mft = _MFt[qp % 6], vt = _Vt[qp % 6], sh = (qp / 6) | 0, qbits = 15 + sh;
+      const mfMap = new Int32Array(16), vMap = new Int32Array(16);
+      for (let i = 0; i < 16; i++) { mfMap[i] = mft[_CLS[i]]; vMap[i] = vt[_CLS[i]]; }
+      return { qp, mft, mf0: mft[0], v0: vt[0], mfMap, vMap, sh, qbits, f: ((1 << qbits) / 3) | 0, fi: ((1 << qbits) / 6) | 0 };
+    };
     const QL = mkQ(QP), QC = mkQ(QPC);
+    const qLmf = QL.mfMap, qLv = QL.vMap, qLmf0 = QL.mf0, qLv0 = QL.v0, qLf = QL.f, qLfi = QL.fi, qLqb = QL.qbits, qLsh = QL.sh, qLshDC = qLsh - 2;
+    const qCmf = QC.mfMap, qCv = QC.vMap, qCmf0 = QC.mf0, qCv0 = QC.v0, qCf = QC.f, qCfi = QC.fi, qCqb = QC.qbits, qCsh = QC.sh;
+    const zthr = (Q, mf) => (((1 << Q.qbits) - Q.fi - 1) / mf);
+    const safeD = Math.max(0, Math.floor(Math.min(
+      zthr(QL, QL.mft[0]) / 16, zthr(QL, QL.mft[2]) / 24, zthr(QL, QL.mft[1]) / 36,
+      zthr(QC, QC.mft[0]) / 16, zthr(QC, QC.mft[2]) / 24, zthr(QC, QC.mft[1]) / 36,
+      ((2 * ((1 << QC.qbits) - QC.fi) - 1) / QC.mf0) / 64
+    )));
+
     const samples = []; let total = 0;
     const Y = new Uint8Array(cw * ch), U = new Uint8Array(hw * hh), V = new Uint8Array(hw * hh);
-    const rY = new Uint8Array(cw * ch), rU = new Uint8Array(hw * hh), rV = new Uint8Array(hw * hh);
+    const RY = new Uint8Array(cw * ch), RU = new Uint8Array(hw * hh), RV = new Uint8Array(hw * hh);
+    let hasRef = false, fnum = 0;
     const gw = mbW * 4, cgw = mbW * 2, tcY = new Uint8Array(gw * mbH * 4), tcU = new Uint8Array(cgw * mbH * 2), tcV = new Uint8Array(cgw * mbH * 2);
-    function BitW(cap) {
+
+    const escape = (rbsp) => {
+      const out = new Uint8Array(rbsp.length + (rbsp.length >> 1) + 4);
+      let o = 0, zeros = 0;
+      for (let i = 0; i < rbsp.length; i++) {
+        const b = rbsp[i];
+        if (zeros >= 2 && b <= 3) { out[o++] = 3; zeros = 0; }
+        out[o++] = b;
+        zeros = b === 0 ? zeros + 1 : 0;
+      }
+      return out.subarray(0, o);
+    };
+    const mkHdrBitW = (cap) => {
       let buf = new Uint8Array(cap), len = 0, acc = 0, n = 0;
-      const need = (k) => { if (len + k > buf.length) { const nb = new Uint8Array(Math.max(buf.length * 2, len + k + 64)); nb.set(buf.subarray(0, len)); buf = nb; } };
       return {
-        put(v, c) { if (c <= 0) return; need(4); acc = (acc << c) | (v & ((1 << c) - 1)); n += c; while (n >= 8) { n -= 8; buf[len++] = (acc >>> n) & 255; } acc &= (1 << n) - 1; },
+        put(v, c) { acc = (acc << c) | (v & ((1 << c) - 1)); n += c; while (n >= 8) { n -= 8; buf[len++] = (acc >>> n) & 255; } acc &= (1 << n) - 1; },
         bit(b) { this.put(b & 1, 1); }, bits(v, c) { this.put(v, c); },
         ue(v) { v += 1; let l = 0; while ((v >>> (l + 1)) > 0) l++; if (l) this.put(0, l); this.put(v, l + 1); },
         se(v) { this.ue(v <= 0 ? -2 * v : 2 * v - 1); },
         trailing() { this.put(1, 1); if (n) this.put(0, 8 - n); },
         out() { return buf.subarray(0, len); },
       };
-    }
-    const escape = (rbsp) => { const out = new Uint8Array(rbsp.length + (rbsp.length >> 6) + 8); let o = 0, zeros = 0; for (let i = 0; i < rbsp.length; i++) { const b = rbsp[i]; if (zeros >= 2 && b <= 3) { out[o++] = 3; zeros = 0; } out[o++] = b; zeros = b === 0 ? zeros + 1 : 0; } return out.subarray(0, o); };
-    const nal = (hdr, rbsp) => { const e = escape(rbsp), out = new Uint8Array(1 + e.length); out[0] = hdr; out.set(e, 1); return out; };
-    const sps = (() => { const b = BitW(64); b.bits(66,8); b.bits(0xc0,8); b.bits(40,8); b.ue(0); b.ue(0); b.ue(2); b.ue(1); b.bit(0); b.ue(mbW-1); b.ue(mbH-1); b.bit(1); b.bit(1); const cr = (cw-w)>>1, cb = (ch-h)>>1; if (cr||cb){b.bit(1);b.ue(0);b.ue(cr);b.ue(0);b.ue(cb);}else b.bit(0); b.bit(0); b.trailing(); return nal(0x67, b.out()); })();
-    const pps = (() => { const b = BitW(16); b.ue(0); b.ue(0); b.bit(0); b.bit(0); b.ue(0); b.ue(0); b.ue(0); b.bit(0); b.bits(0,2); b.se(0); b.se(0); b.se(0); b.bit(1); b.bit(0); b.bit(0); b.trailing(); return nal(0x68, b.out()); })();
-    const T = new Int32Array(16), res = new Int32Array(16), Wc = new Int32Array(16), dq = new Int32Array(16), rec = new Int32Array(16), dcm = new Int32Array(16), dcz = new Int32Array(16), dcLev = new Int32Array(16), m = new Int32Array(16), f2 = new Int32Array(16);
+    };
+    const sps = (() => {
+      const b = mkHdrBitW(64);
+      b.bits(66, 8); b.bits(0xc0, 8); b.bits(40, 8);
+      b.ue(0); b.ue(0); b.ue(2); b.ue(1); b.bit(0);
+      b.ue(mbW - 1); b.ue(mbH - 1); b.bit(1); b.bit(1);
+      const cr = (cw - w) >> 1, cb = (ch - h) >> 1;
+      if (cr || cb) { b.bit(1); b.ue(0); b.ue(cr); b.ue(0); b.ue(cb); } else b.bit(0);
+      b.bit(1); b.bit(0); b.bit(0); b.bit(1); b.bits(5, 3); b.bit(0);
+      b.bit(1); b.bits(6, 8); b.bits(6, 8); b.bits(6, 8);
+      b.bit(0); b.bit(0); b.bit(0); b.bit(0); b.bit(0); b.bit(0);
+      b.trailing();
+      const e = escape(b.out()), out = new Uint8Array(1 + e.length); out[0] = 0x67; out.set(e, 1); return out;
+    })();
+    const pps = (() => {
+      const b = mkHdrBitW(16);
+      b.ue(0); b.ue(0); b.bit(0); b.bit(0); b.ue(0); b.ue(0); b.ue(0); b.bit(0);
+      b.bits(0, 2); b.se(0); b.se(0); b.se(0); b.bit(1); b.bit(0); b.bit(0); b.trailing();
+      const e = escape(b.out()), out = new Uint8Array(1 + e.length); out[0] = 0x68; out.set(e, 1); return out;
+    })();
+
+    const T = new Int32Array(16), res = new Int32Array(16), Wc = new Int32Array(16), dq = new Int32Array(16), rec = new Int32Array(16);
+    const dcm = new Int32Array(16), dcz = new Int32Array(16), dcLev = new Int32Array(16), m = new Int32Array(16), f2 = new Int32Array(16);
     const acL = Array.from({ length: 16 }, () => new Int32Array(15));
+    const lvL = Array.from({ length: 16 }, () => new Int32Array(16));
+    const nzL = new Uint8Array(16);
     const acC = [[0,1,2,3].map(() => new Int32Array(15)), [0,1,2,3].map(() => new Int32Array(15))];
     const dcC = [new Int32Array(4), new Int32Array(4)];
+    const cPred = [new Int32Array(4), new Int32Array(4)];
+    const _lv = new Int32Array(16), _pos = new Int32Array(16);
+    let rbspBuf = new Uint8Array(Math.max(8192, mbW * mbH * 48)), nalBuf = new Uint8Array(rbspBuf.length + 16);
+    let rbspLen = 0, bAcc = 0, bN = 0;
+
+    const bPut = (v, c) => {
+      if (c <= 0) return;
+      if (rbspLen + 4 > rbspBuf.length) {
+        const nb = new Uint8Array(rbspBuf.length << 1);
+        nb.set(rbspBuf.subarray(0, rbspLen));
+        rbspBuf = nb;
+      }
+      bAcc = (bAcc << c) | (v & ((1 << c) - 1));
+      bN += c;
+      while (bN >= 8) { bN -= 8; rbspBuf[rbspLen++] = (bAcc >>> bN) & 255; }
+      bAcc &= (1 << bN) - 1;
+    };
+    const bUe = (v) => {
+      v += 1;
+      let l = 0;
+      while ((v >>> (l + 1)) > 0) l++;
+      if (l) bPut(0, l);
+      bPut(v, l + 1);
+    };
+    const bSe = (v) => bUe(v <= 0 ? -2 * v : 2 * v - 1);
+
     const fwd4 = (r, W) => {
-      for (let i = 0; i < 4; i++) { const a=r[i*4],b=r[i*4+1],c=r[i*4+2],d=r[i*4+3],s0=a+d,s1=b+c,d0=a-d,d1=b-c; T[i*4]=s0+s1;T[i*4+1]=2*d0+d1;T[i*4+2]=s0-s1;T[i*4+3]=d0-2*d1; }
-      for (let i = 0; i < 4; i++) { const a=T[i],b=T[4+i],c=T[8+i],d=T[12+i],s0=a+d,s1=b+c,d0=a-d,d1=b-c; W[i]=s0+s1;W[4+i]=2*d0+d1;W[8+i]=s0-s1;W[12+i]=d0-2*d1; }
+      for (let i = 0; i < 4; i++) {
+        const j = i << 2, a = r[j], b = r[j + 1], c = r[j + 2], d = r[j + 3];
+        const s0 = a + d, s1 = b + c, d0 = a - d, d1 = b - c;
+        T[j] = s0 + s1; T[j + 1] = 2 * d0 + d1; T[j + 2] = s0 - s1; T[j + 3] = d0 - 2 * d1;
+      }
+      for (let i = 0; i < 4; i++) {
+        const a = T[i], b = T[4 + i], c = T[8 + i], d = T[12 + i];
+        const s0 = a + d, s1 = b + c, d0 = a - d, d1 = b - c;
+        W[i] = s0 + s1; W[4 + i] = 2 * d0 + d1; W[8 + i] = s0 - s1; W[12 + i] = d0 - 2 * d1;
+      }
     };
     const inv4 = (d, out) => {
-      for (let i = 0; i < 4; i++) { const d0=d[i*4],d1=d[i*4+1],d2=d[i*4+2],d3=d[i*4+3],e0=d0+d2,e1=d0-d2,e2=(d1>>1)-d3,e3=d1+(d3>>1); T[i*4]=e0+e3;T[i*4+1]=e1+e2;T[i*4+2]=e1-e2;T[i*4+3]=e0-e3; }
-      for (let i = 0; i < 4; i++) { const d0=T[i],d1=T[4+i],d2=T[8+i],d3=T[12+i],e0=d0+d2,e1=d0-d2,e2=(d1>>1)-d3,e3=d1+(d3>>1); out[i]=(e0+e3+32)>>6;out[4+i]=(e1+e2+32)>>6;out[8+i]=(e1-e2+32)>>6;out[12+i]=(e0-e3+32)>>6; }
+      for (let i = 0; i < 4; i++) {
+        const j = i << 2, d0 = d[j], d1 = d[j + 1], d2 = d[j + 2], d3 = d[j + 3];
+        const e0 = d0 + d2, e1 = d0 - d2, e2 = (d1 >> 1) - d3, e3 = d1 + (d3 >> 1);
+        T[j] = e0 + e3; T[j + 1] = e1 + e2; T[j + 2] = e1 - e2; T[j + 3] = e0 - e3;
+      }
+      for (let i = 0; i < 4; i++) {
+        const d0 = T[i], d1 = T[4 + i], d2 = T[8 + i], d3 = T[12 + i];
+        const e0 = d0 + d2, e1 = d0 - d2, e2 = (d1 >> 1) - d3, e3 = d1 + (d3 >> 1);
+        out[i] = (e0 + e3 + 32) >> 6; out[4 + i] = (e1 + e2 + 32) >> 6;
+        out[8 + i] = (e1 - e2 + 32) >> 6; out[12 + i] = (e0 - e3 + 32) >> 6;
+      }
     };
+    const nCof = (tc, gw_, x, y) => (x > 0 && y > 0 ? (tc[y * gw_ + x - 1] + tc[(y - 1) * gw_ + x] + 1) >> 1 : x > 0 ? tc[y * gw_ + x - 1] : y > 0 ? tc[(y - 1) * gw_ + x] : 0);
     const clip = (v) => (v < 0 ? 0 : v > 255 ? 255 : v);
-    const quant = (absW, mf, f, qbits) => Math.min(2000, (absW * mf + f) >> qbits);
-    const nCof = (tc, gw_, x, y) => (x > 0 && y > 0 ? (tc[y*gw_+x-1]+tc[(y-1)*gw_+x]+1)>>1 : x > 0 ? tc[y*gw_+x-1] : y > 0 ? tc[(y-1)*gw_+x] : 0);
-    function writeBlock(b, coefs, nCoef, maxNum, nC) {
-      let tot = 0, t1 = 0; const lv = [], pos = [];
-      for (let i = nCoef - 1; i >= 0; i--) if (coefs[i] !== 0) { lv.push(coefs[i]); pos.push(i); tot++; }
-      while (t1 < 3 && t1 < tot && (lv[t1] === 1 || lv[t1] === -1)) t1++;
-      const idx = tot * 4 + t1;
-      if (nC < 0) b.put(_CDC_BITS[idx], _CDC_LEN[idx]);
-      else { const tb = nC < 2 ? 0 : nC < 4 ? 1 : nC < 8 ? 2 : 3; b.put(_CT_BITS[tb][idx], _CT_LEN[tb][idx]); }
+
+    const writeBlock = (coefs, nCoef, maxNum, nC) => {
+      let tot = 0, t1 = 0;
+      for (let i = nCoef - 1; i >= 0; i--) {
+        const cv = coefs[i];
+        if (cv !== 0) { _lv[tot] = cv; _pos[tot] = i; tot++; }
+      }
+      while (t1 < 3 && t1 < tot && (_lv[t1] === 1 || _lv[t1] === -1)) t1++;
+      const idx = (tot << 2) + t1;
+      if (nC < 0) bPut(_CDC_BITS[idx], _CDC_LEN[idx]);
+      else { const tb = nC < 2 ? 0 : nC < 4 ? 1 : nC < 8 ? 2 : 3; bPut(_CT_BITS[tb][idx], _CT_LEN[tb][idx]); }
       if (!tot) return 0;
-      for (let i = 0; i < t1; i++) b.put(lv[i] < 0 ? 1 : 0, 1);
+      for (let i = 0; i < t1; i++) bPut(_lv[i] < 0 ? 1 : 0, 1);
       let sl = tot > 10 && t1 < 3 ? 1 : 0;
       for (let i = t1; i < tot; i++) {
-        const lvl = lv[i]; let code = lvl > 0 ? 2 * lvl - 2 : -2 * lvl - 1;
+        const lvl = _lv[i];
+        let code = lvl > 0 ? (lvl << 1) - 2 : (-lvl << 1) - 1;
         if (i === t1 && t1 < 3) code -= 2;
-        if (!sl) { if (code < 14) b.put(1, code + 1); else if (code < 30) { b.put(1, 15); b.put(code - 14, 4); } else { b.put(1, 16); b.put(code - 30, 12); } }
-        else if (code < (15 << sl)) { b.put(1, (code >> sl) + 1); b.put(code & ((1 << sl) - 1), sl); }
-        else { b.put(1, 16); b.put(code - (15 << sl), 12); }
+        if (!sl) {
+          if (code < 14) bPut(1, code + 1);
+          else if (code < 30) { bPut(1, 15); bPut(code - 14, 4); }
+          else { bPut(1, 16); bPut(code - 30, 12); }
+        } else if (code < (15 << sl)) {
+          bPut(1, (code >> sl) + 1); bPut(code & ((1 << sl) - 1), sl);
+        } else {
+          bPut(1, 16); bPut(code - (15 << sl), 12);
+        }
         if (!sl) sl = 1;
         if ((lvl < 0 ? -lvl : lvl) > (3 << (sl - 1)) && sl < 6) sl++;
       }
-      const tz = pos[0] + 1 - tot;
-      if (tot < maxNum) (maxNum === 4 ? b.put(_CTZ_BITS[tot - 1][tz], _CTZ_LEN[tot - 1][tz]) : b.put(_TZ_BITS[tot - 1][tz], _TZ_LEN[tot - 1][tz]));
+      const tz = _pos[0] + 1 - tot;
+      if (tot < maxNum) (maxNum === 4 ? bPut(_CTZ_BITS[tot - 1][tz], _CTZ_LEN[tot - 1][tz]) : bPut(_TZ_BITS[tot - 1][tz], _TZ_LEN[tot - 1][tz]));
       let zl = tz;
-      for (let i = 0; i < tot - 1 && zl > 0; i++) { const run = pos[i] - pos[i + 1] - 1, t = Math.min(zl, 7) - 1; b.put(_RUN_BITS[t][run], _RUN_LEN[t][run]); zl -= run; }
+      for (let i = 0; i < tot - 1 && zl > 0; i++) {
+        const run = _pos[i] - _pos[i + 1] - 1, t = (zl < 7 ? zl : 7) - 1;
+        bPut(_RUN_BITS[t][run], _RUN_LEN[t][run]);
+        zl -= run;
+      }
       return tot;
-    }
+    };
 
-    function addFrame(rgb, srcW, srcH, delayCs) {
-      for (let y = 0; y < ch; y++) { const sy = Math.min(y, h - 1); for (let x = 0; x < cw; x++) { const o = (sy * srcW + Math.min(x, w - 1)) * 3, v = ((66*rgb[o]+129*rgb[o+1]+25*rgb[o+2]+128)>>8)+16; Y[y*cw+x] = v<1?1:v>235?235:v; } }
-      for (let y = 0; y < hh; y++) { const sy = Math.min(y * 2, h - 2); for (let x = 0; x < hw; x++) { const sx = Math.min(x * 2, w - 2); let r=0,g=0,bl=0; for (let dy=0;dy<2;dy++) for (let dx=0;dx<2;dx++){const o=((sy+dy)*srcW+sx+dx)*3;r+=rgb[o];g+=rgb[o+1];bl+=rgb[o+2];} r>>=2;g>>=2;bl>>=2; const u=((-38*r-74*g+112*bl+128)>>8)+128, v=((112*r-94*g-18*bl+128)>>8)+128; U[y*hw+x]=u<1?1:u>240?240:u; V[y*hw+x]=v<1?1:v>240?240:v; } }
-      const b = BitW(Math.max(4096, mbW * mbH * 64));
-      b.ue(0); b.ue(7); b.ue(0); b.bits(0,4); b.ue(samples.length & 0xffff); b.bit(0); b.bit(0); b.se(QP - 26); b.ue(0); b.se(0); b.se(0);
+    const encodeIntra = () => {
       tcY.fill(0); tcU.fill(0); tcV.fill(0);
-      for (let my = 0; my < mbH; my++) for (let mx = 0; mx < mbW; mx++) {
-        const hasL = mx > 0, hasT = my > 0, x0 = mx * 16, y0 = my * 16;
-        let pred = 128;
-        if (hasL || hasT) { let s = 0, c = 0; if (hasT) { const o = (y0 - 1) * cw + x0; for (let i = 0; i < 16; i++) s += rY[o + i]; c += 16; } if (hasL) { for (let i = 0; i < 16; i++) s += rY[(y0 + i) * cw + x0 - 1]; c += 16; } pred = c === 32 ? (s + 16) >> 5 : (s + 8) >> 4; }
-        let anyAC = false;
-        for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
-          for (let y = 0; y < 4; y++) { const o = (y0 + by * 4 + y) * cw + x0 + bx * 4; for (let x = 0; x < 4; x++) res[y * 4 + x] = Y[o + x] - pred; }
-          fwd4(res, Wc); dcm[by * 4 + bx] = Wc[0]; const blk = acL[by * 4 + bx];
-          for (let k = 1; k < 16; k++) { const p = ZZ[k], wv = Wc[p], z = quant(wv < 0 ? -wv : wv, QL.mf[CLS[p]], QL.f, QL.qbits); blk[k - 1] = wv < 0 ? -z : z; if (z) anyAC = true; }
-        }
-        for (let i = 0; i < 4; i++) { const a=dcm[i*4],bq=dcm[i*4+1],c=dcm[i*4+2],d=dcm[i*4+3]; T[i*4]=a+bq+c+d;T[i*4+1]=a+bq-c-d;T[i*4+2]=a-bq-c+d;T[i*4+3]=a-bq+c-d; }
-        for (let i = 0; i < 4; i++) { const a=T[i],bq=T[4+i],c=T[8+i],d=T[12+i]; dcz[i]=a+bq+c+d;dcz[4+i]=a+bq-c-d;dcz[8+i]=a-bq-c+d;dcz[12+i]=a-bq+c-d; }
-        for (let i = 0; i < 16; i++) { const v = dcz[i], z = Math.min(2000, ((v < 0 ? -v : v) * QL.mf[0] + 4 * QL.f) >> (QL.qbits + 2)); dcz[i] = v < 0 ? -z : z; }
-        for (let k = 0; k < 16; k++) dcLev[k] = dcz[ZZ[k]];
-        let cbpC = 0; const cPred = [new Int32Array(4), new Int32Array(4)];
-        for (let p = 0; p < 2; p++) {
-          const S = p === 0 ? U : V, R = p === 0 ? rU : rV, cx0 = mx * 8, cy0 = my * 8, sumT = [0, 0], sumL = [0, 0];
-          if (hasT) for (let i = 0; i < 8; i++) sumT[i >> 2] += R[(cy0 - 1) * hw + cx0 + i];
-          if (hasL) for (let i = 0; i < 8; i++) sumL[i >> 2] += R[(cy0 + i) * hw + cx0 - 1];
-          const pc = cPred[p];
-          pc[0] = hasT && hasL ? (sumT[0]+sumL[0]+4)>>3 : hasT ? (sumT[0]+2)>>2 : hasL ? (sumL[0]+2)>>2 : 128;
-          pc[1] = hasT ? (sumT[1]+2)>>2 : hasL ? (sumL[0]+2)>>2 : 128;
-          pc[2] = hasL ? (sumL[1]+2)>>2 : hasT ? (sumT[0]+2)>>2 : 128;
-          pc[3] = hasT && hasL ? (sumT[1]+sumL[1]+4)>>3 : hasT ? (sumT[1]+2)>>2 : hasL ? (sumL[1]+2)>>2 : 128;
-          const dcv = dcC[p];
-          for (let bi = 0; bi < 4; bi++) {
-            const bx = bi & 1, by = bi >> 1;
-            for (let y = 0; y < 4; y++) { const o = (cy0 + by * 4 + y) * hw + cx0 + bx * 4; for (let x = 0; x < 4; x++) res[y * 4 + x] = S[o + x] - pc[bi]; }
-            fwd4(res, Wc); dcv[bi] = Wc[0]; const blk = acC[p][bi];
-            for (let k = 1; k < 16; k++) { const pp = ZZ[k], wv = Wc[pp], z = quant(wv < 0 ? -wv : wv, QC.mf[CLS[pp]], QC.f, QC.qbits); blk[k - 1] = wv < 0 ? -z : z; if (z) cbpC = 2; }
+      for (let my = 0; my < mbH; my++) {
+        const hasT = my > 0, y0 = my << 4, cy0 = my << 3;
+        for (let mx = 0; mx < mbW; mx++) {
+          const hasL = mx > 0, x0 = mx << 4, cx0 = mx << 3;
+          let pred = 128;
+          if (hasL || hasT) {
+            let s = 0, c = 0;
+            if (hasT) { const o = (y0 - 1) * cw + x0; for (let i = 0; i < 16; i++) s += RY[o + i]; c += 16; }
+            if (hasL) { for (let i = 0; i < 16; i++) s += RY[(y0 + i) * cw + x0 - 1]; c += 16; }
+            pred = c === 32 ? (s + 16) >> 5 : (s + 8) >> 4;
           }
-          const d0=dcv[0],d1=dcv[1],d2=dcv[2],d3=dcv[3], cs=[d0+d1+d2+d3, d0-d1+d2-d3, d0+d1-d2-d3, d0-d1-d2+d3];
-          for (let i = 0; i < 4; i++) { const v = cs[i], z = Math.min(2000, ((v < 0 ? -v : v) * QC.mf[0] + 2 * QC.f) >> (QC.qbits + 1)); dcv[i] = v < 0 ? -z : z; if (z && cbpC < 1) cbpC = 1; }
-        }
-        b.ue(1 + 2 + 4 * cbpC + (anyAC ? 12 : 0)); b.ue(0); b.se(0);
-        writeBlock(b, dcLev, 16, 16, nCof(tcY, gw, mx * 4, my * 4));
-        if (anyAC) for (let bi = 0; bi < 16; bi++) { const gx = mx*4+LUMA_ORDER[bi][0], gy = my*4+LUMA_ORDER[bi][1]; tcY[gy*gw+gx] = writeBlock(b, acL[LUMA_ORDER[bi][1]*4+LUMA_ORDER[bi][0]], 15, 15, nCof(tcY, gw, gx, gy)); }
-        if (cbpC > 0) { writeBlock(b, dcC[0], 4, 4, -1); writeBlock(b, dcC[1], 4, 4, -1); }
-        if (cbpC === 2) for (let p = 0; p < 2; p++) { const tc = p === 0 ? tcU : tcV; for (let bi = 0; bi < 4; bi++) { const gx = mx*2+(bi&1), gy = my*2+(bi>>1); tc[gy*cgw+gx] = writeBlock(b, acC[p][bi], 15, 15, nCof(tc, cgw, gx, gy)); } }
-        for (let k = 0; k < 16; k++) m[ZZ[k]] = dcLev[k];
-        for (let i = 0; i < 4; i++) { const a=m[i*4],bq=m[i*4+1],c=m[i*4+2],d=m[i*4+3]; T[i*4]=a+bq+c+d;T[i*4+1]=a+bq-c-d;T[i*4+2]=a-bq-c+d;T[i*4+3]=a-bq+c-d; }
-        for (let i = 0; i < 4; i++) { const a=T[i],bq=T[4+i],c=T[8+i],d=T[12+i]; f2[i]=a+bq+c+d;f2[4+i]=a+bq-c-d;f2[8+i]=a-bq-c+d;f2[12+i]=a-bq+c-d; }
-        for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
-          dq.fill(0); dq[0] = (f2[by * 4 + bx] * QL.v[0]) << (QL.sh - 2);
-          if (anyAC) { const blk = acL[by * 4 + bx]; for (let k = 1; k < 16; k++) { const p = ZZ[k]; dq[p] = (blk[k - 1] * QL.v[CLS[p]]) << QL.sh; } }
-          inv4(dq, rec);
-          for (let y = 0; y < 4; y++) { const o = (y0 + by * 4 + y) * cw + x0 + bx * 4; for (let x = 0; x < 4; x++) rY[o + x] = clip(pred + rec[y * 4 + x]); }
-        }
-        for (let p = 0; p < 2; p++) {
-          const R = p === 0 ? rU : rV, cx0 = mx * 8, cy0 = my * 8, l = dcC[p], fs = [l[0]+l[1]+l[2]+l[3], l[0]-l[1]+l[2]-l[3], l[0]+l[1]-l[2]-l[3], l[0]-l[1]-l[2]+l[3]];
-          for (let bi = 0; bi < 4; bi++) {
-            const bx = bi & 1, by = bi >> 1; dq.fill(0); dq[0] = cbpC > 0 ? ((fs[bi] * QC.v[0]) << QC.sh) >> 1 : 0;
-            if (cbpC === 2) { const blk = acC[p][bi]; for (let k = 1; k < 16; k++) { const pp = ZZ[k]; dq[pp] = (blk[k - 1] * QC.v[CLS[pp]]) << QC.sh; } }
-            inv4(dq, rec); const pc = cPred[p][bi];
-            for (let y = 0; y < 4; y++) { const o = (cy0 + by * 4 + y) * hw + cx0 + bx * 4; for (let x = 0; x < 4; x++) R[o + x] = clip(pc + rec[y * 4 + x]); }
+          let anyAC = false;
+          for (let by = 0; by < 4; by++) {
+            const by4 = by << 2;
+            for (let bx = 0; bx < 4; bx++) {
+              const bx4 = bx << 2;
+              for (let y = 0; y < 4; y++) {
+                const o = (y0 + by4 + y) * cw + x0 + bx4, ro = y << 2;
+                res[ro] = Y[o] - pred; res[ro + 1] = Y[o + 1] - pred;
+                res[ro + 2] = Y[o + 2] - pred; res[ro + 3] = Y[o + 3] - pred;
+              }
+              fwd4(res, Wc);
+              dcm[by4 + bx] = Wc[0];
+              const blk = acL[by4 + bx];
+              for (let k = 1; k < 16; k++) {
+                const pz = _H264_ZZ[k], wv = Wc[pz];
+                let z = ((wv < 0 ? -wv : wv) * qLmf[pz] + qLf) >> qLqb;
+                if (z > 2000) z = 2000;
+                blk[k - 1] = wv < 0 ? -z : z;
+                if (z) anyAC = true;
+              }
+            }
+          }
+          for (let i = 0; i < 4; i++) {
+            const j = i << 2, a = dcm[j], bq = dcm[j + 1], c = dcm[j + 2], d = dcm[j + 3];
+            T[j] = a + bq + c + d; T[j + 1] = a + bq - c - d; T[j + 2] = a - bq - c + d; T[j + 3] = a - bq + c - d;
+          }
+          for (let i = 0; i < 4; i++) {
+            const a = T[i], bq = T[4 + i], c = T[8 + i], d = T[12 + i];
+            dcz[i] = a + bq + c + d; dcz[4 + i] = a + bq - c - d; dcz[8 + i] = a - bq - c + d; dcz[12 + i] = a - bq + c - d;
+          }
+          for (let i = 0; i < 16; i++) {
+            const v = dcz[i];
+            let z = ((v < 0 ? -v : v) * qLmf0 + (qLf << 2)) >> (qLqb + 2);
+            if (z > 2000) z = 2000;
+            dcz[i] = v < 0 ? -z : z;
+          }
+          for (let k = 0; k < 16; k++) dcLev[k] = dcz[_H264_ZZ[k]];
+
+          let cbpC = 0;
+          for (let pp = 0; pp < 2; pp++) {
+            const S = pp === 0 ? U : V, R = pp === 0 ? RU : RV;
+            let sT0 = 0, sT1 = 0, sL0 = 0, sL1 = 0;
+            if (hasT) {
+              const o = (cy0 - 1) * hw + cx0;
+              sT0 = R[o] + R[o + 1] + R[o + 2] + R[o + 3];
+              sT1 = R[o + 4] + R[o + 5] + R[o + 6] + R[o + 7];
+            }
+            if (hasL) {
+              const o = cy0 * hw + cx0 - 1;
+              sL0 = R[o] + R[o + hw] + R[o + 2 * hw] + R[o + 3 * hw];
+              sL1 = R[o + 4 * hw] + R[o + 5 * hw] + R[o + 6 * hw] + R[o + 7 * hw];
+            }
+            const pc = cPred[pp];
+            pc[0] = hasT && hasL ? (sT0 + sL0 + 4) >> 3 : hasT ? (sT0 + 2) >> 2 : hasL ? (sL0 + 2) >> 2 : 128;
+            pc[1] = hasT ? (sT1 + 2) >> 2 : hasL ? (sL0 + 2) >> 2 : 128;
+            pc[2] = hasL ? (sL1 + 2) >> 2 : hasT ? (sT0 + 2) >> 2 : 128;
+            pc[3] = hasT && hasL ? (sT1 + sL1 + 4) >> 3 : hasT ? (sT1 + 2) >> 2 : hasL ? (sL1 + 2) >> 2 : 128;
+            const dcv = dcC[pp];
+            for (let bi = 0; bi < 4; bi++) {
+              const bx4 = (bi & 1) << 2, by4 = (bi >> 1) << 2, p0 = pc[bi];
+              for (let y = 0; y < 4; y++) {
+                const o = (cy0 + by4 + y) * hw + cx0 + bx4, ro = y << 2;
+                res[ro] = S[o] - p0; res[ro + 1] = S[o + 1] - p0;
+                res[ro + 2] = S[o + 2] - p0; res[ro + 3] = S[o + 3] - p0;
+              }
+              fwd4(res, Wc);
+              dcv[bi] = Wc[0];
+              const blk = acC[pp][bi];
+              for (let k = 1; k < 16; k++) {
+                const pz = _H264_ZZ[k], wv = Wc[pz];
+                let z = ((wv < 0 ? -wv : wv) * qCmf[pz] + qCf) >> qCqb;
+                if (z > 2000) z = 2000;
+                blk[k - 1] = wv < 0 ? -z : z;
+                if (z) cbpC = 2;
+              }
+            }
+            const d0 = dcv[0], d1 = dcv[1], d2 = dcv[2], d3 = dcv[3];
+            for (let i = 0; i < 4; i++) {
+              const cv = i === 0 ? d0 + d1 + d2 + d3 : i === 1 ? d0 - d1 + d2 - d3 : i === 2 ? d0 + d1 - d2 - d3 : d0 - d1 - d2 + d3;
+              let z = ((cv < 0 ? -cv : cv) * qCmf0 + (qCf << 1)) >> (qCqb + 1);
+              if (z > 2000) z = 2000;
+              dcv[i] = cv < 0 ? -z : z;
+              if (z && cbpC < 1) cbpC = 1;
+            }
+          }
+
+          bUe(1 + 2 + (cbpC << 2) + (anyAC ? 12 : 0)); bUe(0); bSe(0);
+          writeBlock(dcLev, 16, 16, nCof(tcY, gw, mx << 2, my << 2));
+          if (anyAC) {
+            for (let bi = 0; bi < 16; bi++) {
+              const lx = _LOX[bi], ly = _LOY[bi], gx = (mx << 2) + lx, gy = (my << 2) + ly;
+              tcY[gy * gw + gx] = writeBlock(acL[(ly << 2) + lx], 15, 15, nCof(tcY, gw, gx, gy));
+            }
+          }
+          if (cbpC > 0) { writeBlock(dcC[0], 4, 4, -1); writeBlock(dcC[1], 4, 4, -1); }
+          if (cbpC === 2) {
+            for (let pp = 0; pp < 2; pp++) {
+              const tc = pp === 0 ? tcU : tcV;
+              for (let bi = 0; bi < 4; bi++) {
+                const gx = (mx << 1) + (bi & 1), gy = (my << 1) + (bi >> 1);
+                tc[gy * cgw + gx] = writeBlock(acC[pp][bi], 15, 15, nCof(tc, cgw, gx, gy));
+              }
+            }
+          }
+
+          for (let k = 0; k < 16; k++) m[_H264_ZZ[k]] = dcLev[k];
+          for (let i = 0; i < 4; i++) {
+            const j = i << 2, a = m[j], bq = m[j + 1], c = m[j + 2], d = m[j + 3];
+            T[j] = a + bq + c + d; T[j + 1] = a + bq - c - d; T[j + 2] = a - bq - c + d; T[j + 3] = a - bq + c - d;
+          }
+          for (let i = 0; i < 4; i++) {
+            const a = T[i], bq = T[4 + i], c = T[8 + i], d = T[12 + i];
+            f2[i] = a + bq + c + d; f2[4 + i] = a + bq - c - d; f2[8 + i] = a - bq - c + d; f2[12 + i] = a - bq + c - d;
+          }
+          for (let bi = 0; bi < 16; bi++) {
+            const ox = x0 + ((bi & 3) << 2), oy = y0 + ((bi >> 2) << 2);
+            const dc = ((f2[bi] * qLv0) << qLshDC);
+            if (!anyAC) {
+              const v = clip(pred + ((dc + 32) >> 6));
+              for (let y = 0; y < 4; y++) { const o = (oy + y) * cw + ox; RY[o] = v; RY[o + 1] = v; RY[o + 2] = v; RY[o + 3] = v; }
+            } else {
+              dq.fill(0); dq[0] = dc;
+              const blk = acL[bi];
+              for (let k = 1; k < 16; k++) { const cv = blk[k - 1]; if (cv) { const pz = _H264_ZZ[k]; dq[pz] = (cv * qLv[pz]) << qLsh; } }
+              inv4(dq, rec);
+              for (let y = 0; y < 4; y++) {
+                const o = (oy + y) * cw + ox, ro = y << 2;
+                RY[o] = clip(pred + rec[ro]); RY[o + 1] = clip(pred + rec[ro + 1]);
+                RY[o + 2] = clip(pred + rec[ro + 2]); RY[o + 3] = clip(pred + rec[ro + 3]);
+              }
+            }
+          }
+          for (let pp = 0; pp < 2; pp++) {
+            const R = pp === 0 ? RU : RV, pc = cPred[pp], l = dcC[pp];
+            const l0 = l[0], l1 = l[1], l2 = l[2], l3 = l[3];
+            for (let bi = 0; bi < 4; bi++) {
+              const fv = bi === 0 ? l0 + l1 + l2 + l3 : bi === 1 ? l0 - l1 + l2 - l3 : bi === 2 ? l0 + l1 - l2 - l3 : l0 - l1 - l2 + l3;
+              const dc = cbpC > 0 ? (((fv * qCv0) << qCsh) >> 1) : 0;
+              const ox = cx0 + ((bi & 1) << 2), oy = cy0 + ((bi >> 1) << 2), p0 = pc[bi];
+              if (cbpC !== 2) {
+                const v = clip(p0 + ((dc + 32) >> 6));
+                for (let y = 0; y < 4; y++) { const o = (oy + y) * hw + ox; R[o] = v; R[o + 1] = v; R[o + 2] = v; R[o + 3] = v; }
+              } else {
+                dq.fill(0); dq[0] = dc;
+                const blk = acC[pp][bi];
+                for (let k = 1; k < 16; k++) { const cv = blk[k - 1]; if (cv) { const pz = _H264_ZZ[k]; dq[pz] = (cv * qCv[pz]) << qCsh; } }
+                inv4(dq, rec);
+                for (let y = 0; y < 4; y++) {
+                  const o = (oy + y) * hw + ox, ro = y << 2;
+                  R[o] = clip(p0 + rec[ro]); R[o + 1] = clip(p0 + rec[ro + 1]);
+                  R[o + 2] = clip(p0 + rec[ro + 2]); R[o + 3] = clip(p0 + rec[ro + 3]);
+                }
+              }
+            }
           }
         }
       }
-      b.trailing();
-      const n = nal(0x65, b.out()), smp = new Uint8Array(4 + n.length);
-      wr32(smp, 0, n.length); smp.set(n, 4);
-      samples.push({ data: smp, dur: Math.max(1, delayCs | 0) });
+    };
+
+    const encodeP = () => {
+      tcY.fill(0); tcU.fill(0); tcV.fill(0);
+      let skipRun = 0;
+      for (let my = 0; my < mbH; my++) {
+        const y0 = my << 4, cy0 = my << 3;
+        for (let mx = 0; mx < mbW; mx++) {
+          const x0 = mx << 4, cx0 = mx << 3;
+          let mxd = 0;
+          for (let y = 0; y < 16 && mxd <= safeD; y++) {
+            const o = (y0 + y) * cw + x0;
+            for (let x = 0; x < 16; x++) { let d = Y[o + x] - RY[o + x]; if (d < 0) d = -d; if (d > mxd) mxd = d; }
+          }
+          for (let y = 0; y < 8 && mxd <= safeD; y++) {
+            const o = (cy0 + y) * hw + cx0;
+            for (let x = 0; x < 8; x++) {
+              let d = U[o + x] - RU[o + x]; if (d < 0) d = -d; if (d > mxd) mxd = d;
+              d = V[o + x] - RV[o + x]; if (d < 0) d = -d; if (d > mxd) mxd = d;
+            }
+          }
+          if (mxd <= safeD) { skipRun++; continue; }
+
+          let cbpL = 0;
+          for (let bi = 0; bi < 16; bi++) {
+            const ox = x0 + ((bi & 3) << 2), oy = y0 + ((bi >> 2) << 2);
+            for (let y = 0; y < 4; y++) {
+              const o = (oy + y) * cw + ox, ro = y << 2;
+              res[ro] = Y[o] - RY[o]; res[ro + 1] = Y[o + 1] - RY[o + 1];
+              res[ro + 2] = Y[o + 2] - RY[o + 2]; res[ro + 3] = Y[o + 3] - RY[o + 3];
+            }
+            fwd4(res, Wc);
+            const lv = lvL[bi];
+            let nz = 0;
+            for (let k = 0; k < 16; k++) {
+              const pz = _H264_ZZ[k], wv = Wc[pz];
+              let z = ((wv < 0 ? -wv : wv) * qLmf[pz] + qLfi) >> qLqb;
+              if (z > 2000) z = 2000;
+              lv[k] = wv < 0 ? -z : z;
+              nz |= z;
+            }
+            nzL[bi] = nz ? 1 : 0;
+            if (nz) cbpL |= 1 << (((bi >> 3) << 1) + ((bi & 3) >> 1));
+          }
+          let cbpC = 0;
+          for (let pp = 0; pp < 2; pp++) {
+            const S = pp === 0 ? U : V, R = pp === 0 ? RU : RV, dcv = dcC[pp];
+            for (let bi = 0; bi < 4; bi++) {
+              const ox = cx0 + ((bi & 1) << 2), oy = cy0 + ((bi >> 1) << 2);
+              for (let y = 0; y < 4; y++) {
+                const o = (oy + y) * hw + ox, ro = y << 2;
+                res[ro] = S[o] - R[o]; res[ro + 1] = S[o + 1] - R[o + 1];
+                res[ro + 2] = S[o + 2] - R[o + 2]; res[ro + 3] = S[o + 3] - R[o + 3];
+              }
+              fwd4(res, Wc);
+              dcv[bi] = Wc[0];
+              const blk = acC[pp][bi];
+              for (let k = 1; k < 16; k++) {
+                const pz = _H264_ZZ[k], wv = Wc[pz];
+                let z = ((wv < 0 ? -wv : wv) * qCmf[pz] + qCfi) >> qCqb;
+                if (z > 2000) z = 2000;
+                blk[k - 1] = wv < 0 ? -z : z;
+                if (z) cbpC = 2;
+              }
+            }
+            const d0 = dcv[0], d1 = dcv[1], d2 = dcv[2], d3 = dcv[3];
+            for (let i = 0; i < 4; i++) {
+              const cv = i === 0 ? d0 + d1 + d2 + d3 : i === 1 ? d0 - d1 + d2 - d3 : i === 2 ? d0 + d1 - d2 - d3 : d0 - d1 - d2 + d3;
+              let z = ((cv < 0 ? -cv : cv) * qCmf0 + (qCfi << 1)) >> (qCqb + 1);
+              if (z > 2000) z = 2000;
+              dcv[i] = cv < 0 ? -z : z;
+              if (z && cbpC < 1) cbpC = 1;
+            }
+          }
+          if (!cbpL && !cbpC) { skipRun++; continue; }
+
+          bUe(skipRun); skipRun = 0;
+          bUe(0); bSe(0); bSe(0);
+          bUe(_INTER_CBP_CODE[cbpL | (cbpC << 4)]);
+          bSe(0);
+          for (let i8 = 0; i8 < 4; i8++) {
+            if (!((cbpL >> i8) & 1)) continue;
+            for (let j = 0; j < 4; j++) {
+              const blk = (i8 << 2) + j, lx = _LOX[blk], ly = _LOY[blk], gx = (mx << 2) + lx, gy = (my << 2) + ly;
+              tcY[gy * gw + gx] = writeBlock(lvL[(ly << 2) + lx], 16, 16, nCof(tcY, gw, gx, gy));
+            }
+          }
+          if (cbpC > 0) { writeBlock(dcC[0], 4, 4, -1); writeBlock(dcC[1], 4, 4, -1); }
+          if (cbpC === 2) {
+            for (let pp = 0; pp < 2; pp++) {
+              const tc = pp === 0 ? tcU : tcV;
+              for (let bi = 0; bi < 4; bi++) {
+                const gx = (mx << 1) + (bi & 1), gy = (my << 1) + (bi >> 1);
+                tc[gy * cgw + gx] = writeBlock(acC[pp][bi], 15, 15, nCof(tc, cgw, gx, gy));
+              }
+            }
+          }
+
+          for (let bi = 0; bi < 16; bi++) {
+            if (!nzL[bi]) continue;
+            const lv = lvL[bi];
+            for (let k = 0; k < 16; k++) { const pz = _H264_ZZ[k]; dq[pz] = (lv[k] * qLv[pz]) << qLsh; }
+            inv4(dq, rec);
+            const ox = x0 + ((bi & 3) << 2), oy = y0 + ((bi >> 2) << 2);
+            for (let y = 0; y < 4; y++) {
+              const o = (oy + y) * cw + ox, ro = y << 2;
+              RY[o] = clip(RY[o] + rec[ro]); RY[o + 1] = clip(RY[o + 1] + rec[ro + 1]);
+              RY[o + 2] = clip(RY[o + 2] + rec[ro + 2]); RY[o + 3] = clip(RY[o + 3] + rec[ro + 3]);
+            }
+          }
+          if (cbpC > 0) {
+            for (let pp = 0; pp < 2; pp++) {
+              const R = pp === 0 ? RU : RV, l = dcC[pp];
+              const l0 = l[0], l1 = l[1], l2 = l[2], l3 = l[3];
+              for (let bi = 0; bi < 4; bi++) {
+                const fv = bi === 0 ? l0 + l1 + l2 + l3 : bi === 1 ? l0 - l1 + l2 - l3 : bi === 2 ? l0 + l1 - l2 - l3 : l0 - l1 - l2 + l3;
+                const dc = ((fv * qCv0) << qCsh) >> 1;
+                dq.fill(0); dq[0] = dc;
+                let any = dc !== 0;
+                if (cbpC === 2) {
+                  const blk = acC[pp][bi];
+                  for (let k = 1; k < 16; k++) { const cv = blk[k - 1]; if (cv) { const pz = _H264_ZZ[k]; dq[pz] = (cv * qCv[pz]) << qCsh; any = true; } }
+                }
+                if (!any) continue;
+                inv4(dq, rec);
+                const ox = cx0 + ((bi & 1) << 2), oy = cy0 + ((bi >> 1) << 2);
+                for (let y = 0; y < 4; y++) {
+                  const o = (oy + y) * hw + ox, ro = y << 2;
+                  R[o] = clip(R[o] + rec[ro]); R[o + 1] = clip(R[o + 1] + rec[ro + 1]);
+                  R[o + 2] = clip(R[o + 2] + rec[ro + 2]); R[o + 3] = clip(R[o + 3] + rec[ro + 3]);
+                }
+              }
+            }
+          }
+        }
+      }
+      if (skipRun > 0) bUe(skipRun);
+    };
+
+    const sceneCut = () => {
+      let sum = 0, cnt = 0;
+      for (let y = 0; y < ch; y += 4) {
+        const o = y * cw;
+        for (let x = 0; x < cw; x += 4) { const d = Y[o + x] - RY[o + x]; sum += d < 0 ? -d : d; cnt++; }
+      }
+      return sum / cnt > 24;
+    };
+
+    const extendLast = (delayCs) => {
+      if (!samples.length) return false;
+      samples[samples.length - 1].dur += Math.max(1, delayCs | 0);
+      return true;
+    };
+
+    const addFrame = (delayCs, forceIntra = false) => {
+      const intra = forceIntra || !hasRef || sceneCut();
+      rbspLen = 0; bAcc = 0; bN = 0;
+      if (intra) {
+        bUe(0); bUe(7); bUe(0); bPut(0, 4); bUe(samples.length & 0xffff);
+        bPut(0, 1); bPut(0, 1); bSe(QP - 26); bUe(1);
+        encodeIntra();
+        fnum = 1;
+      } else {
+        bUe(0); bUe(5); bUe(0); bPut(fnum, 4);
+        bPut(0, 1); bPut(0, 1); bPut(0, 1); bSe(QP - 26); bUe(1);
+        encodeP();
+        fnum = (fnum + 1) & 15;
+      }
+      hasRef = true;
+      bPut(1, 1);
+      if (bN) bPut(0, 8 - bN);
+      const needNal = 5 + rbspLen + (rbspLen >> 1) + 4;
+      if (nalBuf.length < needNal) nalBuf = new Uint8Array(needNal);
+      nalBuf[4] = intra ? 0x65 : 0x41;
+      let o = 5, zeros = 0;
+      for (let i = 0; i < rbspLen; i++) {
+        const by = rbspBuf[i];
+        if (zeros >= 2 && by <= 3) { nalBuf[o++] = 3; zeros = 0; }
+        nalBuf[o++] = by;
+        zeros = by === 0 ? zeros + 1 : 0;
+      }
+      wr32(nalBuf, 0, o - 4);
+      const smp = nalBuf.slice(0, o);
+      samples.push({ data: smp, dur: Math.max(1, delayCs | 0), sync: intra });
       total += smp.length;
       return total;
-    }
+    };
 
-    function finish() {
+    const finish = () => {
       const u32 = (v) => new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]);
       const u16 = (v) => new Uint8Array([(v >>> 8) & 255, v & 255]);
-      const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let q = 0; for (const x of p) { o.set(x, q); q += x.length; } return o; };
+      const cat = (...arr) => { const o = new Uint8Array(arr.reduce((n, x) => n + x.length, 0)); let q = 0; for (const x of arr) { o.set(x, q); q += x.length; } return o; };
       const full = (type, ver, parts) => makeBox(type, [u32(ver), ...parts]);
       const TS = 100, dur = samples.reduce((n, s) => n + s.dur, 0);
       const ftyp = makeBox("ftyp", [ascii("isom"), u32(512), ascii("isom"), ascii("iso2"), ascii("avc1"), ascii("mp41")]);
@@ -1868,22 +2574,24 @@
       const matrix = cat(u32(0x10000),u32(0),u32(0),u32(0),u32(0x10000),u32(0),u32(0),u32(0),u32(0x40000000));
       const avcC = makeBox("avcC", [new Uint8Array([1,sps[1],sps[2],sps[3],0xff,0xe1]),u16(sps.length),sps,new Uint8Array([1]),u16(pps.length),pps]);
       const avc1 = makeBox("avc1", [new Uint8Array(6),u16(1),new Uint8Array(16),u16(w),u16(h),u32(0x480000),u32(0x480000),u32(0),u16(1),new Uint8Array(32),u16(0x18),u16(0xffff),avcC]);
-      const runs = []; for (const s of samples) { const l = runs[runs.length-1]; if (l && l[1]===s.dur) l[0]++; else runs.push([1,s.dur]); }
+      const runs = []; for (const s of samples) { const l = runs[runs.length - 1]; if (l && l[1] === s.dur) l[0]++; else runs.push([1, s.dur]); }
       const stts = full("stts",0,[u32(runs.length),...runs.map((r)=>cat(u32(r[0]),u32(r[1])))]);
+      const syncIdx = []; samples.forEach((s, i) => { if (s.sync) syncIdx.push(i + 1); });
+      const stss = full("stss",0,[u32(syncIdx.length),...syncIdx.map((i)=>u32(i))]);
       const stsc = full("stsc",0,[u32(1),u32(1),u32(samples.length),u32(1)]);
       const stsz = full("stsz",0,[u32(0),u32(samples.length),...samples.map((s)=>u32(s.data.length))]);
       const stco = full("stco",0,[u32(1),u32(ftyp.length+8)]);
-      const minf = makeBox("minf",[full("vmhd",1,[new Uint8Array(8)]),makeBox("dinf",[full("dref",0,[u32(1),full("url ",1,[])])]),makeBox("stbl",[full("stsd",0,[u32(1),avc1]),stts,stsc,stsz,stco])]);
+      const minf = makeBox("minf",[full("vmhd",1,[new Uint8Array(8)]),makeBox("dinf",[full("dref",0,[u32(1),full("url ",1,[])])]),makeBox("stbl",[full("stsd",0,[u32(1),avc1]),stts,stss,stsc,stsz,stco])]);
       const mdia = makeBox("mdia",[full("mdhd",0,[u32(0),u32(0),u32(TS),u32(dur),u16(0x55c4),u16(0)]),full("hdlr",0,[u32(0),ascii("vide"),new Uint8Array(12),new Uint8Array([86,105,100,101,111,0])]),minf]);
       const trak = makeBox("trak",[full("tkhd",3,[u32(0),u32(0),u32(1),u32(0),u32(dur),new Uint8Array(8),u16(0),u16(0),u16(0),u16(0),matrix,u32(w<<16),u32(h<<16)]),mdia]);
       const moov = makeBox("moov",[full("mvhd",0,[u32(0),u32(0),u32(TS),u32(dur),u32(0x10000),u16(0x100),new Uint8Array(10),matrix,new Uint8Array(24),u32(2)]),trak]);
-      const out = new Uint8Array(ftyp.length+mdatHead.length+total+moov.length);
-      let p = 0; out.set(ftyp,p);p+=ftyp.length; out.set(mdatHead,p);p+=mdatHead.length;
-      for (const s of samples) { out.set(s.data,p);p+=s.data.length; } out.set(moov,p);
+      const out = new Uint8Array(ftyp.length + mdatHead.length + total + moov.length);
+      let pp = 0; out.set(ftyp, pp); pp += ftyp.length; out.set(mdatHead, pp); pp += mdatHead.length;
+      for (const s of samples) { out.set(s.data, pp); pp += s.data.length; } out.set(moov, pp);
       return out;
-    }
-    return { addFrame, finish, get count() { return samples.length; } };
-  }
+    };
+    return { Y, U, V, RY, RU, RV, cw, ch, hw, hh, addFrame, extendLast, finish, get count() { return samples.length; }, get bytes() { return total; } };
+  };
 
   function sampleUgoiraFrames(frames, maxFrames = 45) {
     const list = Array.isArray(frames) ? frames : [];
@@ -2053,34 +2761,85 @@
   }
 
 
-  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress) {
+  const MAX_UGOIRA_FRAMES = Infinity;
+
+  async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress, isHd = false) {
     if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
     if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
     const fileMap = await parseZipStoreMap(zipBytes);
     if (!fileMap) return null;
+    const list = ugoiraMeta.frames.filter((f) => fileMap.has(f.file));
+    if (!list.length) return null;
     const yieldUi = () => new Promise((r) => setTimeout(r, 0));
+    const qps = isHd ? [20, 24, 28, 32, 36, 40, 44] : [18, 22, 26, 30, 34, 38, 42];
+    const sameBytes = (a, b) => {
+      if (a === b) return true;
+      if (!a || !b || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      return true;
+    };
     try {
-      let rgbBuf = null;
-      const first = ugoiraMeta.frames[0] && fileMap.get(ugoiraMeta.frames[0].file);
-      if (!first) return null;
-      const f0 = decodeJpegHalf(first.data, rgbBuf);
-      const W = f0.w & ~1, H = f0.h & ~1;
-      if (W < 16 || H < 16) return null;
-      const picked = sampleUgoiraFrames(ugoiraMeta.frames, 45);
-      for (const pf of picked) { if (!fileMap.get(pf.file)) return null; }
-      const wr = H264Mp4Writer(W, H, 28);
-      for (let i = 0; i < picked.length; i++) {
-        job?.check();
-        const frame = decodeJpegHalf(fileMap.get(picked[i].file).data, rgbBuf);
-        if (frame.w !== f0.w || frame.h !== f0.h) return null;
-        rgbBuf = frame.rgb;
-        wr.addFrame(frame.rgb, frame.w, frame.h, picked[i].delayCs);
-        if (wr.finish().length > maxMp4Bytes) return null;
-        if (onProgress) onProgress(Math.min(99, Math.floor(((i + 1) * 100) / picked.length)));
-        await yieldUi();
+      const baseCap = Math.min(list.length, MAX_UGOIRA_FRAMES);
+      const capList = [...new Set([
+        baseCap,
+        Math.max(1, Math.floor(baseCap * 0.75)),
+        Math.max(1, Math.floor(baseCap * 0.5)),
+      ])];
+
+      for (const maxFrames of capList) {
+        const picked = [];
+        for (let k = 0; k < maxFrames; k++) {
+          const s = Math.floor((k * list.length) / maxFrames);
+          const e = Math.floor(((k + 1) * list.length) / maxFrames);
+          let delayMs = 0;
+          for (let j = s; j < e; j++) delayMs += Number(list[j].delay ?? 40);
+          picked.push({ file: list[s].file, delayCs: Math.max(1, Math.round(delayMs / 10)) });
+        }
+
+        let s0, sLast;
+        try {
+          s0 = probeJpegSize(fileMap.get(picked[0].file).data);
+          sLast = probeJpegSize(fileMap.get(picked[picked.length - 1].file).data);
+        } catch (_) { break; }
+        const W = s0.w & ~1, H = s0.h & ~1;
+        if (W < 16 || H < 16 || s0.w !== sLast.w || s0.h !== sLast.h) break;
+
+        let lastYield = Date.now(), lastToast = 0;
+        for (let qi = 0; qi < qps.length; qi++) {
+          const qp = qps[qi];
+          const wr = H264Mp4Writer(W, H, qp);
+          let over = false, firstSz = 0, coded = 0, prevData = null;
+          for (let i = 0; i < picked.length; i++) {
+            job?.check();
+            const data = fileMap.get(picked[i].file).data;
+            if (prevData && sameBytes(data, prevData) && wr.extendLast(picked[i].delayCs)) continue;
+            prevData = data;
+            decodeJpegToYuv420(data, wr.Y, wr.U, wr.V, W, H, wr.cw, wr.ch, wr.hw, wr.hh);
+            const sz = wr.addFrame(picked[i].delayCs);
+            coded++;
+            if (coded === 1) firstSz = sz;
+            if (sz + 4096 > maxMp4Bytes) { over = true; break; }
+            if (coded >= 4) {
+              const avg = (sz - firstSz) / (coded - 1);
+              if (sz + avg * (picked.length - 1 - i) * 0.9 > maxMp4Bytes * 1.15) { over = true; break; }
+            }
+            const now = Date.now();
+            if (i === picked.length - 1 || now - lastYield >= 120) {
+              lastYield = now;
+              if (onProgress && (now - lastToast >= 350 || i === picked.length - 1)) {
+                lastToast = now;
+                const pct = Math.floor(((i + 1) * 100) / picked.length);
+                onProgress(pct, `MP4 ${W}x${H} QP${qp}: ${pct}%`);
+              }
+              await yieldUi();
+            }
+          }
+          if (over) continue;
+          const out = wr.finish();
+          if (out.length <= maxMp4Bytes) return out;
+        }
       }
-      const out = wr.finish();
-      return out.length <= maxMp4Bytes ? out : null;
+      return null;
     } catch (e) {
       if (e?.message === CANCELLED || job?.cancelled) throw e;
       return null;
@@ -2170,31 +2929,38 @@
       const hasOrig = origUrl !== ugoira.src;
 
       // Telecharge le zip `src` puis encode : un seul format (celui des reglages), l'autre en secours.
-      const buildUgoira = async (src, jb) => {
-        setProgress(t.downloading(0));
-        const zipDl = await downloadPixivBytes(
-          src, baseName, 25 * MB, jb, (pct) => setProgress(t.downloading(pct)), PIXIV_UA, true
-        );
-        jb?.check();
-        if (!zipDl?.ok || !zipDl.bytes) {
-          errorsLog?.push(`Pixiv ugoira zip: ${zipDl?.tooLarge ? "too large" : zipDl?.error || "unavailable"}`);
-          return null;
+      const buildUgoira = async (src, jb, cachedZip = null, limitOverride = maxBytes) => {
+        const isHd = src !== ugoira.src;
+        const maxZip = Math.min(Math.max(limitOverride * 2, 25 * MB), 60 * MB);
+        let zipBytes = cachedZip;
+        if (!zipBytes) {
+          setProgress(t.downloading(0));
+          const zipDl = await downloadPixivBytes(
+            src, baseName, maxZip, jb, (pct) => setProgress(t.downloading(pct)), PIXIV_UA, true
+          );
+          jb?.check();
+          if (!zipDl?.ok || !zipDl.bytes) {
+            errorsLog?.push(`Pixiv ugoira zip: ${zipDl?.tooLarge ? "too large" : zipDl?.error || "unavailable"}`);
+            return null;
+          }
+          zipBytes = zipDl.bytes;
         }
         for (const kind of wantVideo ? ["mp4", "gif"] : ["gif", "mp4"]) {
           jb?.check();
           const name = kind === "mp4" ? "MP4" : "GIF";
           setProgress(`${name} 0%`);
-          const onPct = (pct) => setProgress(`${name} ${pct}%`);
+          const onPct = (pct, lbl) => setProgress(lbl || `${name} ${pct}%`);
           const bytes = kind === "mp4"
-            ? await ugoiraZipToMp4(zipDl.bytes, ugoira, Math.min(maxBytes, 9 * MB), jb, onPct)
-            : await ugoiraZipToGif(zipDl.bytes, ugoira, Math.min(maxBytes, 8 * MB), jb, onPct);
+            ? await ugoiraZipToMp4(zipBytes, ugoira, limitOverride, jb, onPct, isHd)
+            : await ugoiraZipToGif(zipBytes, ugoira, Math.min(limitOverride, 8 * MB), jb, onPct);
           jb?.check();
-          if (bytes && bytes.length && bytes.length <= maxBytes) {
+          if (bytes && bytes.length && bytes.length <= limitOverride) {
             const ext = kind === "mp4" ? "mp4" : "gif";
             return {
               pixivUpload: true,
               readyFiles: [{ ok: true, bytes, size: bytes.length, mimeType: kind === "mp4" ? "video/mp4" : "image/gif", filename: `${baseName}.${ext}` }],
-              maxBytes,
+              maxBytes: limitOverride,
+              rebuildAtLimit: (newLimit, retryJob) => buildUgoira(src, retryJob, zipBytes, newLimit),
             };
           }
           errorsLog?.push(`Pixiv ${name}: too large or failed`);
@@ -3293,15 +4059,40 @@
         }
 
         if (mediaOrList?.pixivUpload) {
-          return await uploadPixivToDiscord(
-            channelId,
-            mediaOrList,
-            remainingText || "",
-            TokenStore,
-            profile.labelMB,
-            replyPayload,
-            job
-          );
+          if (typeof mediaOrList.lazy === "function") {
+            const built = await mediaOrList.lazy(job);
+            job.check();
+            if (!built) throw new Error("Pixiv: could not build the selected quality");
+            mediaOrList = built;
+          }
+          try {
+            return await uploadPixivToDiscord(
+              channelId,
+              mediaOrList,
+              remainingText || "",
+              TokenStore,
+              profile.labelMB,
+              replyPayload,
+              job
+            );
+          } catch (e) {
+            if (/HTTP 413/i.test(e?.message || "") && typeof mediaOrList.rebuildAtLimit === "function" && mediaOrList.maxBytes > 9.8 * MB) {
+              const smaller = await mediaOrList.rebuildAtLimit(9.8 * MB, job);
+              job.check();
+              if (smaller) {
+                return await uploadPixivToDiscord(
+                  channelId,
+                  smaller,
+                  remainingText || "",
+                  TokenStore,
+                  profile.labelMB,
+                  replyPayload,
+                  job
+                );
+              }
+            }
+            throw e;
+          }
         }
 
         const files = Array.isArray(mediaOrList) ? mediaOrList : [mediaOrList];
