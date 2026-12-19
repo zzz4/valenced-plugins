@@ -3071,8 +3071,8 @@
           noteEl,
           jsx(TableRowGroup, {
             title: t.settingsTitle(),
-            children: PLATFORMS.map((p) =>
-              jsx(
+            children: PLATFORMS.flatMap((p) => {
+              const row = jsx(
                 TableSwitchRow,
                 {
                   label: p.label,
@@ -3081,16 +3081,21 @@
                   onValueChange: (val) => updatePlatform(p.id, val),
                 },
                 p.id
-              )
-            ),
-          }),
-          jsx(TableRowGroup, {
-            title: "Pixiv",
-            children: jsx(TableSwitchRow, {
-              label: videoLabel,
-              subLabel: videoDesc,
-              value: platforms.pixivUgoiraVideo === true,
-              onValueChange: (val) => updatePlatform("pixivUgoiraVideo", val),
+              );
+              if (p.id !== "pixiv" || platforms.pixiv === false) return [row];
+              return [
+                row,
+                jsx(
+                  TableSwitchRow,
+                  {
+                    label: "\u21B3 " + videoLabel,
+                    subLabel: videoDesc,
+                    value: platforms.pixivUgoiraVideo === true,
+                    onValueChange: (val) => updatePlatform("pixivUgoiraVideo", val),
+                  },
+                  "pixivUgoiraVideo"
+                ),
+              ];
             }),
           }),
         ],
@@ -3105,11 +3110,13 @@
         jsx(Text, { style: styles.groupTitle, children: t.settingsTitle() }),
         jsx(View, {
           style: styles.card,
-          children: PLATFORMS.map((p, idx) =>
-            jsxs(
+          children: PLATFORMS.flatMap((p, idx) => {
+            const showSub = p.id === "pixiv" && platforms.pixiv !== false;
+            const isLast = idx === PLATFORMS.length - 1;
+            const main = jsxs(
               View,
               {
-                style: idx === PLATFORMS.length - 1 ? [styles.row, styles.rowLast] : styles.row,
+                style: isLast && !showSub ? [styles.row, styles.rowLast] : styles.row,
                 children: [
                   jsxs(View, {
                     style: styles.rowText,
@@ -3127,29 +3134,31 @@
                 ],
               },
               p.id
-            )
-          ),
-        }),
-        jsx(Text, { style: [styles.groupTitle, { marginTop: 16 }], children: "Pixiv" }),
-        jsx(View, {
-          style: styles.card,
-          children: jsxs(View, {
-            style: [styles.row, styles.rowLast],
-            children: [
-              jsxs(View, {
-                style: styles.rowText,
+            );
+            if (!showSub) return [main];
+            const sub = jsxs(
+              View,
+              {
+                style: [styles.row, isLast ? styles.rowLast : null, { paddingLeft: 30 }],
                 children: [
-                  jsx(Text, { style: styles.label, children: videoLabel }),
-                  jsx(Text, { style: styles.desc, children: videoDesc }),
+                  jsxs(View, {
+                    style: styles.rowText,
+                    children: [
+                      jsx(Text, { style: styles.label, children: "\u21B3 " + videoLabel }),
+                      jsx(Text, { style: styles.desc, children: videoDesc }),
+                    ],
+                  }),
+                  jsx(Switch, {
+                    value: platforms.pixivUgoiraVideo === true,
+                    onValueChange: (val) => updatePlatform("pixivUgoiraVideo", val),
+                    trackColor: { false: "#4E5058", true: "#5865F2" },
+                    thumbColor: "#FFFFFF",
+                  }),
                 ],
-              }),
-              jsx(Switch, {
-                value: platforms.pixivUgoiraVideo === true,
-                onValueChange: (val) => updatePlatform("pixivUgoiraVideo", val),
-                trackColor: { false: "#4E5058", true: "#5865F2" },
-                thumbColor: "#FFFFFF",
-              }),
-            ],
+              },
+              "pixivUgoiraVideo"
+            );
+            return [main, sub];
           }),
         }),
       ],
