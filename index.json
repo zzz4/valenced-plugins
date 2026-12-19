@@ -105,13 +105,13 @@
       "description": "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.12.1"
+        "latest": "1.13.0"
       },
       "versions": {
-        "1.12.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.12.1.zip",
-          "sha256": "6a9edd8a159e5656c23ac1c1573990e7a95d51b886d5b7e20560d3c23fb2a8cb",
-          "size": 28375,
+        "1.13.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.13.0.zip",
+          "sha256": "bf01ad283c66108dd9d2619a75461dd5f97bca7bfd23b0c17633919897260e6e",
+          "size": 35189,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
