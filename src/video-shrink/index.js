@@ -1885,6 +1885,174 @@
     return { addFrame, finish, get count() { return samples.length; } };
   }
 
+  function sampleUgoiraFrames(frames, maxFrames = 45) {
+    const list = Array.isArray(frames) ? frames : [];
+    if (!list.length) return [];
+    const step = Math.max(1, Math.ceil(list.length / maxFrames));
+    const picked = [];
+    for (let i = 0; i < list.length && picked.length < maxFrames; i += step) {
+      const f = list[i];
+      const delayMs = Number(f?.delay ?? 40);
+      const delayCs = Math.max(2, Math.round(delayMs / 10) * (step > 1 ? step : 1));
+      picked.push({ file: f.file, delayCs });
+    }
+    return picked;
+  }
+
+  function encodeGif89a(w, h, frames) {
+    const out = [];
+    const push = (...bytes) => out.push(...bytes);
+    const pushStr = (s) => {
+      for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i) & 255);
+    };
+    const pushU16 = (v) => out.push(v & 255, (v >>> 8) & 255);
+
+    pushStr("GIF89a");
+    pushU16(w);
+    pushU16(h);
+    push(0x70, 0x00, 0x00); // global color table flag off, aspect 0
+    push(0x21, 0xff, 0x0b);
+    pushStr("NETSCAPE2.0");
+    push(0x03, 0x01, 0x00, 0x00, 0x00); // infinite loop
+
+    // Palette 3-3-2 RGB (256 couleurs) sur la demi-résolution pour rester léger
+    const palette = new Uint8Array(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const r = (i >>> 5) & 7;
+      const g = (i >>> 2) & 7;
+      const b = i & 3;
+      palette[i * 3] = Math.round((r * 255) / 7);
+      palette[i * 3 + 1] = Math.round((g * 255) / 7);
+      palette[i * 3 + 2] = Math.round((b * 255) / 3);
+    }
+
+    const lzwEncode = (minCodeSize, indices) => {
+      const clearCode = 1 << minCodeSize;
+      const eoiCode = clearCode + 1;
+      let codeSize = minCodeSize + 1;
+      let nextCode = eoiCode + 1;
+      let dict = new Map();
+
+      const resetDict = () => {
+        dict = new Map();
+        codeSize = minCodeSize + 1;
+        nextCode = eoiCode + 1;
+      };
+
+      const bytes = [];
+      let acc = 0;
+      let bits = 0;
+      const writeCode = (code) => {
+        acc |= code << bits;
+        bits += codeSize;
+        while (bits >= 8) {
+          bytes.push(acc & 255);
+          acc >>>= 8;
+          bits -= 8;
+        }
+      };
+
+      resetDict();
+      writeCode(clearCode);
+
+      let prefix = indices[0];
+      for (let i = 1; i < indices.length; i++) {
+        const k = indices[i];
+        const key = (prefix << 12) | k;
+        const hit = dict.get(key);
+        if (hit !== undefined) {
+          prefix = hit;
+        } else {
+          writeCode(prefix);
+          if (nextCode < 4096) {
+            dict.set(key, nextCode++);
+            if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+          } else {
+            writeCode(clearCode);
+            resetDict();
+          }
+          prefix = k;
+        }
+      }
+      writeCode(prefix);
+      writeCode(eoiCode);
+      if (bits > 0) bytes.push(acc & 255);
+
+      const blocks = [];
+      for (let p = 0; p < bytes.length; p += 255) {
+        const chunk = bytes.subarray(p, Math.min(bytes.length, p + 255));
+        blocks.push(chunk.length, ...chunk);
+      }
+      blocks.push(0x00);
+      return blocks;
+    };
+
+    for (const fr of frames) {
+      // Graphic Control Extension (dispose = 2, delayCs)
+      push(0x21, 0xf9, 0x04, 0x08);
+      pushU16(fr.delayCs);
+      push(0x00, 0x00);
+
+      // Image Descriptor + Local Color Table (256 entries)
+      push(0x2c, 0x00, 0x00, 0x00, 0x00);
+      pushU16(fr.w);
+      pushU16(fr.h);
+      push(0x87); // LCT flag + size 256
+      for (let i = 0; i < palette.length; i++) out.push(palette[i]);
+
+      const pxCount = fr.w * fr.h;
+      const idx = new Uint8Array(pxCount);
+      const rgb = fr.rgb;
+      for (let i = 0, p = 0; i < pxCount; i++, p += 3) {
+        const r = (rgb[p] * 7 + 127) >> 8;
+        const g = (rgb[p + 1] * 7 + 127) >> 8;
+        const b = (rgb[p + 2] * 3 + 127) >> 8;
+        idx[i] = (r << 5) | (g << 2) | b;
+      }
+
+      push(0x08);
+      const lzw = lzwEncode(8, idx);
+      for (let i = 0; i < lzw.length; i++) out.push(lzw[i]);
+    }
+
+    push(0x3b);
+    return new Uint8Array(out);
+  }
+
+  async function ugoiraZipToGif(zipBytes, ugoiraMeta, maxGifBytes, job, onProgress) {
+    if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
+    if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
+    const fileMap = await parseZipStoreMap(zipBytes);
+    if (!fileMap) return null;
+    const yieldUi = () => new Promise((r) => setTimeout(r, 0));
+    try {
+      let rgbBuf = null;
+      const first = ugoiraMeta.frames[0] && fileMap.get(ugoiraMeta.frames[0].file);
+      if (!first) return null;
+      const f0 = decodeJpegHalf(first.data, rgbBuf);
+      if (f0.w < 16 || f0.h < 16) return null;
+      const picked = sampleUgoiraFrames(ugoiraMeta.frames, 36);
+      const frames = [];
+      for (let i = 0; i < picked.length; i++) {
+        job?.check();
+        const entry = fileMap.get(picked[i].file);
+        if (!entry) return null;
+        const decoded = decodeJpegHalf(entry.data, null);
+        if (decoded.w !== f0.w || decoded.h !== f0.h) return null;
+        frames.push({ w: decoded.w, h: decoded.h, rgb: decoded.rgb, delayCs: picked[i].delayCs });
+        if (onProgress) onProgress(Math.min(90, Math.floor(((i + 1) * 90) / picked.length)));
+        await yieldUi();
+      }
+      const gif = encodeGif89a(f0.w, f0.h, frames);
+      if (onProgress) onProgress(99);
+      return gif.length <= maxGifBytes ? gif : null;
+    } catch (e) {
+      if (e?.message === CANCELLED || job?.cancelled) throw e;
+      return null;
+    }
+  }
+
+
   async function ugoiraZipToMp4(zipBytes, ugoiraMeta, maxMp4Bytes, job, onProgress) {
     if (!zipBytes || !ugoiraMeta?.frames?.length) return null;
     if (ugoiraMeta.mimeType && !/jpeg|jpg/i.test(ugoiraMeta.mimeType)) return null;
