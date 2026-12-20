@@ -2,7 +2,8 @@
 const CFG = {
   debug: false,
   animated: false,         // pilote par le reglage "Smooth scroll"
-  smoothRows: 2,           // smooth : au-dela de ce nombre de lignes, saut immediat
+  smoothRows: 25,          // au-dela de ce saut, saut immediat (evite de ramer sur tout un salon)
+  smoothInterval: 80,      // ms mini entre deux glisses natives (evite de couper l'anim a chaque image)
   target: "ChatInputGuardWrapper",
   thumbH: 56,
   guildThumbH: 48,         // liste des serveurs : hauteur fixe de la barre (= bouton Messages)
@@ -131,23 +132,58 @@ function startPlugin() {
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
   // Smooth scroll desactive : commande immediate.
   // Active : une commande par image ; petit pas = glisse native, grand pas = immediat
-  let frame = null, nextRow = 0, lastRow = null;
+  let frame = null, smoothTimer = null, nextRow = 0, lastRow = null, lastSmoothAt = 0;
+  const cancelScroll = () => {
+    if (frame != null) { cancelAnimationFrame(frame); frame = null; }
+    if (smoothTimer != null) { clearTimeout(smoothTimer); smoothTimer = null; }
+  };
   const scrollRow = (row, smooth) => {
     mine = true;
     try { commands.scrollTo(chatRef, row, smooth, false, 0); } finally { mine = false; }
   };
+  const dispatch = (smooth) => {
+    cancelScroll();
+    if (!alive || !commands || !chatRef || nextRow === lastRow) return;
+    lastRow = nextRow;
+    if (smooth) lastSmoothAt = Date.now();
+    scrollRow(nextRow, smooth);
+  };
   const flush = () => {
     frame = null;
     if (!alive || !commands || !chatRef || nextRow === lastRow) return;
-    const smooth = CFG.animated && lastRow != null && Math.abs(nextRow - lastRow) <= CFG.smoothRows;
-    lastRow = nextRow;
-    scrollRow(nextRow, smooth);
+    const dist = lastRow != null ? Math.abs(nextRow - lastRow) : Infinity;
+    dispatch(CFG.animated && dist <= CFG.smoothRows);
   };
-  const send = (row) => {
+  const send = (row, forceNow) => {
     if (!commands || !chatRef) return;
     nextRow = Math.max(0, Math.round(row));
-    if (!CFG.animated) return scrollRow(nextRow, false);
-    if (frame == null) frame = requestAnimationFrame(flush);
+    if (!CFG.animated) {
+      cancelScroll();
+      lastRow = nextRow;
+      return scrollRow(nextRow, false);
+    }
+    if (nextRow === lastRow) { cancelScroll(); return; }
+
+    const dist = lastRow != null ? Math.abs(nextRow - lastRow) : Infinity;
+    if (dist > CFG.smoothRows) {
+      if (smoothTimer != null) { clearTimeout(smoothTimer); smoothTimer = null; }
+      if (forceNow) return dispatch(false);
+      if (frame == null) frame = requestAnimationFrame(flush);
+      return;
+    }
+
+    if (forceNow) return dispatch(true);
+    const wait = CFG.smoothInterval - (Date.now() - lastSmoothAt);
+    if (wait <= 0) {
+      dispatch(true);
+    } else if (smoothTimer == null) {
+      smoothTimer = setTimeout(() => {
+        smoothTimer = null;
+        if (!alive || !commands || !chatRef || nextRow === lastRow) return;
+        const d = lastRow != null ? Math.abs(nextRow - lastRow) : Infinity;
+        dispatch(CFG.animated && d <= CFG.smoothRows);
+      }, wait);
+    }
   };
 
   const hooks = [];
@@ -725,6 +761,7 @@ function startPlugin() {
           const added = l.findIndex((x) => x.id === s.oldest);
           if (added > 0) {
             if (s.row != null) s.row += added;
+            if (lastRow != null && !s.inverted) lastRow += added;
             wanted += added;
           }
         }
@@ -765,11 +802,14 @@ function startPlugin() {
         if (commands && chatRef) {
           pending = null;
           if (forceExtreme === "bottom" && typeof commands.scrollToBottom === "function") {
+            cancelScroll();
+            lastRow = s.inverted ? 0 : Math.max(0, rows - 1);
+            lastSmoothAt = Date.now();
             mine = true;
             try { commands.scrollToBottom(chatRef, CFG.animated); } finally { mine = false; }
-            lastRow = null;
           } else {
-            send(s.inverted ? Math.max(0, rows - 1 - row) : row);
+            const target = s.inverted ? Math.max(0, rows - 1 - row) : row;
+            send(target, !s.drag || forceExtreme === "top");
           }
         } else {
           pending = row;
@@ -780,6 +820,7 @@ function startPlugin() {
             }
           }
         }
+
 
         s.row = row;
         if (s.id !== message.id) {
@@ -834,12 +875,15 @@ function startPlugin() {
       };
 
       const grant = () => {
-        lastRow = null;
+        cancelScroll();
+        lastSmoothAt = 0;
         cancelSettle();
         pending = null;
         s.cid = Stores.SelectedChannelStore.getChannelId();
         const l = list();
-        s.row = (s.first != null) ? s.first : rowAt(s.ratio);
+        const curRow = (s.first != null) ? s.first : rowAt(s.ratio);
+        s.row = curRow;
+        lastRow = s.inverted ? Math.max(0, total() - 1 - curRow) : curRow;
         s.oldest = (l[0] && l[0].id) ? l[0].id : null;
         s.id = null;
         s.dateId = null;
@@ -1005,6 +1049,9 @@ function startPlugin() {
     React.useEffect(() => {
       fn.stopAuto();
       cancelSettle();
+      cancelScroll();
+      lastRow = null;
+      lastSmoothAt = 0;
       pending = null;
       Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, dateId: null });
       fn.thumb(1);
@@ -1186,6 +1233,7 @@ function startPlugin() {
     try { unsub(); } catch (e) {}
     unsubs.forEach((u) => { try { u(); } catch (e) {} });
     cancelSettle();
+    cancelScroll();
     listeners.clear();
     if (globalThis.__zenoSB) delete globalThis.__zenoSB;
   };
