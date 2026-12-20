@@ -67,3 +67,16 @@ https://zzz4.github.io/valenced-plugins/index.json
 - Auto-translates the UI to match your Discord language (13 languages, English fallback).
 
 </details>
+
+<details>
+<summary><b>Update Guard</b> : disables unofficial plugins when Valenced updates, then lets you restore them</summary>
+
+- Detects a new Valenced version at startup and asks once: **Disable & reload** or **Keep**.
+- Disables only unofficial plugins. Default, essential and API plugins are left alone.
+- After the reload, a single notice tells you how many plugins were disabled, with **OK** or **Restore**.
+- **Restore** asks for confirmation first: if even one plugin isn't updated, Valenced may crash. Then it re-enables everything and reloads.
+- Settings: Valenced version, the list of disabled plugins, and a restore button.
+- Hides Valenced's own reload prompt while it works, since it reloads the app itself.
+- Follows your Discord language (30 languages, English fallback).
+
+</details>
