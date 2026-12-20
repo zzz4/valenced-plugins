@@ -110,8 +110,8 @@
       "versions": {
         "1.0.0": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.update-guard@1.0.0.zip",
-          "sha256": "28c588629c418dd4f92985a936a69a74d7daa7b6e6a05eed483c984ae213c56e",
-          "size": 4432,
+          "sha256": "508a0a9214e1bf02e7ae50cd0ad29b47506a1d2f6949e94dce9b5b4cfbd8356a",
+          "size": 4445,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -121,7 +121,8 @@
             }
           }
         }
-      }
+      },
+      "icon": "ShieldIcon"
     },
     "zeno.video-shrink": {
       "name": "Video Shrink",
