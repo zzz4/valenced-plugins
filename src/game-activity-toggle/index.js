@@ -311,40 +311,49 @@ function startPlugin() {
     }, h(ControllerIcon, { on, tint, red, size: 20, svgMod: getSvg() }));
   }
 
+  // Composant séparé (sa propre fiber) : abonnement aux changements de config + injection du bouton.
+  function GatLayout({ res }) {
+    const [, rerender] = React.useReducer((x) => x + 1, 0);
+    React.useEffect(() => {
+      uiListeners.add(rerender);
+      return () => { uiListeners.delete(rerender); };
+    }, []);
+    if (!alive || !res) return res === undefined ? null : res;
+    return safe(() => {
+      const items = flattenElements(res, []);
+      if (!items.length) return res;
+      const meta = extractMeta(items);
+      recordDetected(meta);
+      const ids = meta.map((m) => m.id);
+      const pos = getInsertIndex(ids, placeCfg);
+      const out = [];
+      for (let i = 0; i < items.length; i++) {
+        if (i === pos) {
+          out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat", pos, total: items.length })));
+        }
+        const el = items[i];
+        const k = (el.key != null && String(el.key) !== "") ? el.key : ("gat-yb-" + meta[i].id);
+        out.push(React.cloneElement(el, { key: k }));
+      }
+      if (pos >= items.length) {
+        out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat", pos, total: items.length })));
+      }
+      return h(Fragment, null, out);
+    }, res);
+  }
+
   const wrappedCache = new WeakMap();
   const wrappedSet = new WeakSet();
 
   const wrapYBNB = (origType) => {
     if (wrappedCache.has(origType)) return wrappedCache.get(origType);
     const makeFn = (fn) => function GatYouBarHost() {
-      const [, rerender] = React.useReducer((x) => x + 1, 0);
-      React.useEffect(() => {
-        uiListeners.add(rerender);
-        return () => { uiListeners.delete(rerender); };
-      }, []);
+      // IMPORTANT: ce wrapper n'a AUCUN hook à lui. Ses hooks sont exactement ceux du composant d'origine,
+      // donc passer du composant wrappé au composant natif (ou l'inverse) sur la même fiber React ne
+      // décale jamais la liste des hooks. Toute la logique à hooks est dans GatLayout (fiber séparée).
       const res = fn.apply(this, arguments);
       if (!alive || !res) return res;
-      return safe(() => {
-        const items = flattenElements(res, []);
-        if (!items.length) return res;
-        const meta = extractMeta(items);
-        recordDetected(meta);
-        const ids = meta.map((m) => m.id);
-        const pos = getInsertIndex(ids, placeCfg);
-        const out = [];
-        for (let i = 0; i < items.length; i++) {
-          if (i === pos) {
-            out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat", pos, total: items.length })));
-          }
-          const el = items[i];
-          const k = (el.key != null && String(el.key) !== "") ? el.key : ("gat-yb-" + meta[i].id);
-          out.push(React.cloneElement(el, { key: k }));
-        }
-        if (pos >= items.length) {
-          out.push(h(SafeBox, { key: "gat-safe" }, h(Btn, { key: "gat", pos, total: items.length })));
-        }
-        return h(Fragment, null, out);
-      }, res);
+      return h(SafeBox, { fallback: res }, h(GatLayout, { res }));
     };
 
     let spy = origType;
