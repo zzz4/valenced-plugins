@@ -100,6 +100,29 @@
       },
       "icon": "SlashIcon"
     },
+    "zeno.update-guard": {
+      "name": "Update Guard",
+      "description": "Disables unofficial plugins when Valenced updates and lets you restore them cleanly.",
+      "author": "zeno (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.update-guard@1.0.0.zip",
+          "sha256": "28c588629c418dd4f92985a936a69a74d7daa7b6e6a05eed483c984ae213c56e",
+          "size": 4432,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "zeno.video-shrink": {
       "name": "Video Shrink",
       "description": "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
