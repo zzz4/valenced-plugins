@@ -1,9 +1,10 @@
 (function (exports) {
 const CFG = {
   debug: false,
-  animated: false,         // pilote par le reglage "Smooth scroll"
-  smoothRows: 25,          // au-dela de ce saut, saut immediat (evite de ramer sur tout un salon)
-  smoothInterval: 80,      // ms mini entre deux glisses natives (evite de couper l'anim a chaque image)
+  animated: false,          // pilote par le reglage "Smooth scroll"
+  smoothRows: 25,           // au-dela de ce saut, saut immediat (evite de ramer sur tout un salon)
+  smoothInterval: 45,       // glisse native 1 ligne = ~15-35 ms
+  smoothMediumInterval: 80,    // ms mini entre deux glisses natives (evite de couper l'anim a chaque image)
   target: "ChatInputGuardWrapper",
   thumbH: 56,
   guildThumbH: 48,         // liste des serveurs : hauteur fixe de la barre (= bouton Messages)
@@ -132,7 +133,7 @@ function startPlugin() {
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
   // Smooth scroll desactive : commande immediate.
   // Active : une commande par image ; petit pas = glisse native, grand pas = immediat
-  let frame = null, smoothTimer = null, nextRow = 0, lastRow = null, lastSmoothAt = 0;
+  let frame = null, smoothTimer = null, nextRow = 0, lastRow = null, lastSmoothAt = 0, lastSmoothDist = 0;
   const cancelScroll = () => {
     if (frame != null) { cancelAnimationFrame(frame); frame = null; }
     if (smoothTimer != null) { clearTimeout(smoothTimer); smoothTimer = null; }
@@ -144,8 +145,10 @@ function startPlugin() {
   const dispatch = (smooth) => {
     cancelScroll();
     if (!alive || !commands || !chatRef || nextRow === lastRow) return;
+    const d = lastRow != null ? Math.abs(nextRow - lastRow) : 1;
     lastRow = nextRow;
-    if (smooth) lastSmoothAt = Date.now();
+    if (smooth) { lastSmoothAt = Date.now(); lastSmoothDist = d; }
+    else { lastSmoothAt = 0; lastSmoothDist = 0; }
     scrollRow(nextRow, smooth);
   };
   const flush = () => {
@@ -172,9 +175,9 @@ function startPlugin() {
       return;
     }
 
-    if (forceNow) return dispatch(true);
-    const wait = CFG.smoothInterval - (Date.now() - lastSmoothAt);
-    if (wait <= 0) {
+    const gap = lastSmoothDist >= 3 ? CFG.smoothMediumInterval : CFG.smoothInterval;
+    const wait = gap - (Date.now() - lastSmoothAt);
+    if (forceNow === "extreme" || wait <= 0) {
       dispatch(true);
     } else if (smoothTimer == null) {
       smoothTimer = setTimeout(() => {
@@ -698,7 +701,7 @@ function startPlugin() {
       id: null, cid: null, row: null, rows: 0, rowsFor: 0,
       first: null, oldest: null, inverted: false,
       timer: null, fetching: false, drag: false, last: 0, H: 300, sig: "",
-      span: 0, dspan: 0, dateId: null, awake: false, wt: null, thNow: 0, Hfull: 300,
+      span: 0, dspan: 0, dateId: null, dateText: "", locale: "", atBottom: true, awake: false, wt: null, thNow: 0, Hfull: 300,
     }).current;
 
     barState = s;
@@ -794,7 +797,13 @@ function startPlugin() {
         });
         const k = Math.round(frontRow * (table.length - 1) / Math.max(1, rows - 1));
         const frontIdx = table[Math.max(0, Math.min(table.length - 1, k))];
-        if (s.dateId !== l[frontIdx].id) { s.dateId = l[frontIdx].id; refresh(); }
+        const frontMsg = l[frontIdx];
+        if (frontMsg && s.drag) {
+          const d = new Date(Number(frontMsg.timestamp));
+          const loc = s.locale || getLocale();
+          const nextDate = d.toLocaleDateString(loc, { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+          if (s.dateText !== nextDate) { s.dateText = nextDate; refresh(); }
+        }
         if (row === s.row && s.id === message.id && forceExtreme == null) return;
         quietUntil = Date.now() + 1800;
         findCommands();
@@ -805,11 +814,14 @@ function startPlugin() {
             cancelScroll();
             lastRow = s.inverted ? 0 : Math.max(0, rows - 1);
             lastSmoothAt = Date.now();
+            lastSmoothDist = 1;
+            s.atBottom = true;
             mine = true;
             try { commands.scrollToBottom(chatRef, CFG.animated); } finally { mine = false; }
           } else {
+            s.atBottom = false;
             const target = s.inverted ? Math.max(0, rows - 1 - row) : row;
-            send(target, !s.drag || forceExtreme === "top");
+            send(target, forceExtreme === "top" ? "extreme" : !s.drag);
           }
         } else {
           pending = row;
@@ -823,10 +835,7 @@ function startPlugin() {
 
 
         s.row = row;
-        if (s.id !== message.id) {
-          s.id = message.id;
-          refresh();
-        }
+        s.id = message.id;
       };
 
       const stopAuto = () => {
@@ -877,6 +886,7 @@ function startPlugin() {
       const grant = () => {
         cancelScroll();
         lastSmoothAt = 0;
+        lastSmoothDist = 0;
         cancelSettle();
         pending = null;
         s.cid = Stores.SelectedChannelStore.getChannelId();
@@ -884,9 +894,12 @@ function startPlugin() {
         const curRow = (s.first != null) ? s.first : rowAt(s.ratio);
         s.row = curRow;
         lastRow = s.inverted ? Math.max(0, total() - 1 - curRow) : curRow;
+        s.atBottom = s.atBottom || s.ratio >= 0.999;
         s.oldest = (l[0] && l[0].id) ? l[0].id : null;
         s.id = null;
         s.dateId = null;
+        s.dateText = "";
+        s.locale = getLocale();
         s.base = s.ratio;
         s.baseDy = 0;
         s.dspan = Math.max(1, s.span || 0);
@@ -909,7 +922,7 @@ function startPlugin() {
         if (s.ratio <= 0) {
           if (s.row !== 0 || (l[0] && s.oldest !== l[0].id)) go(0, "top");
         } else if (s.ratio >= 1) {
-          if (s.row !== total() - 1) go(total() - 1, "bottom");
+          if (!s.atBottom && s.row !== total() - 1) go(total() - 1, "bottom");
         } else {
           go(rowAt(s.ratio));
         }
@@ -920,10 +933,11 @@ function startPlugin() {
         stopAuto();
         s.drag = false;
         s.id = null;
+        s.dateText = "";
         if (l.length > 0) {
           s.last = 0;
           if (edgeDir < 0 || s.ratio <= 0) { thumb(0); go(0, "top"); }
-          else if (edgeDir > 0 || s.ratio >= 1) { thumb(1); go(total() - 1, "bottom"); }
+          else if (edgeDir > 0 || s.ratio >= 1) { thumb(1); if (!s.atBottom) go(total() - 1, "bottom"); }
           else if (l.length > 1) { s.row = null; go(rowAt(s.ratio)); }
         }
         s.dspan = 0;
@@ -935,6 +949,7 @@ function startPlugin() {
         stopAuto();
         s.drag = false;
         s.id = null;
+        s.dateText = "";
         s.dspan = 0;
         settle();
         setDrag(false);
@@ -1015,9 +1030,9 @@ function startPlugin() {
         }
         if (!s.drag) s.row = first;
 
+        s.atBottom = Boolean(e.isAtBottom);
         if (e.dragging && !s.drag) cancelSettle();
         if (s.drag) return;
-
         const above = Math.max(0, first + 1 - pf);
         const below = Math.max(0, rows - last - pl);
         s.id = null;
@@ -1041,6 +1056,7 @@ function startPlugin() {
       return () => {
         fn.stopAuto();
         cancelSettle();
+        cancelScroll();
         clearTimeout(s.wt);
         stores.forEach((st) => { if (st && typeof st.removeChangeListener === "function") st.removeChangeListener(onChange); });
       };
@@ -1052,8 +1068,9 @@ function startPlugin() {
       cancelScroll();
       lastRow = null;
       lastSmoothAt = 0;
+      lastSmoothDist = 0;
       pending = null;
-      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, dateId: null });
+      Object.assign(s, { cid, id: null, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, dateId: null, dateText: "", atBottom: true });
       fn.thumb(1);
     }, [cid]);
 
@@ -1099,16 +1116,7 @@ function startPlugin() {
     // ancre toujours montee : monter/demonter la barre selon le salon deplace les vues voisines (crash Fabric)
     if (!canScroll) return h(RN.View, { ref: anchor, collapsable: false, pointerEvents: "none", style: { height: 0, zIndex: 20 } });
 
-    let date = "";
-    const dateKey = s.dateId || s.id;
-    if (drag && dateKey) {
-      const current = fn.list().find((m) => m.id === dateKey);
-      if (current) {
-        const d = new Date(Number(current.timestamp));
-        const locale = getLocale();
-        date = d.toLocaleDateString(locale, { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-      }
-    }
+    const date = drag ? s.dateText : "";
     const translate = [{ translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [0, H - th] }) }];
 
     return h(RN.View, { ref: anchor, collapsable: false, onLayout: measure, pointerEvents: "box-none", style: { height: 0, zIndex: 20, overflow: "visible" } },
