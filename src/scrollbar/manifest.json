@@ -3,7 +3,7 @@
   "id": "zeno.scrollbar",
   "name": "Scrollbar",
   "description": "Draggable scrollbar overlay across ScrollView lists, guild list, member list, and chat channels.",
-  "author": "zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+  "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "SlashIcon",
   "version": "1.2.14",
   "dependencies": {
