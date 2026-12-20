@@ -3,9 +3,47 @@
 
   const SELF_ID = 'zeno.update-guard'
   const COMMUNITY_REPO = 'https://community.valenced.app/index.json'
-  const ALERT_TEXT =
-    'All (Non default) plugins has been disabled due to recent update, please wait for their respective updates to enable them'
 
+  const STRINGS = {
+    en: {
+      title: 'Update Guard',
+      alertBody:
+        'A new Valenced update has been detected ({from} -> {to}).\n\nAll non-default plugins ({disabled}) have been disabled to prevent crashes. Please wait for their updates or restore them below.',
+      failedLine: '\nFailed to disable: {failed}',
+      ok: 'OK',
+      restoreAndReload: 'Restore & Reload',
+      restoredTitle: 'Plugins Restored',
+      restoredBody: 'Restored {restored} plugin(s).',
+      restoredFailed: ' ({failed} failed)',
+      reloadNow: 'Reload Now',
+      later: 'Later',
+      statusCurrent: 'Current Valenced: {version}',
+      statusLast: 'Last seen: {version}',
+      statusBackup: 'Backed-up disabled plugins: {count}',
+      restoreBtn: 'Restore disabled plugins ({count})',
+      noBackup: 'No backed-up plugins to restore.',
+    },
+    fr: {
+      title: 'Update Guard',
+      alertBody:
+        'Une nouvelle mise à jour de Valenced a été détectée ({from} -> {to}).\n\nTous les plugins non officiels ({disabled}) ont été désactivés pour éviter les crashs. Attends leur mise à jour ou restaure-les ci-dessous.',
+      failedLine: '\nÉchec de désactivation : {failed}',
+      ok: 'OK',
+      restoreAndReload: 'Restaurer & Recharger',
+      restoredTitle: 'Plugins restaurés',
+      restoredBody: '{restored} plugin(s) restauré(s).',
+      restoredFailed: ' ({failed} en échec)',
+      reloadNow: 'Recharger maintenant',
+      later: 'Plus tard',
+      statusCurrent: 'Valenced actuel : {version}',
+      statusLast: 'Dernière version vue : {version}',
+      statusBackup: 'Plugins désactivés sauvegardés : {count}',
+      restoreBtn: 'Restaurer les plugins désactivés ({count})',
+      noBackup: 'Aucun plugin sauvegardé à restaurer.',
+    },
+  }
+
+  let runtimeV = null
   let isDisabling = false
   let onDisableFinished = null
 
@@ -13,6 +51,30 @@
     if (api && api.unscoped) return api.unscoped
     if (typeof valenced !== 'undefined') return valenced
     return globalThis.valenced
+  }
+
+  function detectLang(v) {
+    try {
+      const i18n = v?.discord?.modules?.i18n || v?.modules?.discord?.i18n
+      const loc =
+        i18n?.getLocale?.() ||
+        v?.react?.ReactNative?.NativeModules?.I18nManager?.localeIdentifier ||
+        (typeof Intl !== 'undefined' && Intl.DateTimeFormat().resolvedOptions().locale) ||
+        'en'
+      if (String(loc).toLowerCase().startsWith('fr')) return 'fr'
+    } catch (e) {}
+    return 'en'
+  }
+
+  function t(v, key, vars) {
+    const lang = detectLang(v)
+    let str = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        str = str.replace('{' + k + '}', String(vars[k]))
+      })
+    }
+    return str
   }
 
   function createDefaultState() {
@@ -251,47 +313,140 @@
     const RN = v.react.ReactNative
     updateState(v, { pendingNotice: null })
     const backupCount = Object.keys(readState(v).disabledBackup).length
-    const details =
-      '\n\nValenced: ' +
-      notice.from +
-      ' -> ' +
-      notice.to +
-      '\nDisabled: ' +
-      notice.disabled +
-      (notice.failed > 0 ? '\nFailed: ' + notice.failed : '')
 
-    const buttons = [{ text: 'OK', style: 'cancel' }]
+    let body = t(v, 'alertBody', {
+      from: notice.from,
+      to: notice.to,
+      disabled: notice.disabled,
+    })
+    if (notice.failed > 0) {
+      body += t(v, 'failedLine', { failed: notice.failed })
+    }
+
+    const buttons = [{ text: t(v, 'ok'), style: 'cancel' }]
     if (backupCount > 0) {
       buttons.push({
-        text: 'Restore & Reload',
+        text: t(v, 'restoreAndReload'),
         onPress: function () {
           restoreBackedUpPlugins(v, function (restored, failed) {
-            RN.Alert.alert(
-              'Update Guard',
-              'Restored ' + restored + ' plugin(s)' + (failed > 0 ? ' (' + failed + ' failed).' : '.'),
-              [
-                {
-                  text: 'Reload Now',
-                  onPress: function () {
-                    reloadSafe(v)
-                  },
+            const msg =
+              t(v, 'restoredBody', { restored: restored }) +
+              (failed > 0 ? t(v, 'restoredFailed', { failed: failed }) : '')
+            RN.Alert.alert(t(v, 'restoredTitle'), msg, [
+              {
+                text: t(v, 'reloadNow'),
+                onPress: function () {
+                  reloadSafe(v)
                 },
-                { text: 'Later', style: 'cancel' },
-              ]
-            )
+              },
+              { text: t(v, 'later'), style: 'cancel' },
+            ])
           })
         },
       })
     }
 
-    RN.Alert.alert('Update Guard', ALERT_TEXT + details, buttons)
+    RN.Alert.alert(t(v, 'title'), body, buttons)
+  }
+
+  function SettingsView(props) {
+    const v = getV(props && props.api) || runtimeV
+    const React = v.react.React
+    const RN = v.react.ReactNative
+    const h = React.createElement
+
+    const statePair = React.useState(function () {
+      return readState(v)
+    })
+    const state = statePair[0]
+    const setState = statePair[1]
+
+    const busyPair = React.useState(false)
+    const busy = busyPair[0]
+    const setBusy = busyPair[1]
+
+    const currentVersion = getCurrentVersion(v) || 'unknown'
+    const backupCount = Object.keys(state.disabledBackup).length
+
+    const styles = RN.StyleSheet.create({
+      container: { flex: 1 },
+      content: { padding: 16, gap: 12 },
+      card: {
+        padding: 14,
+        borderRadius: 10,
+        backgroundColor: 'rgba(128,128,128,0.14)',
+        gap: 6,
+      },
+      label: { color: '#f2f3f5', fontSize: 14 },
+      button: {
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        borderRadius: 10,
+        alignItems: 'center',
+        backgroundColor: '#5865f2',
+      },
+      buttonDisabled: { opacity: 0.45 },
+      buttonText: { color: '#ffffff', fontSize: 14, fontWeight: '600' },
+    })
+
+    function handleRestore() {
+      if (busy || backupCount === 0) return
+      setBusy(true)
+      restoreBackedUpPlugins(v, function (restored, failed) {
+        setBusy(false)
+        setState(readState(v))
+        const msg =
+          t(v, 'restoredBody', { restored: restored }) +
+          (failed > 0 ? t(v, 'restoredFailed', { failed: failed }) : '')
+        RN.Alert.alert(t(v, 'restoredTitle'), msg, [
+          {
+            text: t(v, 'reloadNow'),
+            onPress: function () {
+              reloadSafe(v)
+            },
+          },
+          { text: t(v, 'later'), style: 'cancel' },
+        ])
+      })
+    }
+
+    return h(
+      RN.ScrollView,
+      { style: styles.container, contentContainerStyle: styles.content },
+      h(
+        RN.View,
+        { style: styles.card },
+        h(RN.Text, { style: styles.label }, t(v, 'statusCurrent', { version: currentVersion })),
+        h(
+          RN.Text,
+          { style: styles.label },
+          t(v, 'statusLast', { version: state.lastVersion || 'none' })
+        ),
+        h(RN.Text, { style: styles.label }, t(v, 'statusBackup', { count: backupCount }))
+      ),
+      h(
+        RN.Pressable,
+        {
+          style: [styles.button, (busy || backupCount === 0) && styles.buttonDisabled],
+          disabled: busy || backupCount === 0,
+          onPress: handleRestore,
+        },
+        h(
+          RN.Text,
+          { style: styles.buttonText },
+          backupCount > 0 ? t(v, 'restoreBtn', { count: backupCount }) : t(v, 'noBackup')
+        )
+      )
+    )
   }
 
   exports.default = plugin({
+    SettingsComponent: SettingsView,
     preInit: function (api) {
       try {
         const v = getV(api)
         if (!v) return
+        runtimeV = v
         const currentVersion = getCurrentVersion(v)
         if (!currentVersion) return
         const state = readState(v)
@@ -307,6 +462,7 @@
       try {
         const v = getV(api)
         if (!v) return
+        runtimeV = v
         if (isDisabling) {
           onDisableFinished = function (notice) {
             if (notice && (notice.disabled > 0 || notice.failed > 0)) {
