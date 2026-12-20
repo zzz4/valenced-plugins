@@ -7,15 +7,15 @@
     "zeno.game-activity-toggle": {
       "name": "Game Activity Toggle",
       "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",
-      "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.0.12"
       },
       "versions": {
         "1.0.12": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.12.zip",
-          "sha256": "8e262d61b7fcbcbc4707985e6a6f8e7ef32347fa69325a60438cadbffd468a82",
-          "size": 12512,
+          "sha256": "36a8f663b21ae15a62a8e5f3173f10e98216435e9a9526877f7f85a7663f96f8",
+          "size": 12516,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -31,15 +31,15 @@
     "zeno.quick-messages": {
       "name": "QuickMessages",
       "description": "Quick message shortcuts docked in the chat input bar with customizable icon position, optional instant send, and sticker support.",
-      "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.1.1"
       },
       "versions": {
         "1.1.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.quick-messages@1.1.1.zip",
-          "sha256": "cd34af53ce5eda5ba4f2089c93c708e7f6c4d4bde1fc38053dfcea11452bd40f",
-          "size": 34576,
+          "sha256": "4550984caf0265bc9c716ccfa4ec67a7aa7e0c45ed654cb69164e6f41f63b5b5",
+          "size": 34579,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -55,15 +55,15 @@
     "zeno.reply-ping-highlight": {
       "name": "Always Ping Replies",
       "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
-      "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.5.1"
       },
       "versions": {
         "1.5.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.5.1.zip",
-          "sha256": "b7b7c25d2f44cc8fb228748fd00834f627d5e8b5cbf4773fd4add16ec43648c9",
-          "size": 5721,
+          "sha256": "a2a316321d101af769cb26b84c9f11296b18602a96179dad4144a812d238d051",
+          "size": 5723,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -79,15 +79,15 @@
     "zeno.scrollbar": {
       "name": "Scrollbar",
       "description": "Draggable scrollbar overlay across ScrollView lists, guild list, member list, and chat channels.",
-      "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.2.14"
       },
       "versions": {
         "1.2.14": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.2.14.zip",
-          "sha256": "1a54ce3874149107866f7aa169488153e462a281ae811bec76c844ecab4d06b4",
-          "size": 14354,
+          "sha256": "3940446353c1f0f0e2648c5e9f06682199ab86641f687c284fe8b59016b1b016",
+          "size": 14359,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -103,15 +103,15 @@
     "zeno.update-guard": {
       "name": "Update Guard",
       "description": "Disables unofficial plugins when Valenced updates and lets you restore them cleanly.",
-      "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.1.4"
       },
       "versions": {
         "1.1.4": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.update-guard@1.1.4.zip",
-          "sha256": "935b666b13ef51bf9ed76b0cb108c2baf662a4ca4c72173cf8a62eac2c1797fa",
-          "size": 14230,
+          "sha256": "7aa702a210e1c6ad84c9c43b3a9da5786e991c244c8d7ebe12ac1008b5a20334",
+          "size": 14234,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -127,15 +127,15 @@
     "zeno.video-shrink": {
       "name": "Video Shrink",
       "description": "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
-      "author": "Zeno (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.15.29"
       },
       "versions": {
         "1.15.29": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.29.zip",
-          "sha256": "d2c20fb0275f59a8f1576598016b62af6bf28295a2cb31cad613bcbe819cfc10",
-          "size": 49462,
+          "sha256": "8fcaf8d040e0e8bf25983f2d2bc9a8366dad383b68d3ec1ed55ef0202b0523dd",
+          "size": 49466,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
