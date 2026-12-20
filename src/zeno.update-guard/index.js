@@ -64,16 +64,36 @@
       LOG.push('(file log failed: ' + e + ')')
     }
   }
-  dbg('module loaded (dbg build 4)')
+  dbg('module loaded (dbg build 5)')
 
   let runtimeV = null
   let isDisabling = false
   let onDisableFinished = null
 
+  function hasNative(x) {
+    try {
+      return !!(x && x.modules && x.modules.native && x.modules.native.callNativeMethodSync)
+    } catch (e) {
+      return false
+    }
+  }
+
+  // The plugin-scoped `valenced` may lack modules.native: pick the first candidate that has it.
   function getV(api) {
-    if (api && api.unscoped) return api.unscoped
-    if (typeof valenced !== 'undefined') return valenced
-    return globalThis.valenced
+    const cands = []
+    try {
+      if (api && api.unscoped) cands.push(api.unscoped)
+    } catch (e) {}
+    try {
+      if (typeof globalThis !== 'undefined' && globalThis.valenced) cands.push(globalThis.valenced)
+    } catch (e) {}
+    try {
+      if (typeof valenced !== 'undefined' && valenced) cands.push(valenced)
+    } catch (e) {}
+    for (let i = 0; i < cands.length; i++) {
+      if (hasNative(cands[i])) return cands[i]
+    }
+    return cands[0]
   }
 
   function detectLang(v) {
@@ -462,7 +482,7 @@
       h(
         RN.View,
         { style: styles.card },
-        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 4)\n' + LOG.join('\n'))
+        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 5)\n' + LOG.join('\n'))
       ),
       h(
         RN.Pressable,
@@ -514,6 +534,16 @@
   // Valenced has no preInit hook: run the check as early as possible (module load),
   // and again from start() in case the runtime was not ready yet.
   runGuard(undefined, 'module-load')
+
+  // DEBUG ONLY: show the trace in a popup a few seconds after load.
+  if (typeof setTimeout === 'function') {
+    setTimeout(function () {
+      try {
+        const v = getV()
+        v.react.ReactNative.Alert.alert('UG debug (build 5)', LOG.slice(-25).join('\n'))
+      } catch (e) {}
+    }, 6000)
+  }
 
   exports.default = plugin({
     SettingsComponent: SettingsView,
