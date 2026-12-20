@@ -3,7 +3,7 @@
     "id":  "zeno.reply-ping-highlight",
     "name":  "Always Ping Replies",
     "description":  "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
-    "author":  "zeno (https://github.com/zzz4 \"GitHub\")",
+    "author":  "zeno (https://discord.com/users/793083413119893504 \"Discord\")",
     "icon":  "AtIcon",
     "version":  "1.5.1",
     "dependencies":  {
