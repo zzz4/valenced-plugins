@@ -64,7 +64,7 @@
       LOG.push('(file log failed: ' + e + ')')
     }
   }
-  dbg('module loaded (dbg build 3)')
+  dbg('module loaded (dbg build 4)')
 
   let runtimeV = null
   let isDisabling = false
@@ -462,7 +462,7 @@
       h(
         RN.View,
         { style: styles.card },
-        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 3)\n' + LOG.join('\n'))
+        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 4)\n' + LOG.join('\n'))
       ),
       h(
         RN.Pressable,
@@ -480,41 +480,50 @@
     )
   }
 
+  let guardRan = false
+  function runGuard(api, source) {
+    if (guardRan) return
+    dbg('runGuard from ' + source)
+    try {
+      const v = getV(api)
+      dbg(
+        'v=' + !!v +
+          ' fs=' + !!(v && v.modules && v.modules.native && v.modules.native.fs) +
+          ' consts=' + !!(v && v.plugins && v.plugins.constants)
+      )
+      if (!v) return
+      runtimeV = v
+      const currentVersion = getCurrentVersion(v)
+      dbg('currentVersion=' + currentVersion)
+      if (!currentVersion) return
+      const state = readState(v)
+      dbg('state.lastVersion=' + state.lastVersion)
+      guardRan = true
+      if (state.lastVersion === null) {
+        updateState(v, { lastVersion: currentVersion })
+        return
+      }
+      if (state.lastVersion === currentVersion) return
+      dbg('calling disableTargets')
+      disableTargets(v, state.lastVersion, currentVersion)
+    } catch (e) {
+      dbg('runGuard ERR ' + (e && e.stack || e))
+    }
+  }
+
+  // Valenced has no preInit hook: run the check as early as possible (module load),
+  // and again from start() in case the runtime was not ready yet.
+  runGuard(undefined, 'module-load')
+
   exports.default = plugin({
     SettingsComponent: SettingsView,
-    preInit: function (api) {
-      dbg('preInit called')
-      try {
-        const v = getV(api)
-        dbg(
-          'v=' + !!v +
-            ' fs=' + !!(v && v.modules && v.modules.native && v.modules.native.fs) +
-            ' consts=' + !!(v && v.plugins && v.plugins.constants)
-        )
-        if (!v) return
-        runtimeV = v
-        const currentVersion = getCurrentVersion(v)
-        dbg('currentVersion=' + currentVersion)
-        if (!currentVersion) return
-        const state = readState(v)
-        dbg('state.lastVersion=' + state.lastVersion)
-        if (state.lastVersion === null) {
-          updateState(v, { lastVersion: currentVersion })
-          return
-        }
-        if (state.lastVersion === currentVersion) return
-        dbg('calling disableTargets')
-        disableTargets(v, state.lastVersion, currentVersion)
-      } catch (e) {
-        dbg('preInit ERR ' + (e && e.stack || e))
-      }
-    },
     start: function (api) {
       dbg('start called isDisabling=' + isDisabling)
       try {
         const v = getV(api)
         if (!v) return
         runtimeV = v
+        runGuard(api, 'start')
         if (isDisabling) {
           onDisableFinished = function (notice) {
             if (notice && (notice.disabled > 0 || notice.failed > 0)) {
