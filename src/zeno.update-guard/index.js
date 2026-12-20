@@ -64,7 +64,7 @@
       LOG.push('(file log failed: ' + e + ')')
     }
   }
-  dbg('module loaded (dbg build 5)')
+  dbg('module loaded (dbg build 6)')
 
   let runtimeV = null
   let isDisabling = false
@@ -238,15 +238,16 @@
     const succeeded = []
     const failed = []
     let chain = Promise.resolve()
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
+    // forEach gives each callback its own scope: loop-scoped closures captured the
+    // last item on this runtime (all calls hit the same plugin id).
+    items.forEach(function (item) {
       chain = chain.then(function () {
         return task(item).then(function (ok) {
           if (ok) succeeded.push(item)
           else failed.push(item)
         })
       })
-    }
+    })
     chain.then(function () {
       done(succeeded, failed)
     })
@@ -482,7 +483,7 @@
       h(
         RN.View,
         { style: styles.card },
-        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 5)\n' + LOG.join('\n'))
+        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 6)\n' + LOG.join('\n'))
       ),
       h(
         RN.Pressable,
@@ -540,7 +541,7 @@
     setTimeout(function () {
       try {
         const v = getV()
-        v.react.ReactNative.Alert.alert('UG debug (build 5)', LOG.slice(-25).join('\n'))
+        v.react.ReactNative.Alert.alert('UG debug (build 6)', LOG.slice(-25).join('\n'))
       } catch (e) {}
     }, 6000)
   }
