@@ -7,11 +7,13 @@
   const STRINGS = {
     en: {
       title: 'Update Guard',
-      alertBody:
-        'A new Valenced update has been detected ({from} -> {to}).\n\nAll non-default plugins ({disabled}) have been disabled to prevent crashes. Please wait for their updates or restore them below.',
+      promptBody:
+        'A new Valenced update has been detected ({from} -> {to}).\n\n{count} non-default plugin(s) are enabled and may crash after the update. Disable them now?\n\nYou can restore them later from the Update Guard settings.',
+      keepBtn: 'Keep enabled',
+      disableBtn: 'Disable them',
+      disabledTitle: 'Plugins disabled',
+      disabledBody: '{disabled} plugin(s) disabled. Reload the app to apply.',
       failedLine: '\nFailed to disable: {failed}',
-      ok: 'OK',
-      restoreAndReload: 'Restore & Reload',
       restoredTitle: 'Plugins Restored',
       restoredBody: 'Restored {restored} plugin(s).',
       restoredFailed: ' ({failed} failed)',
@@ -25,11 +27,13 @@
     },
     fr: {
       title: 'Update Guard',
-      alertBody:
-        'Une nouvelle mise à jour de Valenced a été détectée ({from} -> {to}).\n\nTous les plugins non officiels ({disabled}) ont été désactivés pour éviter les crashs. Attends leur mise à jour ou restaure-les ci-dessous.',
+      promptBody:
+        'Une nouvelle mise à jour de Valenced a été détectée ({from} -> {to}).\n\n{count} plugin(s) non officiel(s) sont activés et peuvent planter après la mise à jour. Les désactiver maintenant ?\n\nTu pourras les restaurer plus tard depuis les réglages de Update Guard.',
+      keepBtn: 'Les garder',
+      disableBtn: 'Les désactiver',
+      disabledTitle: 'Plugins désactivés',
+      disabledBody: '{disabled} plugin(s) désactivé(s). Recharge l\'app pour appliquer.',
       failedLine: '\nÉchec de désactivation : {failed}',
-      ok: 'OK',
-      restoreAndReload: 'Restaurer & Recharger',
       restoredTitle: 'Plugins restaurés',
       restoredBody: '{restored} plugin(s) restauré(s).',
       restoredFailed: ' ({failed} en échec)',
@@ -44,31 +48,12 @@
   }
 
   const LOG = []
-  let logFileStarted = false
   function dbg(msg) {
-    const line = Date.now() + ' ' + msg
-    LOG.push(line)
-    try {
-      const store = (typeof valenced !== 'undefined' ? valenced : globalThis.valenced) || globalThis
-      ;(store.__ugLog = store.__ugLog || []).push(line)
-    } catch (e) {}
-    try {
-      const v = getV()
-      const fs = v.modules.native.fs
-      const f = v.plugins.constants.pluginStorageDirFor(SELF_ID) + '/debug.log'
-      let prev = ''
-      if (logFileStarted && fs.existsSync(f)) prev = fs.readFileSync(f)
-      logFileStarted = true
-      fs.writeFileSync(f, prev + line + '\n')
-    } catch (e) {
-      LOG.push('(file log failed: ' + e + ')')
-    }
+    LOG.push(Date.now() + ' ' + msg)
+    if (LOG.length > 60) LOG.shift()
   }
-  dbg('module loaded (dbg build 6)')
 
   let runtimeV = null
-  let isDisabling = false
-  let onDisableFinished = null
 
   function hasNative(x) {
     try {
@@ -269,63 +254,36 @@
     return targets
   }
 
-  function disableTargets(v, fromVersion, toVersion) {
-    let targets
+  function doDisable(v, toVersion) {
+    let targets = []
     try {
       targets = collectEnabledTargets(v)
-      dbg('targets=' + targets.length)
     } catch (e) {
-      dbg('collectEnabledTargets ERR ' + (e && e.stack || e))
-      updateState(v, { lastVersion: toVersion })
-      return
+      dbg('collectEnabledTargets ERR ' + e)
     }
-
-    if (targets.length === 0) {
-      updateState(v, { lastVersion: toVersion })
-      return
-    }
-
-    isDisabling = true
     runSequential(
       targets,
       function (target) {
         return setPluginEnabled(v, target.id, false, false)
       },
       function (succeeded, failed) {
-        isDisabling = false
-        dbg('disable done ok=' + succeeded.length + ' failed=' + failed.length)
         const latest = readState(v)
         const nextBackup = Object.assign({}, latest.disabledBackup)
-        for (let i = 0; i < succeeded.length; i++) {
-          nextBackup[succeeded[i].id] = { requiredByUser: succeeded[i].requiredByUser }
-        }
-        const notice = {
-          from: fromVersion,
-          to: toVersion,
-          disabled: succeeded.length,
-          failed: failed.length,
-        }
-        updateState(v, {
-          lastVersion: toVersion,
-          disabledBackup: nextBackup,
-          pendingNotice: notice,
+        succeeded.forEach(function (item) {
+          nextBackup[item.id] = { requiredByUser: item.requiredByUser }
         })
-
-        if (succeeded.length > 0) {
-          try {
-            dbg('reloadApp')
-            v.modules.native.app.reloadApp()
-            return
-          } catch (e) {
-            dbg('reloadApp ERR ' + e)
-          }
-        }
-
-        if (onDisableFinished) {
-          const cb = onDisableFinished
-          onDisableFinished = null
-          cb(notice)
-        }
+        updateState(v, { lastVersion: toVersion, disabledBackup: nextBackup, pendingNotice: null })
+        let body = t(v, 'disabledBody', { disabled: succeeded.length })
+        if (failed.length > 0) body += t(v, 'failedLine', { failed: failed.length })
+        v.react.ReactNative.Alert.alert(t(v, 'disabledTitle'), body, [
+          {
+            text: t(v, 'reloadNow'),
+            onPress: function () {
+              reloadSafe(v)
+            },
+          },
+          { text: t(v, 'later'), style: 'cancel' },
+        ])
       }
     )
   }
@@ -365,44 +323,27 @@
     } catch (e) {}
   }
 
-  function showUpdateNotice(v, notice) {
-    const RN = v.react.ReactNative
-    updateState(v, { pendingNotice: null })
-    const backupCount = Object.keys(readState(v).disabledBackup).length
-
-    let body = t(v, 'alertBody', {
-      from: notice.from,
-      to: notice.to,
-      disabled: notice.disabled,
-    })
-    if (notice.failed > 0) {
-      body += t(v, 'failedLine', { failed: notice.failed })
-    }
-
-    const buttons = [{ text: t(v, 'ok'), style: 'cancel' }]
-    if (backupCount > 0) {
-      buttons.push({
-        text: t(v, 'restoreAndReload'),
-        onPress: function () {
-          restoreBackedUpPlugins(v, function (restored, failed) {
-            const msg =
-              t(v, 'restoredBody', { restored: restored }) +
-              (failed > 0 ? t(v, 'restoredFailed', { failed: failed }) : '')
-            RN.Alert.alert(t(v, 'restoredTitle'), msg, [
-              {
-                text: t(v, 'reloadNow'),
-                onPress: function () {
-                  reloadSafe(v)
-                },
-              },
-              { text: t(v, 'later'), style: 'cancel' },
-            ])
-          })
+  function showUpdatePrompt(v, prompt) {
+    v.react.ReactNative.Alert.alert(
+      t(v, 'title'),
+      t(v, 'promptBody', { from: prompt.from, to: prompt.to, count: prompt.count }),
+      [
+        {
+          text: t(v, 'keepBtn'),
+          style: 'cancel',
+          onPress: function () {
+            updateState(v, { lastVersion: prompt.to })
+          },
         },
-      })
-    }
-
-    RN.Alert.alert(t(v, 'title'), body, buttons)
+        {
+          text: t(v, 'disableBtn'),
+          onPress: function () {
+            doDisable(v, prompt.to)
+          },
+        },
+      ],
+      { cancelable: false }
+    )
   }
 
   function SettingsView(props) {
@@ -483,7 +424,7 @@
       h(
         RN.View,
         { style: styles.card },
-        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 6)\n' + LOG.join('\n'))
+        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 7)\n' + LOG.join('\n'))
       ),
       h(
         RN.Pressable,
@@ -502,71 +443,59 @@
   }
 
   let guardRan = false
-  function runGuard(api, source) {
+  let pendingPrompt = null
+  let promptShown = false
+
+  function runGuard(api) {
     if (guardRan) return
-    dbg('runGuard from ' + source)
     try {
       const v = getV(api)
-      dbg(
-        'v=' + !!v +
-          ' fs=' + !!(v && v.modules && v.modules.native && v.modules.native.fs) +
-          ' consts=' + !!(v && v.plugins && v.plugins.constants)
-      )
-      if (!v) return
+      if (!hasNative(v)) return
       runtimeV = v
       const currentVersion = getCurrentVersion(v)
-      dbg('currentVersion=' + currentVersion)
       if (!currentVersion) return
       const state = readState(v)
-      dbg('state.lastVersion=' + state.lastVersion)
       guardRan = true
+      dbg('current=' + currentVersion + ' last=' + state.lastVersion)
       if (state.lastVersion === null) {
         updateState(v, { lastVersion: currentVersion })
         return
       }
       if (state.lastVersion === currentVersion) return
-      dbg('calling disableTargets')
-      disableTargets(v, state.lastVersion, currentVersion)
+      const targets = collectEnabledTargets(v)
+      if (targets.length === 0) {
+        updateState(v, { lastVersion: currentVersion })
+        return
+      }
+      pendingPrompt = { from: state.lastVersion, to: currentVersion, count: targets.length }
+      dbg('update detected, ' + targets.length + ' plugin(s), waiting for user choice')
     } catch (e) {
       dbg('runGuard ERR ' + (e && e.stack || e))
     }
   }
 
-  // Valenced has no preInit hook: run the check as early as possible (module load),
-  // and again from start() in case the runtime was not ready yet.
-  runGuard(undefined, 'module-load')
-
-  // DEBUG ONLY: show the trace in a popup a few seconds after load.
-  if (typeof setTimeout === 'function') {
-    setTimeout(function () {
-      try {
-        const v = getV()
-        v.react.ReactNative.Alert.alert('UG debug (build 6)', LOG.slice(-25).join('\n'))
-      } catch (e) {}
-    }, 6000)
-  }
+  runGuard(undefined)
 
   exports.default = plugin({
     SettingsComponent: SettingsView,
     start: function (api) {
-      dbg('start called isDisabling=' + isDisabling)
       try {
         const v = getV(api)
         if (!v) return
         runtimeV = v
-        runGuard(api, 'start')
-        if (isDisabling) {
-          onDisableFinished = function (notice) {
-            if (notice && (notice.disabled > 0 || notice.failed > 0)) {
-              showUpdateNotice(v, notice)
+        runGuard(api)
+        if (pendingPrompt && !promptShown) {
+          promptShown = true
+          const prompt = pendingPrompt
+          const show = function () {
+            try {
+              showUpdatePrompt(getV(api) || v, prompt)
+            } catch (e) {
+              dbg('prompt ERR ' + e)
             }
           }
-          return
-        }
-        const state = readState(v)
-        dbg('start pendingNotice=' + JSON.stringify(state.pendingNotice))
-        if (state.pendingNotice) {
-          showUpdateNotice(v, state.pendingNotice)
+          if (typeof setTimeout === 'function') setTimeout(show, 1500)
+          else show()
         }
       } catch (e) {
         dbg('start ERR ' + (e && e.stack || e))
