@@ -246,9 +246,11 @@ function startPlugin() {
 
   function Scrollable(compProps) {
     const sv = compProps.sv;
-    const rawProps = sv.props || {};
-    const userRef = rawProps.ref;
-    const props = Object.assign({}, rawProps);
+    const props = Object.assign({}, sv.props);
+    for (const k of Object.keys(compProps)) {
+      if (k !== "sv" && compProps[k] !== undefined) props[k] = compProps[k];
+    }
+    const userRef = props.ref;
     delete props.ref;
 
     const [box, setBox] = React.useState(null);
@@ -479,7 +481,10 @@ function startPlugin() {
 
   function MemberHost(compProps) {
     const List = compProps.List;
-    const listProps = compProps.listProps;
+    const listProps = Object.assign({}, compProps.listProps);
+    for (const k of Object.keys(compProps)) {
+      if (k !== "List" && k !== "listProps" && compProps[k] !== undefined) listProps[k] = compProps[k];
+    }
     const latest = React.useRef(listProps);
     latest.current = listProps;
     const [info, setInfo] = React.useState(null);
