@@ -862,7 +862,13 @@ function startPlugin() {
         }
         const raw = s.base + (dy - s.baseDy) / s.H;
         thumb(raw);
-        go(rowAt(s.ratio));
+        if (s.ratio <= 0) {
+          if (s.row !== 0 || (l[0] && s.oldest !== l[0].id)) go(0, "top");
+        } else if (s.ratio >= 1) {
+          if (s.row !== total() - 1) go(total() - 1, "bottom");
+        } else {
+          go(rowAt(s.ratio));
+        }
       };
       const release = () => {
         const l = list();
