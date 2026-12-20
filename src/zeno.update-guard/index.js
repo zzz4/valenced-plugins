@@ -275,6 +275,12 @@
         updateState(v, { lastVersion: toVersion, disabledBackup: nextBackup, pendingNotice: null })
         let body = t(v, 'disabledBody', { disabled: succeeded.length })
         if (failed.length > 0) body += t(v, 'failedLine', { failed: failed.length })
+        // Désactiver des plugins à chaud fait re-render l'UI avec des hooks en moins (crash
+        // "Cannot create property 'current'"). On recharge donc tout de suite, sans popup intermédiaire.
+        if (failed.length === 0) {
+          reloadNow(v)
+          return
+        }
         showDiscordAlert(v, t(v, 'disabledTitle'), body, [
           {
             text: t(v, 'reloadNow'),
@@ -386,6 +392,12 @@
     )
   }
 
+  function reloadNow(v) {
+    // Petit délai pour laisser le state.json s'écrire, mais assez court pour passer avant un re-render.
+    if (typeof setTimeout === 'function') setTimeout(function () { reloadSafe(v) }, 100)
+    else reloadSafe(v)
+  }
+
   function reloadSafe(v) {
     try {
       v.modules.native.app.reloadApp()
@@ -465,6 +477,10 @@
         const msg =
           t(v, 'restoredBody', { restored: restored }) +
           (failed > 0 ? t(v, 'restoredFailed', { failed: failed }) : '')
+        if (failed === 0 && restored > 0) {
+          reloadNow(v)
+          return
+        }
         showDiscordAlert(v, t(v, 'restoredTitle'), msg, [
           {
             text: t(v, 'reloadNow'),
