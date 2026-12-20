@@ -3,8 +3,8 @@
 
   const { jsx, jsxs, Fragment } = jsxRuntime;
   const MB = 1024 * 1024;
-  const CHUNK = 32 * 256 * 1024; // 8 MB (multiple of 256 KB required by GCS/Discord)
-  const AHEAD = 4;               // segments prefetched ahead
+  const CHUNK = 32 * 256 * 1024;
+  const AHEAD = 4;
 
   const VIDEO_URL_REGEX =
     /https?:\/\/(?:www\.|m\.)?(?:tiktok\.com\/|vm\.tiktok\.com\/|vt\.tiktok\.com\/|instagram\.com\/(?:reel|p|tv)\/|instagr\.am\/(?:reel|p|tv)\/|(?:twitter|x)\.com\/[^/]+\/status\/|reddit\.com\/(?:r\/[^/]+\/(?:comments|s)\/|user\/[^/]+\/comments\/)|redd\.it\/|v\.redd\.it\/|youtube\.com\/(?:shorts\/|watch\?|live\/)|youtu\.be\/|pixiv\.net\/(?:(?:[a-z]{2}\/)?artworks\/|member_illust\.php\?[^\s<>]*illust_id=))[^\s<>]+/i;
@@ -87,7 +87,7 @@
     return null;
   }
   const BOT_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)";
-  const activeJobs = new Map(); // channelId:url -> job
+  const activeJobs = new Map();
   const MAX_FILES = 10;
   const CANCELLED = "video-shrink-cancelled";
 
@@ -352,7 +352,6 @@
     return `${(Number(bytes || 0) / MB).toFixed(1)} MB`;
   }
 
-  // Upload limit: takes the max between user Nitro tier and server boost level.
   function getUploadProfile(UserStore, channelId) {
     let tierName = "Free";
     let userMax = 19.8 * MB;
@@ -496,7 +495,6 @@
     return probed;
   }
 
-  // Builds a "too large with lower quality options" payload for the choice modal.
   function makeTooLargeWithOptions(bestLabel, bestSizeBytes, alternatives, choose = false) {
     return {
       tooLarge: true,
@@ -525,7 +523,6 @@
     return out;
   }
 
-  // --- 1. TIKTOK (with SD fallback option if HD exceeds the limit) ---
   async function resolveTikTok(videoUrl, maxBytes, errorsLog) {
     try {
       const res = await fetch("https://www.tikwm.com/api/", {
@@ -572,7 +569,6 @@
                 true
               );
             }
-            // If best quality (HD) exceeds the limit while SD fits, offer the choice
             if (top.sizeBytes > maxBytes) {
               if (fitting.length > 0) {
                 return makeTooLargeWithOptions(
@@ -625,7 +621,6 @@
     return null;
   }
 
-  // --- 2. INSTAGRAM ---
   const IG_ID_REGEX = /(?:instagram\.com|instagr\.am)\/(reel|p|tv)\/([A-Za-z0-9_-]+)/i;
 
   async function probeMedia(url) {
@@ -766,7 +761,6 @@
     );
   }
 
-  // --- 3. TWITTER / X (offers lower quality options if HD exceeds the limit) ---
   async function resolveTwitter(videoUrl, maxBytes, errorsLog) {
     const m = videoUrl.match(TWITTER_REGEX);
     if (!m) return null;
@@ -781,7 +775,6 @@
         const data = await res.json();
         const media = data?.tweet?.media || {};
 
-        // If a single video has multiple formats/bitrates, offer lower qualities
         const videos = Array.isArray(media.videos) ? media.videos : [];
         const photos = Array.isArray(media.photos) ? media.photos : [];
         if (videos.length === 1 && photos.length === 0 && Array.isArray(videos[0]?.formats) && videos[0].formats.length > 1) {
@@ -860,7 +853,6 @@
     return null;
   }
 
-  // --- 4. REDDIT ---
   async function resolveReddit(videoUrl, maxBytes, errorsLog) {
     const hosts = ["www.vxreddit.com", "www.redditez.com"];
     const cleanUrl = videoUrl.split("?")[0];
@@ -923,7 +915,6 @@
     return null;
   }
 
-  // ===================== YOUTUBE: sidx parsing + 8 MB chunked streaming =====================
   const rd32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
   const rd64 = (b, o) => rd32(b, o) * 4294967296 + rd32(b, o + 4);
   const wr32 = (b, o, v) => {
@@ -992,7 +983,6 @@
     return b[p] === 1 ? p + 20 : p + 12;
   }
 
-  // YouTube stream header: moov (track) + sidx (offset, size, and timestamp of each segment).
   function readStreamHead(b) {
     const top = parseBoxes(b, 0, b.length);
     const moov = top.find((x) => x.type === "moov");
@@ -1025,7 +1015,6 @@
     return { b, mvhd, trak, trex, trackId, segs };
   }
 
-  // Adjusts segment moof boxes: track ID and explicit base_data_offset if present.
   function patchSegment(seg, trackId, delta) {
     for (const moof of parseBoxes(seg, 0, seg.length).filter((x) => x.type === "moof")) {
       for (const traf of findKids(seg, moof, "traf")) {
@@ -1198,7 +1187,6 @@
         if (!pool.length) pool = audios.filter((f) => f.audioTrack?.audioIsDefault);
         if (!pool.length) pool = audios;
 
-        // Deduplicate by height (keep highest bitrate per resolution)
         const rawVideos = all
           .filter((f) => /^video\/mp4/i.test(f.mimeType || "") && /avc1/i.test(f.mimeType || ""))
           .filter((f) => Number(f.height || 0) <= 1080)
@@ -1246,7 +1234,6 @@
           isImage: false,
         });
 
-        // Build all qualities that fit within the upload limit
         const fittingSpecs = [];
         for (const vFmt of videos) {
           let chosenAudio = null;
@@ -1270,7 +1257,6 @@
           return null;
         }
 
-        // If max quality exceeds the limit, return compatible lower qualities for selection
         if (topTotalBytes > maxBytes * 0.99) {
           return makeTooLargeWithOptions(
             topVideo.qualityLabel || `${topVideo.height}p`,
@@ -1301,7 +1287,6 @@
     return null;
   }
 
-  // --- 5. PIXIV (/touch API + R-18 + multi-pages + direct i.pximg.net + Ugoira->GIF89a) ---
   const PIXIV_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
   let lastPixivMirror = "";
 
@@ -1843,7 +1828,6 @@
   }
 
 
-  // --- ZIP reader (STORE + DEFLATE via DecompressionStream) ---
   const _u16le = (b, o) => b[o] | (b[o + 1] << 8);
   const _u32le = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
 
@@ -1992,7 +1976,6 @@
     return { w: outW, h: outH, rgb };
   }
 
-  // --- JPEG -> YUV420 direct (IDCT 8x8 déroulée) ---
   const _ZZ8 = new Uint8Array(_ZZ);
   const _ID0 = 0.5 / Math.SQRT2;
   const _IC2 = 0.5 * Math.cos(Math.PI / 8);
@@ -2303,7 +2286,6 @@
     return { w, h };
   };
 
-  // --- H.264 encoder (QP 28, CAVLC I-frames) ---
   const _CT_LEN = [[1,0,0,0,6,2,0,0,8,6,3,0,9,8,7,5,10,9,8,6,11,10,9,7,13,11,10,8,13,13,11,9,13,13,13,10,14,14,13,11,14,14,14,13,15,15,14,14,15,15,15,14,16,15,15,15,16,16,16,15,16,16,16,16,16,16,16,16],[2,0,0,0,6,2,0,0,6,5,3,0,7,6,6,4,8,6,6,4,8,7,7,5,9,8,8,6,11,9,9,6,11,11,11,7,12,11,11,9,12,12,12,11,12,12,12,11,13,13,13,12,13,13,13,13,13,14,13,13,14,14,14,13,14,14,14,14],[4,0,0,0,6,4,0,0,6,5,4,0,6,5,5,4,7,5,5,4,7,5,5,4,7,6,6,4,7,6,6,4,8,7,7,5,8,8,7,6,9,8,8,7,9,9,8,8,9,9,9,8,10,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10],[6,0,0,0,6,6,0,0,6,6,6,0,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6]];
   const _CT_BITS = [[1,0,0,0,5,1,0,0,7,4,1,0,7,6,5,3,7,6,5,3,7,6,5,4,15,6,5,4,11,14,5,4,8,10,13,4,15,14,9,4,11,10,13,12,15,14,9,12,11,10,13,8,15,1,9,12,11,14,13,8,7,10,9,12,4,6,5,8],[3,0,0,0,11,2,0,0,7,7,3,0,7,10,9,5,7,6,5,4,4,6,5,6,7,6,5,8,15,6,5,4,11,14,13,4,15,10,9,4,11,14,13,12,8,10,9,8,15,14,13,12,11,10,9,12,7,11,6,8,9,8,10,1,7,6,5,4],[15,0,0,0,15,14,0,0,11,15,13,0,8,12,14,12,15,10,11,11,11,8,9,10,9,14,13,9,8,10,9,8,15,14,13,13,11,14,10,12,15,10,13,12,11,14,9,12,8,10,13,8,13,7,9,12,9,12,11,10,5,8,7,6,1,4,3,2],[3,0,0,0,0,1,0,0,4,5,6,0,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63]];
   const _CDC_LEN = [2,0,0,0,6,1,0,0,6,6,3,0,6,7,7,6,6,8,8,7], _CDC_BITS = [1,0,0,0,7,1,0,0,4,6,1,0,3,3,2,5,2,3,2,0];
@@ -2326,7 +2308,6 @@
   const _INTER_CBP_CODE = new Uint8Array(48);
   for (let i = 0; i < 48; i++) _INTER_CBP_CODE[_INTER_CBP[i]] = i;
 
-  // H.264 Constrained Baseline (CAVLC): IDR + P frames (zero-MV, P_Skip), no deblocking.
   const H264Mp4Writer = (w, h, qpIn = 20) => {
     w &= ~1; h &= ~1;
     const mbW = Math.ceil(w / 16), mbH = Math.ceil(h / 16), cw = mbW * 16, ch = mbH * 16, hw = cw >> 1, hh = ch >> 1;
@@ -2940,12 +2921,11 @@
     pushStr("GIF89a");
     pushU16(w);
     pushU16(h);
-    push(0x70, 0x00, 0x00); // global color table flag off, aspect 0
+    push(0x70, 0x00, 0x00);
     push(0x21, 0xff, 0x0b);
     pushStr("NETSCAPE2.0");
-    push(0x03, 0x01, 0x00, 0x00, 0x00); // infinite loop
+    push(0x03, 0x01, 0x00, 0x00, 0x00);
 
-    // Palette 3-3-2 RGB (256 couleurs) sur la demi-résolution pour rester léger
     const palette = new Uint8Array(256 * 3);
     for (let i = 0; i < 256; i++) {
       const r = (i >>> 5) & 7;
@@ -3018,16 +2998,14 @@
     };
 
     for (const fr of frames) {
-      // Graphic Control Extension (dispose = 2, delayCs)
       push(0x21, 0xf9, 0x04, 0x08);
       pushU16(fr.delayCs);
       push(0x00, 0x00);
 
-      // Image Descriptor + Local Color Table (256 entries)
       push(0x2c, 0x00, 0x00, 0x00, 0x00);
       pushU16(fr.w);
       pushU16(fr.h);
-      push(0x87); // LCT flag + size 256
+      push(0x87);
       for (let i = 0; i < palette.length; i++) out.push(palette[i]);
 
       const pxCount = fr.w * fr.h;
@@ -3205,7 +3183,6 @@
     let pageList = [];
     let ugoira = null;
 
-    // 1) Primary endpoint: /touch/ajax/illust/details (works on SFW, R-18, multi-pages & Ugoira)
     setProgress("Pixiv (info)...");
     const touchRes = await pixivXhrGet(`https://www.pixiv.net/touch/ajax/illust/details?illust_id=${illustId}`, {
       headers,
@@ -3246,7 +3223,6 @@
       errorsLog?.push(`Pixiv touch: ${touchRes.error || `HTTP ${touchRes.status}`}`);
     }
 
-    // 2) Fallback: /ajax/illust/:id (SFW only) if /touch returned nothing
     if (!pageList.length && !ugoira) {
       const metaRes = await pixivXhrGet(`https://www.pixiv.net/ajax/illust/${illustId}`, {
         headers,
@@ -3267,14 +3243,12 @@
       }
     }
 
-    // 3) Ugoira -> GIF89a / MP4 (fallback to cover image if ZIP/decode fails)
     if (ugoira) {
       const baseName = `pixiv_${illustId}`;
       const wantVideo = enabledPlatforms.pixivUgoiraVideo === true;
       const origUrl = String(ugoira.src).replace(/_ugoira\d+x\d+\.zip/i, "_ugoira1920x1080.zip");
       const hasOrig = origUrl !== ugoira.src;
 
-      // Telecharge le zip `src` puis encode : un seul format (celui des reglages), l'autre en secours.
       const buildUgoira = async (src, jb, cachedZip, limitOverride) => { if (cachedZip === undefined) cachedZip = null; if (limitOverride === undefined) limitOverride = maxBytes;
         const isHd = src !== ugoira.src;
         const maxZip = Math.min(Math.max(limitOverride * 2, 25 * MB), 60 * MB);
@@ -3326,14 +3300,13 @@
         return null;
       };
 
-      // Ask for quality : on demande D'ABORD, puis on telecharge/encode uniquement le choix.
       if (askQualityOn() && hasOrig) {
         const lazyOf = (src) => ({
           pixivUpload: true,
           maxBytes,
           lazy: async (jb) => {
             let m = await buildUgoira(src, jb);
-            if (!m && src !== ugoira.src) m = await buildUgoira(ugoira.src, jb); // original indisponible -> 600 px
+            if (!m && src !== ugoira.src) m = await buildUgoira(ugoira.src, jb);
             return m;
           },
         });
@@ -3353,11 +3326,9 @@
       return null;
     }
 
-    // 4) Single static image
     if (pageList.length === 1) {
       const p = pageList[0];
       const baseName = `pixiv_${illustId}`;
-      // Ask for quality : on ne mesure que les tailles (requete Range 2 octets), on demande, puis on telecharge le choix.
       if (askQualityOn() && p.orig && p.reg) {
         const origProbe = await probePixivSize(p.orig, "Original", baseName, job);
         const regProbe = await probePixivSize(p.reg, "1200px", baseName, job);
@@ -3379,7 +3350,6 @@
           }
           if (opts.length > 1) return makeTooLargeWithOptions("Original", origProbe.sizeBytes || 0, opts, true);
           if (opts.length === 1) return opts[0].media;
-          // rien ne rentre : on retombe sur le flux normal ci-dessous (message "trop gros")
         }
       }
       if (p.orig) {
@@ -3437,7 +3407,6 @@
 
     }
 
-    // 5) Multi-page manga/illustration
     if (pageList.length > 1) {
       const limited = pageList.slice(0, MAX_FILES).map((p, i) => ({
         orig: p.orig,
@@ -3659,7 +3628,6 @@
     return null;
   }
 
-  // ===================== CHUNKED STREAMING UPLOAD (YOUTUBE) =====================
   async function streamYouTubeToDiscord(channelId, info, extraText, TokenStore, labelMB, replyPayload, job, spoiler = false) {
     const token = TokenStore?.getToken?.();
     if (!token) throw new Error("Missing Discord auth token");
@@ -3702,7 +3670,6 @@
       throw new Error(`File > ${labelMB} limit (HTTP 413)`);
     }
 
-    // 1. Request Discord's resumable upload URL
     setProgress(t.preparingUpload());
     const attRes = await xhrRequest(
       "POST",
@@ -3720,8 +3687,6 @@
     }
     const att = JSON.parse(attRes.responseText).attachments[0];
 
-    // 2. Prefetch segments ahead (AHEAD) and upload in 8 MB chunks (Content-Range)
-    // Split progress in two halves: first half = Downloading 0->100%, second half = Uploading 0->100%
     const totalBlocks = Math.max(1, Math.ceil(total / CHUNK));
     const dlBlocks = totalBlocks >= 2 ? Math.floor(totalBlocks / 2) : 0;
     const splitBytes = dlBlocks > 0 ? dlBlocks * CHUNK : Math.floor(total / 2);
@@ -3730,7 +3695,7 @@
     let sent = 0;
     let built = 0;
     let lastUiUpdate = 0;
-    let maxUploaded = 0; // prevents progress from going backwards
+    let maxUploaded = 0;
 
     const updateBlockProgress = (inFlightBytes = 0) => {
       const clampedInFlight = Math.max(0, Math.min(fill, Number(inFlightBytes) || 0));
@@ -3838,7 +3803,6 @@
       throw new Error(`Incomplete upload (${sent}/${total})`);
     }
 
-    // 3. Post the final message with the uploaded attachment
     const msgRes = await xhrRequest(
       "POST",
       `https://discord.com/api/v9/channels/${channelId}/messages`,
@@ -4195,8 +4159,8 @@
         cleanup(() => {
           if (pluginJsonStorage === jsonStorage) pluginJsonStorage = null;
         });
-      }      if (self.startedLate) self.requireReload(); // restart needed when enabled
-      cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
+      }      if (self.startedLate) self.requireReload();
+      cleanup(() => { try { self.requireReload(); } catch (e) {} });
       const React = valenced.react.React;
       const RN = valenced.react.ReactNative;
       const { View, Text, Pressable, Animated, Easing, StyleSheet, NativeModules } = RN;
@@ -4374,9 +4338,6 @@
       }
 
 
-      // --- Annuler dans le toast : le calque qui contient les toasts est en pointerEvents "none",
-      // donc le toucher traversait vers l'ecran derriere. On le passe en "box-none" : le calque reste
-      // transparent aux touches, mais le toast (ses enfants) les recoit.
       {
         const compName = (x) => x && (x.displayName || x.name || x.type?.displayName || x.type?.name || x.render?.displayName || x.render?.name);
         const isToastLayer = (props) => {
@@ -4606,7 +4567,6 @@
             return;
           }
 
-          // Too large at max quality, but lower qualities fit within the limit
           if (result.tooLarge) {
             hideSendingToast();
             promptTooLarge(channelId, videoUrl, remainingText, originalMessage, extraArgs, profile, result, spoiler);

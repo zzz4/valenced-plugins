@@ -21,7 +21,6 @@ const DEFAULT_CFG = {
 
 const DEFAULT_STORAGE = Object.assign({}, DEFAULT_CFG, { shortcuts: [] });
 
-// --- Localization (matches Discord locale, falls back to English) ---
 const getLang = () => {
   try {
     const stores = valenced.discord?.flux?.Stores;

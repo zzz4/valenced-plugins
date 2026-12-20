@@ -1,23 +1,23 @@
 (function (exports) {
 const CFG = {
   debug: false,
-  animated: false,         // pilote par le reglage "Smooth scroll"
-  smoothRows: 25,          // au-dela de ce saut, saut immediat (evite de ramer sur tout un salon)
-  smoothInterval: 80,      // ms mini entre deux glisses natives (evite de couper l'anim a chaque image)
+  animated: false,
+  smoothRows: 25,
+  smoothInterval: 80,
   target: "ChatInputGuardWrapper",
   thumbH: 56,
-  guildThumbH: 48,         // liste des serveurs : hauteur fixe de la barre (= bouton Messages)
+  guildThumbH: 48,
   idleOpacity: 0.5,
   chatIdleOpacity: 0.5,
-  thumbMin: 48,            // hauteur mini de la barre
-  thumbMaxShare: 0.5,      // hauteur maxi (part de la piste)
-  memberTop: 29,           // liste des membres : marge en haut de la piste (centre la barre sur "Inviter")
-  memberBottom: 18,        // liste des membres : marge en bas (la barre finit au niveau du dernier membre)
-  guildSide: "right",      // liste des serveurs : "right" (evite le trait blanc du serveur actif) ou "left"
-  thumbMax: 88,            // hauteur maxi absolue (px)
+  thumbMin: 48,
+  thumbMaxShare: 0.5,
+  memberTop: 29,
+  memberBottom: 18,
+  guildSide: "right",
+  thumbMax: 88,
   fadeDelay: 1400,
   minView: 140,
-  chatBottom: 80,          // bas de la barre du chat (px au-dessus de la zone de saisie)
+  chatBottom: 80,
   guildTopPx: 135 + 72,
   guildBottomPx: 2286 + 72,
 };
@@ -44,7 +44,6 @@ function startPlugin() {
   const seen = new Set();
   const events = {};
   const HIT_SLOP = { top: 4, bottom: 4, left: 8, right: 8 };
-  // liste des serveurs : zone tactile etroite, pour ne pas voler le toucher du bouton Messages / des icones
   const GUILD_SLOP = { top: 2, bottom: 2, left: 0, right: 0 };
 
   let actions = null;
@@ -73,20 +72,17 @@ function startPlugin() {
     return out;
   };
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-  // hauteur de la barre : proportionnelle a la partie visible, jamais trop petite pour l'attraper
   const fitThumb = (share, track) => {
     const lo = Math.min(CFG.thumbMin, track);
     return Math.round(clamp(share * track, lo, Math.max(lo, Math.min(CFG.thumbMax, track * CFG.thumbMaxShare))));
   };
 
-  // si la barre plante au rendu, elle disparait au lieu de casser la liste
   class SafeBoundary extends React.Component {
     constructor(p) { super(p); this.state = { failed: false }; }
     static getDerivedStateFromError() { return { failed: true }; }
     render() { return this.state.failed ? null : this.props.children; }
   }
 
-  // epaisseur animee (4 -> 8 px) sur le thread natif, le bord reste colle
   const useGrow = (active) => {
     const grow = React.useRef(new RN.Animated.Value(0)).current;
     React.useEffect(() => {
@@ -112,7 +108,6 @@ function startPlugin() {
   });
   const thumbColor = () => color(["INTERACTIVE_ICON_ACTIVE", "INTERACTIVE_ICON_DEFAULT", "INTERACTIVE_NORMAL"], "#E5E7EB");
 
-  // liste des membres du serveur : liste native (UsersFastList), qui ne se scrolle que par section / membre
   const USER_LIST_DIR = "modules/main_tabs_v2/native/shared_components/user_list";
   const MEMBER_KEY = "guild-channel-user-list";
   let UsersFastList = null, rowHook = null, sectionHook = null;
@@ -127,11 +122,9 @@ function startPlugin() {
 
   const listeners = new Set();
   const traceLog = [];
-  let nativeInverted = false, barState = null; // sens de la liste du chat (propre a la version de Discord)
+  let nativeInverted = false, barState = null;
   let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
-  // Smooth scroll desactive : commande immediate.
-  // Active : une commande par image ; petit pas = glisse native, grand pas = immediat
   let frame = null, smoothTimer = null, nextRow = 0, lastRow = null, lastSmoothAt = 0;
   const cancelScroll = () => {
     if (frame != null) { cancelAnimationFrame(frame); frame = null; }
@@ -202,7 +195,7 @@ function startPlugin() {
       commands = c;
       ["scrollTo", "scrollIntoView", "scrollToBottom"].forEach((key) => {
         if (typeof c[key] !== "function") return;
-        const safeHook = (k, fnHook) => { try { hooks.push(valenced.patcher.instead(c, k, fnHook)); } catch (e) { /* deja patche par autre chose : on continue sans ce hook */ } };
+        const safeHook = (k, fnHook) => { try { hooks.push(valenced.patcher.instead(c, k, fnHook)); } catch (e) { } };
         safeHook(key, (args, original) => {
           if (args[0]) chatRef = args[0];
           if (alive && !mine) {
@@ -226,14 +219,13 @@ function startPlugin() {
             if (args[0]) chatRef = args[0];
             return original.apply(c, args);
           }));
-        } catch (e) { /* idem */ }
+        } catch (e) { }
       });
       return;
     }
   };
   findCommands(true);
 
-  // react-native-gesture-handler : une fois actif, le pan annule les autres gestes (liste, tiroir, etc.)
   let gestureLib = null;
   const findGestures = () => {
     if (gestureLib) return gestureLib;
@@ -246,7 +238,6 @@ function startPlugin() {
     return gestureLib;
   };
 
-  // t : { grant, move, end }. Sans gesture-handler, on retombe sur le PanResponder.
   const useGrab = (t, panResponder, slop = HIT_SLOP) => {
     const [lib] = React.useState(findGestures);
     const gesture = React.useMemo(() => {
@@ -268,7 +259,6 @@ function startPlugin() {
     };
   };
 
-  // langue de Discord, puis celle du systeme (comme les autres plugins)
   const getLocale = () => {
     try {
       const loc =
@@ -453,13 +443,10 @@ function startPlugin() {
       },
     }), barView(fade, grow, th, guildLeft, guild))));
 
-    // toujours monte (meme vue, memes cles) : evite d'inserer un voisin apres coup dans le parent de la liste
     const idle = h(RN.View, { key: "zeno-bar", collapsable: false, pointerEvents: "none", style: { position: "absolute", width: 0, height: 0 } });
     return h(React.Fragment, null, list, h(SafeBoundary, { key: "zeno-bar-safe" }, showBar ? bar : idle));
   }
 
-  // ---------- liste des membres ----------
-  // lit les hauteurs de ligne / d'en-tete de Discord (elles suivent la taille de police)
   function HeightReader({ row, section, m }) {
     const r = row();
     const sct = section();
@@ -474,7 +461,6 @@ function startPlugin() {
     } catch (e) { return false; }
   };
 
-  // position de la barre -> (section, membre), d'apres un modele de la liste mis a l'echelle du contenu mesure
   const memberLayout = (props, m) => {
     const hs = props.listHeaderSize;
     const top = (props.insetStart || 0) + (typeof hs === "function" ? hs() : (hs || 0));
@@ -571,7 +557,6 @@ function startPlugin() {
           try {
             if (atTop) target.scrollToTop(false);
             else target.scrollToLocation({ section: next.section, item: next.item, animated: false, paddingStart: 0 });
-            // Discord charge les membres d'apres les evenements de scroll, que la liste n'emet pas via sa ref
             if (typeof props.onScroll === "function") {
               props.onScroll({ nativeEvent: {
                 contentOffset: { x: 0, y: offset },
@@ -599,7 +584,6 @@ function startPlugin() {
       };
       const end = () => {
         if (!m.drag) return;
-        // la liste n'annonce pas ces defilements : on garde la barre ou on l'a laissee
         m.offset = m.frac * Math.max(0, m.content - m.view);
         m.drag = false;
         setDrag(false); setBubble(""); wake();
@@ -741,10 +725,7 @@ function startPlugin() {
         return Math.max(1, l.length + days + (more ? 0 : 1));
       };
 
-      // plage reelle de la ligne du haut : la liste ne peut pas defiler plus loin que (total - lignes visibles),
-      // sinon la barre bouge sans que le chat suive (zone morte en bas)
       const reach = () => Math.max(0, total() - 1 - (s.dspan || s.span || 0));
-      // des que la barre quitte le bas, au moins une ligne de decalage (sinon l'arrondi laisse une zone morte)
       const rowAt = (r) => {
         const rc = Math.max(0, Math.min(1, r));
         const rr = reach();
@@ -783,7 +764,6 @@ function startPlugin() {
         const span = s.span || 0;
         const topRow = Math.min(row, Math.max(0, rows - 1 - span));
         const frontRow = Math.max(0, Math.min(rows - 1, topRow + Math.round(s.ratio * span)));
-        // lignes reelles du chat : en-tete (si debut du salon), separateur de jour, messages
         const table = [];
         if (!(msgs() && msgs().hasMoreBefore)) table.push(0);
         let day = null;
@@ -952,7 +932,6 @@ function startPlugin() {
         onPanResponderTerminate: terminate,
       });
 
-      // gesture-handler signale aussi les annulations par end : release gere les deux
       const wake = () => {
         if (!s.awake) { s.awake = true; animate(1); }
         clearTimeout(s.wt);
@@ -978,8 +957,6 @@ function startPlugin() {
         if (pf > 1 || pl > 1) { pf /= 100; pl /= 100; }
         if (nativeInverted) s.inverted = true;
         else if (e.isAtBottom && Math.min(first, last) === 0) {
-          // l'index 0 est en bas => liste inversee. Sur un salon court (<= 10 messages), on le voit a la
-          // visibilite des extremites : le bas est entier, le haut est coupe
           const lowPct = first === 0 ? pf : pl;
           const highPct = first === 0 ? pl : pf;
           if (l.length > 10 || (first !== last && lowPct >= 0.98 && highPct < 0.98)) { s.inverted = true; nativeInverted = true; }
@@ -1096,7 +1073,6 @@ function startPlugin() {
     s.H = Math.max(40, H - th);
 
     if (!alive) return null;
-    // ancre toujours montee : monter/demonter la barre selon le salon deplace les vues voisines (crash Fabric)
     if (!canScroll) return h(RN.View, { ref: anchor, collapsable: false, pointerEvents: "none", style: { height: 0, zIndex: 20 } });
 
     let date = "";
@@ -1298,8 +1274,8 @@ exports.default = plugin({
   jsonStorage: { load: true, default: { smoothScroll: false } },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage, plugin: self }) {
-    if (self.startedLate) self.requireReload(); // restart needed when enabled
-    cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
+    if (self.startedLate) self.requireReload();
+    cleanup(() => { try { self.requireReload(); } catch (e) {} });
     const apply = () => { CFG.animated = Boolean(jsonStorage.cache?.smoothScroll); };
     apply();
     cleanup(jsonStorage.subscribe(apply));

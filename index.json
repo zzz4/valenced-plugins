@@ -14,8 +14,8 @@
       "versions": {
         "1.0.11": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.game-activity-toggle@1.0.11.zip",
-          "sha256": "76b42db55f6aee3b7e6f589f284a30473f3d147da59f9150ab559eff1ffd2e54",
-          "size": 12181,
+          "sha256": "f92d3055295b0b92d76af9a239814f84ce8ed436970b65a29bd70841c62ffd9b",
+          "size": 12210,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -38,8 +38,8 @@
       "versions": {
         "1.1.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.quick-messages@1.1.1.zip",
-          "sha256": "46a21d9e63b92c7bca255f0d8165c90ae52636d4c151aa0bb67c9e2ee7c8c4ad",
-          "size": 34601,
+          "sha256": "d32dae3417511a89cf997a5f79afc8ab6a5bdc759619fcf6b1f47b5deaedb624",
+          "size": 34559,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -62,8 +62,8 @@
       "versions": {
         "1.5.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reply-ping-highlight@1.5.1.zip",
-          "sha256": "72a97530e0f2bc918b827d9930eafb32e5608e974b2802cd9de15e71377fc9f7",
-          "size": 5901,
+          "sha256": "a3602d7ce701a77a14e9697fdcbf0a64a72923f6bd8c2b090dc69f7d65f2412d",
+          "size": 5703,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -86,8 +86,8 @@
       "versions": {
         "1.2.14": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.2.14.zip",
-          "sha256": "a665bec34bd19b54f6d5f25d123bfac47f72fb9ce025e855a8f124c529022385",
-          "size": 15819,
+          "sha256": "e844c435113ded28f99fbc6eb248ee3beb781d2214057606b51f2e8557754e8b",
+          "size": 14338,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -110,8 +110,8 @@
       "versions": {
         "1.15.29": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.29.zip",
-          "sha256": "41805f3dc3c76d965828a202a75e457b27aa08db9e25f5b147dfba2be27ee320",
-          "size": 51280,
+          "sha256": "0860ffe53d97190d25ea21ce27130e3194bd8ec1fd06cfc397a3c8eb3a8127ea",
+          "size": 49446,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

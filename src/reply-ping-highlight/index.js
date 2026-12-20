@@ -3,8 +3,8 @@
 
   exports.default = plugin({
     start({ cleanup, plugin: self }) {
-      if (self.startedLate) self.requireReload(); // restart needed when enabled
-      cleanup(() => { try { self.requireReload(); } catch (e) {} }); // restart needed when disabled
+      if (self.startedLate) self.requireReload();
+      cleanup(() => { try { self.requireReload(); } catch (e) {} });
       const { patcher, discord } = valenced;
       const { Stores, onFluxEventDispatched } = discord.flux;
       const FileModule = discord.native?.FileModule;
@@ -17,7 +17,7 @@
       let saveTimer = null;
       let isStopped = false;
 
-      const syntheticInbox = new Map(); // messageId -> notification-center-item
+      const syntheticInbox = new Map();
 
       const getLang = () => {
         try {
@@ -56,14 +56,12 @@
           getDict().replied(name, serverPart, channelPart),
       };
 
-      // Ids Discord (BigInt) : du plus recent au plus ancien.
       const compareIdsDesc = (a, b) => {
         const x = BigInt(a);
         const y = BigInt(b);
         return x === y ? 0 : y > x ? 1 : -1;
       };
 
-      // Salon, categorie ou serveur en sourdine, ou statut "Ne pas deranger".
       const isSilenced = (channelId, guildId) => {
         if (Stores.SelfPresenceStore?.getStatus?.() === "dnd") return true;
         const settings = Stores.UserGuildSettingsStore;
@@ -77,7 +75,6 @@
         return false;
       };
 
-      // Pas d'entree inbox en MP (deja notifie par Discord), ni si c'est en sourdine.
       const wantsInboxEntry = (msg, fallbackChannelId) => {
         const cid = msg.channel_id ?? fallbackChannelId;
         const ch = Stores.ChannelStore?.getChannel?.(cid);
@@ -252,7 +249,7 @@
           if (!Array.isArray(parsed)) return;
           const now = Date.now();
           for (const entry of parsed) {
-            if (!entry?.id || !entry?.cid || !entry?.link || !entry.gid) continue; // !gid = MP
+            if (!entry?.id || !entry?.cid || !entry?.link || !entry.gid) continue;
             if (now - (entry.at || now) > MAX_AGE_MS) continue;
             if (!syntheticInbox.has(entry.id)) {
               syntheticInbox.set(entry.id, inflateInboxItem(entry));
@@ -446,7 +443,6 @@
       Stores.SelectedChannelStore?.addChangeListener?.(onChannelSelect);
       cleanup(() => Stores.SelectedChannelStore?.removeChangeListener?.(onChannelSelect));
 
-      // Load persisted cache on startup
       loadCache();
 
       cleanup(
