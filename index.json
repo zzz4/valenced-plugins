@@ -105,13 +105,13 @@
       "description": "Disables unofficial plugins when Valenced updates and lets you restore them cleanly.",
       "author": "zeno (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
-        "1.0.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.update-guard@1.0.1.zip",
-          "sha256": "cf5e1ad8f6a0c8196ddc52999e0f5efb7433878e7a6610c9b0e7e20cb9202a8b",
-          "size": 4444,
+        "1.0.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.update-guard@1.0.2.zip",
+          "sha256": "e72dcb83d199fa9d918af0051ca64f62f3889191d300ed9c72fd642c8fb43847",
+          "size": 3010,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

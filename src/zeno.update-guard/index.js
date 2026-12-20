@@ -6,8 +6,6 @@
   const ALERT_TEXT =
     'All (Non default) plugins has been disabled due to recent update, please wait for their respective updates to enable them'
 
-  let runtimeV = null
-  let cachedStyles = null
   let isDisabling = false
   let onDisableFinished = null
 
@@ -20,8 +18,6 @@
   function createDefaultState() {
     return {
       lastVersion: null,
-      disableCommunityValenced: false,
-      autoReload: true,
       disabledBackup: {},
       pendingNotice: null,
     }
@@ -40,8 +36,6 @@
       if (!parsed || typeof parsed !== 'object') return createDefaultState()
       return {
         lastVersion: typeof parsed.lastVersion === 'string' ? parsed.lastVersion : null,
-        disableCommunityValenced: Boolean(parsed.disableCommunityValenced),
-        autoReload: parsed.autoReload !== false,
         disabledBackup:
           parsed.disabledBackup && typeof parsed.disabledBackup === 'object'
             ? parsed.disabledBackup
@@ -106,16 +100,11 @@
     return first && typeof first === 'object' ? first : {}
   }
 
-  function isUnofficialTarget(entry, disableCommunityValenced) {
+  function isUnofficialTarget(entry) {
     const id = entry && entry.manifest && entry.manifest.id
     if (!id || id === SELF_ID) return false
     if (entry.internal || entry.essential || entry.api) return false
-    if (
-      !disableCommunityValenced &&
-      id.startsWith('valenced.') &&
-      entry.source &&
-      entry.source.repo === COMMUNITY_REPO
-    ) {
+    if (id.startsWith('valenced.') && entry.source && entry.source.repo === COMMUNITY_REPO) {
       return false
     }
     return true
@@ -152,14 +141,14 @@
     })
   }
 
-  function collectEnabledTargets(v, disableCommunityValenced) {
+  function collectEnabledTargets(v) {
     const list = readPluginList(v)
     const states = readPluginStates(v)
     const targets = []
     for (let i = 0; i < list.length; i++) {
       const entry = list[i]
       const id = entry && entry.manifest && entry.manifest.id
-      if (!id || !isUnofficialTarget(entry, disableCommunityValenced)) continue
+      if (!id || !isUnofficialTarget(entry)) continue
       const st = states[id]
       if (st && st.enabled === true) {
         targets.push({ id: id, requiredByUser: Boolean(st.requiredByUser) })
@@ -168,10 +157,10 @@
     return targets
   }
 
-  function disableTargets(v, fromVersion, toVersion, state, forceReload, onComplete) {
+  function disableTargets(v, fromVersion, toVersion) {
     let targets
     try {
-      targets = collectEnabledTargets(v, state.disableCommunityValenced)
+      targets = collectEnabledTargets(v)
     } catch (e) {
       updateState(v, { lastVersion: toVersion })
       return
@@ -179,8 +168,6 @@
 
     if (targets.length === 0) {
       updateState(v, { lastVersion: toVersion })
-      const emptyNotice = { from: fromVersion, to: toVersion, disabled: 0, failed: 0 }
-      if (onComplete) onComplete(emptyNotice)
       return
     }
 
@@ -209,14 +196,13 @@
           pendingNotice: notice,
         })
 
-        if (forceReload && succeeded.length > 0 && latest.autoReload) {
+        if (succeeded.length > 0) {
           try {
             v.modules.native.app.reloadApp()
             return
           } catch (e) {}
         }
 
-        if (onComplete) onComplete(notice)
         if (onDisableFinished) {
           const cb = onDisableFinished
           onDisableFinished = null
@@ -301,208 +287,11 @@
     RN.Alert.alert('Update Guard', ALERT_TEXT + details, buttons)
   }
 
-  function getStyles(RN) {
-    if (cachedStyles) return cachedStyles
-    cachedStyles = RN.StyleSheet.create({
-      container: { flex: 1 },
-      content: { padding: 16, gap: 12 },
-      card: {
-        padding: 14,
-        borderRadius: 10,
-        backgroundColor: 'rgba(128,128,128,0.14)',
-        gap: 4,
-      },
-      label: { color: '#f2f3f5', fontSize: 14 },
-      row: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: 14,
-        borderRadius: 10,
-        backgroundColor: 'rgba(128,128,128,0.14)',
-        gap: 12,
-      },
-      rowText: { flex: 1, gap: 2 },
-      title: { color: '#f2f3f5', fontSize: 15, fontWeight: '600' },
-      sub: { color: '#b5bac1', fontSize: 12 },
-      button: {
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        borderRadius: 10,
-        alignItems: 'center',
-        backgroundColor: '#5865f2',
-      },
-      buttonSecondary: { backgroundColor: '#4e5058' },
-      buttonDanger: { backgroundColor: '#da373c' },
-      buttonDisabled: { opacity: 0.45 },
-      buttonText: { color: '#ffffff', fontSize: 14, fontWeight: '600' },
-    })
-    return cachedStyles
-  }
-
-  function SettingsView(props) {
-    const v = getV(props && props.api) || runtimeV
-    const React = v.react.React
-    const RN = v.react.ReactNative
-    const h = React.createElement
-    const styles = getStyles(RN)
-
-    const statePair = React.useState(function () {
-      return readState(v)
-    })
-    const state = statePair[0]
-    const setState = statePair[1]
-
-    const busyPair = React.useState(false)
-    const busy = busyPair[0]
-    const setBusy = busyPair[1]
-
-    const currentVersion = getCurrentVersion(v) || 'unknown'
-    const backupCount = Object.keys(state.disabledBackup).length
-
-    function refresh() {
-      setState(readState(v))
-    }
-
-    function toggle(key, value) {
-      const patch = {}
-      patch[key] = value
-      setState(updateState(v, patch))
-    }
-
-    function handleDisableNow() {
-      if (busy) return
-      setBusy(true)
-      const version = getCurrentVersion(v) || 'unknown'
-      disableTargets(v, version, version, readState(v), false, function (notice) {
-        setBusy(false)
-        refresh()
-        if (notice.disabled > 0 || notice.failed > 0) {
-          showUpdateNotice(v, notice)
-        } else {
-          RN.Alert.alert('Update Guard', 'No enabled unofficial plugins found.')
-        }
-      })
-    }
-
-    function handleRestore() {
-      if (busy || backupCount === 0) return
-      setBusy(true)
-      restoreBackedUpPlugins(v, function (restored, failed) {
-        setBusy(false)
-        refresh()
-        RN.Alert.alert(
-          'Update Guard',
-          'Restored ' + restored + ' plugin(s)' + (failed > 0 ? ' (' + failed + ' failed).' : '.'),
-          [
-            {
-              text: 'Reload Now',
-              onPress: function () {
-                reloadSafe(v)
-              },
-            },
-            { text: 'Later', style: 'cancel' },
-          ]
-        )
-      })
-    }
-
-    function handleSimulateUpdate() {
-      setState(updateState(v, { lastVersion: '0.0.0', pendingNotice: null }))
-      RN.Alert.alert(
-        'Simulate Update',
-        'Stored version set to 0.0.0. Reload now to trigger Update Guard.',
-        [
-          {
-            text: 'Reload Now',
-            onPress: function () {
-              reloadSafe(v)
-            },
-          },
-          { text: 'Cancel', style: 'cancel' },
-        ]
-      )
-    }
-
-    return h(
-      RN.ScrollView,
-      { style: styles.container, contentContainerStyle: styles.content },
-      h(
-        RN.View,
-        { style: styles.card },
-        h(RN.Text, { style: styles.label }, 'Current Valenced: ' + currentVersion),
-        h(RN.Text, { style: styles.label }, 'Last seen: ' + (state.lastVersion || 'none')),
-        h(RN.Text, { style: styles.label }, 'Backed-up disabled plugins: ' + backupCount)
-      ),
-      h(
-        RN.View,
-        { style: styles.row },
-        h(
-          RN.View,
-          { style: styles.rowText },
-          h(RN.Text, { style: styles.title }, 'Disable community valenced.* plugins'),
-          h(RN.Text, { style: styles.sub }, 'Includes themes API, settings.themes, developer-kit')
-        ),
-        h(RN.Switch, {
-          value: state.disableCommunityValenced,
-          onValueChange: function (val) {
-            toggle('disableCommunityValenced', val)
-          },
-        })
-      ),
-      h(
-        RN.View,
-        { style: styles.row },
-        h(
-          RN.View,
-          { style: styles.rowText },
-          h(RN.Text, { style: styles.title }, 'Auto-reload after disabling'),
-          h(RN.Text, { style: styles.sub }, 'Reloads immediately so disabled plugins do not run')
-        ),
-        h(RN.Switch, {
-          value: state.autoReload,
-          onValueChange: function (val) {
-            toggle('autoReload', val)
-          },
-        })
-      ),
-      h(
-        RN.Pressable,
-        {
-          style: [styles.button, (busy || backupCount === 0) && styles.buttonDisabled],
-          disabled: busy || backupCount === 0,
-          onPress: handleRestore,
-        },
-        h(RN.Text, { style: styles.buttonText }, 'Restore disabled plugins (' + backupCount + ')')
-      ),
-      h(
-        RN.Pressable,
-        {
-          style: [styles.button, styles.buttonSecondary, busy && styles.buttonDisabled],
-          disabled: busy,
-          onPress: handleDisableNow,
-        },
-        h(RN.Text, { style: styles.buttonText }, 'Disable unofficial now')
-      ),
-      h(
-        RN.Pressable,
-        {
-          style: [styles.button, styles.buttonDanger, busy && styles.buttonDisabled],
-          disabled: busy,
-          onPress: handleSimulateUpdate,
-        },
-        h(RN.Text, { style: styles.buttonText }, 'Simulate update on next reload')
-      )
-    )
-  }
-
   exports.default = plugin({
-    SettingsComponent: SettingsView,
     preInit: function (api) {
       try {
         const v = getV(api)
         if (!v) return
-        runtimeV = v
         const currentVersion = getCurrentVersion(v)
         if (!currentVersion) return
         const state = readState(v)
@@ -511,14 +300,13 @@
           return
         }
         if (state.lastVersion === currentVersion) return
-        disableTargets(v, state.lastVersion, currentVersion, state, true)
+        disableTargets(v, state.lastVersion, currentVersion)
       } catch (e) {}
     },
     start: function (api) {
       try {
         const v = getV(api)
         if (!v) return
-        runtimeV = v
         if (isDisabling) {
           onDisableFinished = function (notice) {
             if (notice && (notice.disabled > 0 || notice.failed > 0)) {
@@ -534,7 +322,6 @@
       } catch (e) {}
     },
   })
-
 
   return exports
 })({})

@@ -5,7 +5,7 @@
   "description": "Disables unofficial plugins when Valenced updates and lets you restore them cleanly.",
   "author": "zeno (https://github.com/zzz4 \"GitHub\")",
   "icon": "ShieldIcon",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "dependencies": {
     "valenced.api": { "version": ">=1 <2" },
     "discord": { "version": "*" }
