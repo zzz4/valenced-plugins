@@ -43,17 +43,28 @@
     },
   }
 
+  const LOG = []
+  let logFileStarted = false
   function dbg(msg) {
     const line = Date.now() + ' ' + msg
+    LOG.push(line)
     try {
       const store = (typeof valenced !== 'undefined' ? valenced : globalThis.valenced) || globalThis
       ;(store.__ugLog = store.__ugLog || []).push(line)
     } catch (e) {}
     try {
-      ;(globalThis.__ugLog = globalThis.__ugLog || []).push(line)
-    } catch (e) {}
+      const v = getV()
+      const fs = v.modules.native.fs
+      const f = v.plugins.constants.pluginStorageDirFor(SELF_ID) + '/debug.log'
+      let prev = ''
+      if (logFileStarted && fs.existsSync(f)) prev = fs.readFileSync(f)
+      logFileStarted = true
+      fs.writeFileSync(f, prev + line + '\n')
+    } catch (e) {
+      LOG.push('(file log failed: ' + e + ')')
+    }
   }
-  dbg('module loaded (dbg build 2)')
+  dbg('module loaded (dbg build 3)')
 
   let runtimeV = null
   let isDisabling = false
@@ -447,6 +458,11 @@
           t(v, 'statusLast', { version: state.lastVersion || 'none' })
         ),
         h(RN.Text, { style: styles.label }, t(v, 'statusBackup', { count: backupCount }))
+      ),
+      h(
+        RN.View,
+        { style: styles.card },
+        h(RN.Text, { style: styles.label, selectable: true }, 'DEBUG (build 3)\n' + LOG.join('\n'))
       ),
       h(
         RN.Pressable,
