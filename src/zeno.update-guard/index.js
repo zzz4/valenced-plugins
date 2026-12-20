@@ -275,14 +275,15 @@
         updateState(v, { lastVersion: toVersion, disabledBackup: nextBackup, pendingNotice: null })
         let body = t(v, 'disabledBody', { disabled: succeeded.length })
         if (failed.length > 0) body += t(v, 'failedLine', { failed: failed.length })
-        v.react.ReactNative.Alert.alert(t(v, 'disabledTitle'), body, [
+        showDiscordAlert(v, t(v, 'disabledTitle'), body, [
           {
             text: t(v, 'reloadNow'),
+            variant: 'primary',
             onPress: function () {
               reloadSafe(v)
             },
           },
-          { text: t(v, 'later'), style: 'cancel' },
+          { text: t(v, 'later'), variant: 'secondary' },
         ])
       }
     )
@@ -317,6 +318,74 @@
     )
   }
 
+  // Popup au style Discord (AlertModal natif). Repli sur Alert.alert si les modules sont introuvables.
+  // buttons: [{ text, variant: 'primary' | 'secondary', onPress }]
+  let alertSeq = 0
+  function showDiscordAlert(v, title, body, buttons) {
+    const key = 'update-guard-' + ++alertSeq
+    try {
+      const Design = v.discord && v.discord.design && v.discord.design.Design
+      const actions = v.discord && v.discord.actions && v.discord.actions.AlertActionCreators
+      const rt = v.react && v.react.ReactJSXRuntime
+      const AlertModal = Design && Design.AlertModal
+      const AlertActionButton = Design && Design.AlertActionButton
+      const DText = Design && Design.Text
+      if (!AlertModal || !AlertActionButton || !DText || !actions || !actions.openAlert || !rt) {
+        throw new Error('discord alert modules missing')
+      }
+      const close = function () {
+        try {
+          const fn = actions.dismissAlert || actions.closeAlert
+          if (fn) fn.call(actions, key)
+        } catch (e) {}
+      }
+      const buttonEls = buttons.map(function (b, i) {
+        return rt.jsx(
+          AlertActionButton,
+          {
+            text: b.text,
+            variant: b.variant || 'secondary',
+            onPress: function () {
+              close()
+              if (b.onPress) {
+                try {
+                  b.onPress()
+                } catch (e) {
+                  dbg('alert button ERR ' + e)
+                }
+              }
+            },
+          },
+          key + '-btn-' + i
+        )
+      })
+      actions.openAlert(
+        key,
+        rt.jsx(AlertModal, {
+          title: title,
+          extraContent: rt.jsx(DText, { variant: 'text-sm/normal', children: body }),
+          actions: rt.jsx(rt.Fragment, { children: buttonEls }),
+        })
+      )
+      return
+    } catch (e) {
+      dbg('discord alert fallback: ' + e)
+    }
+    // Repli natif
+    v.react.ReactNative.Alert.alert(
+      title,
+      body,
+      buttons.map(function (b) {
+        return {
+          text: b.text,
+          style: b.variant === 'primary' ? 'default' : 'cancel',
+          onPress: b.onPress,
+        }
+      }),
+      { cancelable: false }
+    )
+  }
+
   function reloadSafe(v) {
     try {
       v.modules.native.app.reloadApp()
@@ -324,25 +393,26 @@
   }
 
   function showUpdatePrompt(v, prompt) {
-    v.react.ReactNative.Alert.alert(
+    showDiscordAlert(
+      v,
       t(v, 'title'),
       t(v, 'promptBody', { from: prompt.from, to: prompt.to, count: prompt.count }),
       [
         {
-          text: t(v, 'keepBtn'),
-          style: 'cancel',
-          onPress: function () {
-            updateState(v, { lastVersion: prompt.to })
-          },
-        },
-        {
           text: t(v, 'disableBtn'),
+          variant: 'primary',
           onPress: function () {
             doDisable(v, prompt.to)
           },
         },
-      ],
-      { cancelable: false }
+        {
+          text: t(v, 'keepBtn'),
+          variant: 'secondary',
+          onPress: function () {
+            updateState(v, { lastVersion: prompt.to })
+          },
+        },
+      ]
     )
   }
 
@@ -395,14 +465,15 @@
         const msg =
           t(v, 'restoredBody', { restored: restored }) +
           (failed > 0 ? t(v, 'restoredFailed', { failed: failed }) : '')
-        RN.Alert.alert(t(v, 'restoredTitle'), msg, [
+        showDiscordAlert(v, t(v, 'restoredTitle'), msg, [
           {
             text: t(v, 'reloadNow'),
+            variant: 'primary',
             onPress: function () {
               reloadSafe(v)
             },
           },
-          { text: t(v, 'later'), style: 'cancel' },
+          { text: t(v, 'later'), variant: 'secondary' },
         ])
       })
     }
