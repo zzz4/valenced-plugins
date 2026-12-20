@@ -44,10 +44,16 @@
   }
 
   function dbg(msg) {
+    const line = Date.now() + ' ' + msg
     try {
-      (globalThis.__ugLog = globalThis.__ugLog || []).push(Date.now() + ' ' + msg)
+      const store = (typeof valenced !== 'undefined' ? valenced : globalThis.valenced) || globalThis
+      ;(store.__ugLog = store.__ugLog || []).push(line)
+    } catch (e) {}
+    try {
+      ;(globalThis.__ugLog = globalThis.__ugLog || []).push(line)
     } catch (e) {}
   }
+  dbg('module loaded (dbg build 2)')
 
   let runtimeV = null
   let isDisabling = false
