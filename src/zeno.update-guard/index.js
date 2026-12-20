@@ -43,6 +43,12 @@
     },
   }
 
+  function dbg(msg) {
+    try {
+      (globalThis.__ugLog = globalThis.__ugLog || []).push(Date.now() + ' ' + msg)
+    } catch (e) {}
+  }
+
   let runtimeV = null
   let isDisabling = false
   let onDisableFinished = null
@@ -108,6 +114,7 @@
             : null,
       }
     } catch (e) {
+      dbg('readState ERR ' + e)
       return createDefaultState()
     }
   }
@@ -115,7 +122,9 @@
   function saveState(v, next) {
     try {
       v.modules.native.fs.writeFileSync(statePath(v), JSON.stringify(next))
-    } catch (e) {}
+    } catch (e) {
+      dbg('saveState ERR ' + e)
+    }
   }
 
   function updateState(v, patch) {
@@ -173,13 +182,16 @@
   }
 
   function setPluginEnabled(v, id, enabled, requiredByUser) {
+    dbg('setEnabled ' + id + ' ' + enabled)
     return v.modules.native
       .callNativeMethod('valenced.plugins.setEnabled', [id, enabled, requiredByUser])
       .then(
         function (res) {
+          dbg('setEnabled done ' + id + ' res=' + JSON.stringify(res))
           return !(res && res.error)
         },
-        function () {
+        function (err) {
+          dbg('setEnabled REJECT ' + id + ' ' + err)
           return false
         }
       )
@@ -223,7 +235,9 @@
     let targets
     try {
       targets = collectEnabledTargets(v)
+      dbg('targets=' + targets.length)
     } catch (e) {
+      dbg('collectEnabledTargets ERR ' + (e && e.stack || e))
       updateState(v, { lastVersion: toVersion })
       return
     }
@@ -241,6 +255,7 @@
       },
       function (succeeded, failed) {
         isDisabling = false
+        dbg('disable done ok=' + succeeded.length + ' failed=' + failed.length)
         const latest = readState(v)
         const nextBackup = Object.assign({}, latest.disabledBackup)
         for (let i = 0; i < succeeded.length; i++) {
@@ -260,9 +275,12 @@
 
         if (succeeded.length > 0) {
           try {
+            dbg('reloadApp')
             v.modules.native.app.reloadApp()
             return
-          } catch (e) {}
+          } catch (e) {
+            dbg('reloadApp ERR ' + e)
+          }
         }
 
         if (onDisableFinished) {
@@ -443,22 +461,34 @@
   exports.default = plugin({
     SettingsComponent: SettingsView,
     preInit: function (api) {
+      dbg('preInit called')
       try {
         const v = getV(api)
+        dbg(
+          'v=' + !!v +
+            ' fs=' + !!(v && v.modules && v.modules.native && v.modules.native.fs) +
+            ' consts=' + !!(v && v.plugins && v.plugins.constants)
+        )
         if (!v) return
         runtimeV = v
         const currentVersion = getCurrentVersion(v)
+        dbg('currentVersion=' + currentVersion)
         if (!currentVersion) return
         const state = readState(v)
+        dbg('state.lastVersion=' + state.lastVersion)
         if (state.lastVersion === null) {
           updateState(v, { lastVersion: currentVersion })
           return
         }
         if (state.lastVersion === currentVersion) return
+        dbg('calling disableTargets')
         disableTargets(v, state.lastVersion, currentVersion)
-      } catch (e) {}
+      } catch (e) {
+        dbg('preInit ERR ' + (e && e.stack || e))
+      }
     },
     start: function (api) {
+      dbg('start called isDisabling=' + isDisabling)
       try {
         const v = getV(api)
         if (!v) return
@@ -472,10 +502,13 @@
           return
         }
         const state = readState(v)
+        dbg('start pendingNotice=' + JSON.stringify(state.pendingNotice))
         if (state.pendingNotice) {
           showUpdateNotice(v, state.pendingNotice)
         }
-      } catch (e) {}
+      } catch (e) {
+        dbg('start ERR ' + (e && e.stack || e))
+      }
     },
   })
 
