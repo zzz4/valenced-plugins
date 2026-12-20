@@ -6,16 +6,18 @@
 
   const STRINGS = {
     en: {
-      title: 'Update Guard',
-      promptBody:
-        'A new Valenced update has been detected ({from} -> {to}).\n\n{count} non-default plugin(s) are enabled and may crash after the update. Disable them now? The app will reload.\n\nYou can restore them later from the Update Guard settings.',
+      updateTitle: 'Valenced update',
+      updateBody: '{count} unofficial plugin(s) may crash.',
       keepBtn: 'Keep enabled',
       disableBtn: 'Disable & reload',
-      restoredTitle: 'Plugins Restored',
-      restoredBody: 'Restored {restored} plugin(s).',
-      restoredFailed: ' ({failed} failed)',
-      reloadNow: 'Reload Now',
-      later: 'Later',
+      noticeTitle: '{count} plugin(s) disabled',
+      noticeBody: 'Valenced was updated. Wait for their updates before restoring them.',
+      restoreAction: 'Restore',
+      okBtn: 'OK',
+      confirmTitle: 'Restore plugins?',
+      confirmBody: 'If even one plugin isn\'t updated, Valenced may crash.',
+      confirmBtn: 'Restore & reload',
+      cancelBtn: 'Cancel',
       statusCurrent: 'Current Valenced: {version}',
       statusLast: 'Last seen: {version}',
       statusBackup: 'Backed-up disabled plugins: {count}',
@@ -23,16 +25,18 @@
       noBackup: 'No backed-up plugins to restore.',
     },
     fr: {
-      title: 'Update Guard',
-      promptBody:
-        'Une nouvelle mise à jour de Valenced a été détectée ({from} -> {to}).\n\n{count} plugin(s) non officiel(s) sont activés et peuvent planter après la mise à jour. Les désactiver maintenant ? L\'app sera rechargée.\n\nTu pourras les restaurer plus tard depuis les réglages de Update Guard.',
+      updateTitle: 'Mise à jour de Valenced',
+      updateBody: '{count} plugin(s) non officiel(s) risquent de planter.',
       keepBtn: 'Les garder',
       disableBtn: 'Désactiver et recharger',
-      restoredTitle: 'Plugins restaurés',
-      restoredBody: '{restored} plugin(s) restauré(s).',
-      restoredFailed: ' ({failed} en échec)',
-      reloadNow: 'Recharger maintenant',
-      later: 'Plus tard',
+      noticeTitle: '{count} plugin(s) désactivé(s)',
+      noticeBody: 'Valenced a été mis à jour. Attends leurs mises à jour avant de les restaurer.',
+      restoreAction: 'Restaurer',
+      okBtn: 'OK',
+      confirmTitle: 'Restaurer les plugins ?',
+      confirmBody: 'Si un seul plugin n\'est pas à jour, Valenced peut planter.',
+      confirmBtn: 'Restaurer et recharger',
+      cancelBtn: 'Annuler',
       statusCurrent: 'Valenced actuel : {version}',
       statusLast: 'Dernière version vue : {version}',
       statusBackup: 'Plugins désactivés sauvegardés : {count}',
@@ -40,16 +44,18 @@
       noBackup: 'Aucun plugin sauvegardé à restaurer.',
     },
     bg: {
-      title: 'Update Guard',
-      promptBody:
-        'Открито е ново обновление на Valenced ({from} -> {to}).\n\n{count} неофициални добавки са включени и може да се сринат след обновлението. Да ги изключа ли сега? Приложението ще се презареди.\n\nМожеш да ги възстановиш по-късно от настройките на Update Guard.',
+      updateTitle: 'Обновление на Valenced',
+      updateBody: '{count} неофициални добавки може да се сринат.',
       keepBtn: 'Остави ги включени',
       disableBtn: 'Изключи и презареди',
-      restoredTitle: 'Добавките са възстановени',
-      restoredBody: 'Възстановени добавки: {restored}.',
-      restoredFailed: ' (неуспешни: {failed})',
-      reloadNow: 'Презареди сега',
-      later: 'По-късно',
+      noticeTitle: 'Изключени добавки: {count}',
+      noticeBody: 'Valenced беше обновен. Изчакай техните обновления, преди да ги възстановиш.',
+      restoreAction: 'Възстанови',
+      okBtn: 'ОК',
+      confirmTitle: 'Да възстановя ли добавките?',
+      confirmBody: 'Ако дори една добавка не е обновена, Valenced може да се срине.',
+      confirmBtn: 'Възстанови и презареди',
+      cancelBtn: 'Отказ',
       statusCurrent: 'Текущ Valenced: {version}',
       statusLast: 'Последно видяна версия: {version}',
       statusBackup: 'Запазени изключени добавки: {count}',
@@ -57,16 +63,18 @@
       noBackup: 'Няма запазени добавки за възстановяване.',
     },
     cs: {
-      title: 'Update Guard',
-      promptBody:
-        'Byla zjištěna nová aktualizace Valenced ({from} -> {to}).\n\nNeoficiální pluginy ({count}) jsou zapnuté a po aktualizaci mohou přestat fungovat. Vypnout je nyní? Aplikace se znovu načte.\n\nMůžeš je později obnovit v nastavení Update Guard.',
+      updateTitle: 'Aktualizace Valenced',
+      updateBody: 'Neoficiální pluginy ({count}) mohou přestat fungovat.',
       keepBtn: 'Ponechat zapnuté',
       disableBtn: 'Vypnout a znovu načíst',
-      restoredTitle: 'Pluginy obnoveny',
-      restoredBody: 'Obnovené pluginy: {restored}.',
-      restoredFailed: ' (selhalo: {failed})',
-      reloadNow: 'Znovu načíst',
-      later: 'Později',
+      noticeTitle: 'Vypnuté pluginy: {count}',
+      noticeBody: 'Valenced byl aktualizován. Před obnovením počkej na jejich aktualizace.',
+      restoreAction: 'Obnovit',
+      okBtn: 'OK',
+      confirmTitle: 'Obnovit pluginy?',
+      confirmBody: 'Pokud byť jen jeden plugin není aktualizovaný, Valenced může spadnout.',
+      confirmBtn: 'Obnovit a znovu načíst',
+      cancelBtn: 'Zrušit',
       statusCurrent: 'Aktuální Valenced: {version}',
       statusLast: 'Naposledy viděno: {version}',
       statusBackup: 'Uložené vypnuté pluginy: {count}',
@@ -74,16 +82,18 @@
       noBackup: 'Žádné uložené pluginy k obnovení.',
     },
     da: {
-      title: 'Update Guard',
-      promptBody:
-        'En ny Valenced-opdatering er registreret ({from} -> {to}).\n\n{count} uofficielle plugin(s) er aktiveret og kan gå ned efter opdateringen. Vil du deaktivere dem nu? Appen genindlæses.\n\nDu kan gendanne dem senere fra indstillingerne i Update Guard.',
+      updateTitle: 'Valenced-opdatering',
+      updateBody: '{count} uofficielle plugin(s) kan gå ned.',
       keepBtn: 'Behold aktiveret',
       disableBtn: 'Deaktiver og genindlæs',
-      restoredTitle: 'Plugins gendannet',
-      restoredBody: '{restored} plugin(s) gendannet.',
-      restoredFailed: ' ({failed} mislykkedes)',
-      reloadNow: 'Genindlæs nu',
-      later: 'Senere',
+      noticeTitle: '{count} plugin(s) deaktiveret',
+      noticeBody: 'Valenced er blevet opdateret. Vent på deres opdateringer, før du gendanner dem.',
+      restoreAction: 'Gendan',
+      okBtn: 'OK',
+      confirmTitle: 'Gendan plugins?',
+      confirmBody: 'Hvis bare ét plugin ikke er opdateret, kan Valenced gå ned.',
+      confirmBtn: 'Gendan og genindlæs',
+      cancelBtn: 'Annuller',
       statusCurrent: 'Nuværende Valenced: {version}',
       statusLast: 'Sidst set: {version}',
       statusBackup: 'Gemte deaktiverede plugins: {count}',
@@ -91,16 +101,18 @@
       noBackup: 'Ingen gemte plugins at gendanne.',
     },
     de: {
-      title: 'Update Guard',
-      promptBody:
-        'Ein neues Valenced-Update wurde erkannt ({from} -> {to}).\n\n{count} inoffizielle(s) Plugin(s) sind aktiviert und könnten nach dem Update abstürzen. Jetzt deaktivieren? Die App wird neu geladen.\n\nDu kannst sie später in den Update-Guard-Einstellungen wiederherstellen.',
+      updateTitle: 'Valenced-Update',
+      updateBody: '{count} inoffizielle Plugin(s) könnten abstürzen.',
       keepBtn: 'Aktiviert lassen',
       disableBtn: 'Deaktivieren & neu laden',
-      restoredTitle: 'Plugins wiederhergestellt',
-      restoredBody: '{restored} Plugin(s) wiederhergestellt.',
-      restoredFailed: ' ({failed} fehlgeschlagen)',
-      reloadNow: 'Jetzt neu laden',
-      later: 'Später',
+      noticeTitle: '{count} Plugin(s) deaktiviert',
+      noticeBody: 'Valenced wurde aktualisiert. Warte auf deren Updates, bevor du sie wiederherstellst.',
+      restoreAction: 'Wiederherstellen',
+      okBtn: 'OK',
+      confirmTitle: 'Plugins wiederherstellen?',
+      confirmBody: 'Wenn auch nur ein Plugin nicht aktualisiert ist, kann Valenced abstürzen.',
+      confirmBtn: 'Wiederherstellen & neu laden',
+      cancelBtn: 'Abbrechen',
       statusCurrent: 'Aktuelles Valenced: {version}',
       statusLast: 'Zuletzt gesehen: {version}',
       statusBackup: 'Gesicherte deaktivierte Plugins: {count}',
@@ -108,16 +120,18 @@
       noBackup: 'Keine gesicherten Plugins zum Wiederherstellen.',
     },
     el: {
-      title: 'Update Guard',
-      promptBody:
-        'Εντοπίστηκε νέα ενημέρωση του Valenced ({from} -> {to}).\n\nΥπάρχουν {count} ανεπίσημα πρόσθετα ενεργοποιημένα που μπορεί να καταρρεύσουν μετά την ενημέρωση. Να απενεργοποιηθούν τώρα; Η εφαρμογή θα επαναφορτωθεί.\n\nΜπορείς να τα επαναφέρεις αργότερα από τις ρυθμίσεις του Update Guard.',
+      updateTitle: 'Ενημέρωση Valenced',
+      updateBody: '{count} ανεπίσημα πρόσθετα μπορεί να καταρρεύσουν.',
       keepBtn: 'Να μείνουν ενεργά',
       disableBtn: 'Απενεργοποίηση και επαναφόρτωση',
-      restoredTitle: 'Τα πρόσθετα επαναφέρθηκαν',
-      restoredBody: 'Επαναφέρθηκαν {restored} πρόσθετα.',
-      restoredFailed: ' ({failed} απέτυχαν)',
-      reloadNow: 'Επαναφόρτωση τώρα',
-      later: 'Αργότερα',
+      noticeTitle: '{count} πρόσθετα απενεργοποιήθηκαν',
+      noticeBody: 'Το Valenced ενημερώθηκε. Περίμενε τις ενημερώσεις τους πριν τα επαναφέρεις.',
+      restoreAction: 'Επαναφορά',
+      okBtn: 'OK',
+      confirmTitle: 'Επαναφορά προσθέτων;',
+      confirmBody: 'Αν έστω και ένα πρόσθετο δεν είναι ενημερωμένο, το Valenced μπορεί να καταρρεύσει.',
+      confirmBtn: 'Επαναφορά και επαναφόρτωση',
+      cancelBtn: 'Ακύρωση',
       statusCurrent: 'Τρέχον Valenced: {version}',
       statusLast: 'Τελευταία έκδοση που εντοπίστηκε: {version}',
       statusBackup: 'Αποθηκευμένα απενεργοποιημένα πρόσθετα: {count}',
@@ -125,16 +139,18 @@
       noBackup: 'Δεν υπάρχουν αποθηκευμένα πρόσθετα για επαναφορά.',
     },
     es: {
-      title: 'Update Guard',
-      promptBody:
-        'Se ha detectado una nueva actualización de Valenced ({from} -> {to}).\n\n{count} plugin(s) no oficial(es) están activados y podrían fallar tras la actualización. ¿Desactivarlos ahora? La app se recargará.\n\nPuedes restaurarlos más tarde desde los ajustes de Update Guard.',
+      updateTitle: 'Actualización de Valenced',
+      updateBody: '{count} plugin(s) no oficial(es) podrían fallar.',
       keepBtn: 'Mantenerlos',
       disableBtn: 'Desactivar y recargar',
-      restoredTitle: 'Plugins restaurados',
-      restoredBody: '{restored} plugin(s) restaurado(s).',
-      restoredFailed: ' ({failed} con error)',
-      reloadNow: 'Recargar ahora',
-      later: 'Más tarde',
+      noticeTitle: '{count} plugin(s) desactivado(s)',
+      noticeBody: 'Valenced se ha actualizado. Espera a sus actualizaciones antes de restaurarlos.',
+      restoreAction: 'Restaurar',
+      okBtn: 'OK',
+      confirmTitle: '¿Restaurar los plugins?',
+      confirmBody: 'Si un solo plugin no está actualizado, Valenced puede fallar.',
+      confirmBtn: 'Restaurar y recargar',
+      cancelBtn: 'Cancelar',
       statusCurrent: 'Valenced actual: {version}',
       statusLast: 'Última versión vista: {version}',
       statusBackup: 'Plugins desactivados guardados: {count}',
@@ -142,16 +158,18 @@
       noBackup: 'No hay plugins guardados para restaurar.',
     },
     fi: {
-      title: 'Update Guard',
-      promptBody:
-        'Uusi Valenced-päivitys havaittu ({from} -> {to}).\n\n{count} epävirallista laajennusta on käytössä, ja ne voivat kaatua päivityksen jälkeen. Poistetaanko ne käytöstä nyt? Sovellus ladataan uudelleen.\n\nVoit palauttaa ne myöhemmin Update Guardin asetuksista.',
+      updateTitle: 'Valenced-päivitys',
+      updateBody: '{count} epävirallista laajennusta voi kaatua.',
       keepBtn: 'Pidä käytössä',
       disableBtn: 'Poista käytöstä ja lataa uudelleen',
-      restoredTitle: 'Laajennukset palautettu',
-      restoredBody: '{restored} laajennusta palautettu.',
-      restoredFailed: ' ({failed} epäonnistui)',
-      reloadNow: 'Lataa uudelleen nyt',
-      later: 'Myöhemmin',
+      noticeTitle: '{count} laajennusta poistettu käytöstä',
+      noticeBody: 'Valenced on päivitetty. Odota niiden päivityksiä ennen palauttamista.',
+      restoreAction: 'Palauta',
+      okBtn: 'OK',
+      confirmTitle: 'Palautetaanko laajennukset?',
+      confirmBody: 'Jos edes yksi laajennus ei ole päivitetty, Valenced voi kaatua.',
+      confirmBtn: 'Palauta ja lataa uudelleen',
+      cancelBtn: 'Peruuta',
       statusCurrent: 'Nykyinen Valenced: {version}',
       statusLast: 'Viimeksi nähty: {version}',
       statusBackup: 'Tallennetut käytöstä poistetut laajennukset: {count}',
@@ -159,16 +177,18 @@
       noBackup: 'Ei tallennettuja laajennuksia palautettavaksi.',
     },
     hi: {
-      title: 'Update Guard',
-      promptBody:
-        'Valenced का नया अपडेट मिला है ({from} -> {to}).\n\n{count} अनौपचारिक प्लगइन चालू हैं और अपडेट के बाद क्रैश हो सकते हैं। क्या उन्हें अभी बंद करें? ऐप दोबारा लोड होगा।\n\nआप उन्हें बाद में Update Guard की सेटिंग्स से वापस ला सकते हैं।',
+      updateTitle: 'Valenced अपडेट',
+      updateBody: '{count} अनौपचारिक प्लगइन क्रैश हो सकते हैं।',
       keepBtn: 'चालू रखें',
       disableBtn: 'बंद करें और रीलोड करें',
-      restoredTitle: 'प्लगइन बहाल किए गए',
-      restoredBody: '{restored} प्लगइन बहाल किए गए।',
-      restoredFailed: ' ({failed} विफल)',
-      reloadNow: 'अभी रीलोड करें',
-      later: 'बाद में',
+      noticeTitle: '{count} प्लगइन बंद किए गए',
+      noticeBody: 'Valenced अपडेट हो गया है। बहाल करने से पहले प्लगइन के अपडेट का इंतज़ार करें।',
+      restoreAction: 'बहाल करें',
+      okBtn: 'ठीक है',
+      confirmTitle: 'प्लगइन बहाल करें?',
+      confirmBody: 'अगर एक भी प्लगइन अपडेट नहीं है, तो Valenced क्रैश हो सकता है।',
+      confirmBtn: 'बहाल करें और रीलोड करें',
+      cancelBtn: 'रद्द करें',
       statusCurrent: 'वर्तमान Valenced: {version}',
       statusLast: 'आखिरी देखा गया संस्करण: {version}',
       statusBackup: 'बैकअप किए गए बंद प्लगइन: {count}',
@@ -176,16 +196,18 @@
       noBackup: 'बहाल करने के लिए कोई बैकअप प्लगइन नहीं है।',
     },
     hr: {
-      title: 'Update Guard',
-      promptBody:
-        'Otkrivena je nova nadogradnja za Valenced ({from} -> {to}).\n\nNeslužbeni dodaci ({count}) su uključeni i mogu se srušiti nakon nadogradnje. Isključiti ih sada? Aplikacija će se ponovno učitati.\n\nMožeš ih kasnije vratiti u postavkama Update Guarda.',
+      updateTitle: 'Nadogradnja za Valenced',
+      updateBody: 'Neslužbeni dodaci ({count}) mogu se srušiti.',
       keepBtn: 'Zadrži uključeno',
       disableBtn: 'Isključi i ponovno učitaj',
-      restoredTitle: 'Dodaci vraćeni',
-      restoredBody: 'Vraćeno dodataka: {restored}.',
-      restoredFailed: ' (neuspjelo: {failed})',
-      reloadNow: 'Ponovno učitaj',
-      later: 'Kasnije',
+      noticeTitle: 'Isključeni dodaci: {count}',
+      noticeBody: 'Valenced je nadograđen. Pričekaj njihove nadogradnje prije vraćanja.',
+      restoreAction: 'Vrati',
+      okBtn: 'OK',
+      confirmTitle: 'Vratiti dodatke?',
+      confirmBody: 'Ako čak i jedan dodatak nije nadograđen, Valenced se može srušiti.',
+      confirmBtn: 'Vrati i ponovno učitaj',
+      cancelBtn: 'Odustani',
       statusCurrent: 'Trenutni Valenced: {version}',
       statusLast: 'Zadnja viđena verzija: {version}',
       statusBackup: 'Spremljeni isključeni dodaci: {count}',
@@ -193,16 +215,18 @@
       noBackup: 'Nema spremljenih dodataka za vraćanje.',
     },
     hu: {
-      title: 'Update Guard',
-      promptBody:
-        'Új Valenced-frissítést észleltünk ({from} -> {to}).\n\n{count} nem hivatalos bővítmény van bekapcsolva, és a frissítés után összeomolhat. Kikapcsolod őket most? Az alkalmazás újratöltődik.\n\nKésőbb visszaállíthatod őket az Update Guard beállításaiban.',
+      updateTitle: 'Valenced-frissítés',
+      updateBody: '{count} nem hivatalos bővítmény összeomolhat.',
       keepBtn: 'Bekapcsolva hagyom',
       disableBtn: 'Kikapcsolás és újratöltés',
-      restoredTitle: 'Bővítmények visszaállítva',
-      restoredBody: '{restored} bővítmény visszaállítva.',
-      restoredFailed: ' ({failed} sikertelen)',
-      reloadNow: 'Újratöltés most',
-      later: 'Később',
+      noticeTitle: '{count} bővítmény kikapcsolva',
+      noticeBody: 'A Valenced frissült. Várd meg a bővítmények frissítéseit a visszaállítás előtt.',
+      restoreAction: 'Visszaállítás',
+      okBtn: 'OK',
+      confirmTitle: 'Visszaállítod a bővítményeket?',
+      confirmBody: 'Ha akár egyetlen bővítmény sincs frissítve, a Valenced összeomolhat.',
+      confirmBtn: 'Visszaállítás és újratöltés',
+      cancelBtn: 'Mégse',
       statusCurrent: 'Jelenlegi Valenced: {version}',
       statusLast: 'Utoljára látott: {version}',
       statusBackup: 'Mentett kikapcsolt bővítmények: {count}',
@@ -210,16 +234,18 @@
       noBackup: 'Nincs visszaállítható mentett bővítmény.',
     },
     id: {
-      title: 'Update Guard',
-      promptBody:
-        'Pembaruan Valenced baru terdeteksi ({from} -> {to}).\n\n{count} plugin tidak resmi sedang aktif dan bisa crash setelah pembaruan. Nonaktifkan sekarang? Aplikasi akan dimuat ulang.\n\nKamu bisa memulihkannya nanti dari pengaturan Update Guard.',
+      updateTitle: 'Pembaruan Valenced',
+      updateBody: '{count} plugin tidak resmi bisa crash.',
       keepBtn: 'Biarkan aktif',
       disableBtn: 'Nonaktifkan & muat ulang',
-      restoredTitle: 'Plugin dipulihkan',
-      restoredBody: '{restored} plugin dipulihkan.',
-      restoredFailed: ' ({failed} gagal)',
-      reloadNow: 'Muat ulang sekarang',
-      later: 'Nanti',
+      noticeTitle: '{count} plugin dinonaktifkan',
+      noticeBody: 'Valenced telah diperbarui. Tunggu pembaruan plugin sebelum memulihkannya.',
+      restoreAction: 'Pulihkan',
+      okBtn: 'OK',
+      confirmTitle: 'Pulihkan plugin?',
+      confirmBody: 'Jika satu plugin saja belum diperbarui, Valenced bisa crash.',
+      confirmBtn: 'Pulihkan & muat ulang',
+      cancelBtn: 'Batal',
       statusCurrent: 'Valenced saat ini: {version}',
       statusLast: 'Terakhir terlihat: {version}',
       statusBackup: 'Plugin nonaktif yang dicadangkan: {count}',
@@ -227,16 +253,18 @@
       noBackup: 'Tidak ada plugin cadangan untuk dipulihkan.',
     },
     it: {
-      title: 'Update Guard',
-      promptBody:
-        'È stato rilevato un nuovo aggiornamento di Valenced ({from} -> {to}).\n\n{count} plugin non ufficiali sono attivi e potrebbero andare in crash dopo l\'aggiornamento. Disattivarli ora? L\'app verrà ricaricata.\n\nPotrai ripristinarli più tardi dalle impostazioni di Update Guard.',
+      updateTitle: 'Aggiornamento di Valenced',
+      updateBody: '{count} plugin non ufficiali potrebbero andare in crash.',
       keepBtn: 'Mantienili',
       disableBtn: 'Disattiva e ricarica',
-      restoredTitle: 'Plugin ripristinati',
-      restoredBody: '{restored} plugin ripristinati.',
-      restoredFailed: ' ({failed} non riusciti)',
-      reloadNow: 'Ricarica ora',
-      later: 'Più tardi',
+      noticeTitle: '{count} plugin disattivati',
+      noticeBody: 'Valenced è stato aggiornato. Aspetta i loro aggiornamenti prima di ripristinarli.',
+      restoreAction: 'Ripristina',
+      okBtn: 'OK',
+      confirmTitle: 'Ripristinare i plugin?',
+      confirmBody: 'Se anche un solo plugin non è aggiornato, Valenced potrebbe andare in crash.',
+      confirmBtn: 'Ripristina e ricarica',
+      cancelBtn: 'Annulla',
       statusCurrent: 'Valenced attuale: {version}',
       statusLast: 'Ultima versione vista: {version}',
       statusBackup: 'Plugin disattivati salvati: {count}',
@@ -244,16 +272,18 @@
       noBackup: 'Nessun plugin salvato da ripristinare.',
     },
     ja: {
-      title: 'Update Guard',
-      promptBody:
-        '新しい Valenced のアップデートを検出しました ({from} -> {to})。\n\n非公式プラグインが {count} 個有効になっており、アップデート後にクラッシュする可能性があります。今すぐ無効にしますか？アプリは再読み込みされます。\n\n後で Update Guard の設定から復元できます。',
+      updateTitle: 'Valenced のアップデート',
+      updateBody: '非公式プラグイン {count} 個がクラッシュする可能性があります。',
       keepBtn: '有効のままにする',
       disableBtn: '無効にして再読み込み',
-      restoredTitle: 'プラグインを復元しました',
-      restoredBody: '{restored} 個のプラグインを復元しました。',
-      restoredFailed: '（{failed} 個失敗）',
-      reloadNow: '今すぐ再読み込み',
-      later: 'あとで',
+      noticeTitle: '{count} 個のプラグインを無効にしました',
+      noticeBody: 'Valenced が更新されました。復元する前に、各プラグインの更新を待ってください。',
+      restoreAction: '復元',
+      okBtn: 'OK',
+      confirmTitle: 'プラグインを復元しますか？',
+      confirmBody: '1 つでも未更新のプラグインがあると、Valenced がクラッシュする可能性があります。',
+      confirmBtn: '復元して再読み込み',
+      cancelBtn: 'キャンセル',
       statusCurrent: '現在の Valenced: {version}',
       statusLast: '最後に確認したバージョン: {version}',
       statusBackup: 'バックアップ済みの無効プラグイン: {count}',
@@ -261,16 +291,18 @@
       noBackup: '復元できるバックアップ済みプラグインはありません。',
     },
     ko: {
-      title: 'Update Guard',
-      promptBody:
-        '새로운 Valenced 업데이트가 감지되었습니다 ({from} -> {to}).\n\n비공식 플러그인 {count}개가 활성화되어 있으며 업데이트 후 충돌할 수 있습니다. 지금 비활성화할까요? 앱이 다시 로드됩니다.\n\n나중에 Update Guard 설정에서 복원할 수 있습니다.',
+      updateTitle: 'Valenced 업데이트',
+      updateBody: '비공식 플러그인 {count}개가 충돌할 수 있습니다.',
       keepBtn: '계속 사용',
       disableBtn: '비활성화 후 다시 로드',
-      restoredTitle: '플러그인 복원됨',
-      restoredBody: '플러그인 {restored}개를 복원했습니다.',
-      restoredFailed: ' ({failed}개 실패)',
-      reloadNow: '지금 다시 로드',
-      later: '나중에',
+      noticeTitle: '플러그인 {count}개 비활성화됨',
+      noticeBody: 'Valenced가 업데이트되었습니다. 복원하기 전에 플러그인 업데이트를 기다려 주세요.',
+      restoreAction: '복원',
+      okBtn: '확인',
+      confirmTitle: '플러그인을 복원할까요?',
+      confirmBody: '업데이트되지 않은 플러그인이 하나라도 있으면 Valenced가 충돌할 수 있습니다.',
+      confirmBtn: '복원 후 다시 로드',
+      cancelBtn: '취소',
       statusCurrent: '현재 Valenced: {version}',
       statusLast: '마지막으로 확인한 버전: {version}',
       statusBackup: '백업된 비활성 플러그인: {count}',
@@ -278,16 +310,18 @@
       noBackup: '복원할 백업된 플러그인이 없습니다.',
     },
     lt: {
-      title: 'Update Guard',
-      promptBody:
-        'Aptiktas naujas Valenced naujinimas ({from} -> {to}).\n\nĮjungta neoficialių papildinių: {count}. Po naujinimo jie gali strigti. Išjungti juos dabar? Programa bus įkelta iš naujo.\n\nVėliau galėsi juos atkurti Update Guard nustatymuose.',
+      updateTitle: 'Valenced naujinimas',
+      updateBody: 'Neoficialūs papildiniai ({count}) gali strigti.',
       keepBtn: 'Palikti įjungtus',
       disableBtn: 'Išjungti ir įkelti iš naujo',
-      restoredTitle: 'Papildiniai atkurti',
-      restoredBody: 'Atkurta papildinių: {restored}.',
-      restoredFailed: ' (nepavyko: {failed})',
-      reloadNow: 'Įkelti iš naujo dabar',
-      later: 'Vėliau',
+      noticeTitle: 'Išjungta papildinių: {count}',
+      noticeBody: 'Valenced atnaujintas. Palauk jų naujinimų, kol juos atkursi.',
+      restoreAction: 'Atkurti',
+      okBtn: 'Gerai',
+      confirmTitle: 'Atkurti papildinius?',
+      confirmBody: 'Jei bent vienas papildinys neatnaujintas, Valenced gali strigti.',
+      confirmBtn: 'Atkurti ir įkelti iš naujo',
+      cancelBtn: 'Atšaukti',
       statusCurrent: 'Dabartinis Valenced: {version}',
       statusLast: 'Paskutinė matyta versija: {version}',
       statusBackup: 'Išsaugoti išjungti papildiniai: {count}',
@@ -295,16 +329,18 @@
       noBackup: 'Nėra išsaugotų papildinių, kuriuos būtų galima atkurti.',
     },
     nl: {
-      title: 'Update Guard',
-      promptBody:
-        'Er is een nieuwe Valenced-update gevonden ({from} -> {to}).\n\n{count} onofficiële plug-in(s) zijn ingeschakeld en kunnen na de update crashen. Nu uitschakelen? De app wordt opnieuw geladen.\n\nJe kunt ze later herstellen via de instellingen van Update Guard.',
+      updateTitle: 'Valenced-update',
+      updateBody: '{count} onofficiële plug-in(s) kunnen crashen.',
       keepBtn: 'Ingeschakeld laten',
       disableBtn: 'Uitschakelen en herladen',
-      restoredTitle: 'Plug-ins hersteld',
-      restoredBody: '{restored} plug-in(s) hersteld.',
-      restoredFailed: ' ({failed} mislukt)',
-      reloadNow: 'Nu herladen',
-      later: 'Later',
+      noticeTitle: '{count} plug-in(s) uitgeschakeld',
+      noticeBody: 'Valenced is bijgewerkt. Wacht op hun updates voordat je ze herstelt.',
+      restoreAction: 'Herstellen',
+      okBtn: 'OK',
+      confirmTitle: 'Plug-ins herstellen?',
+      confirmBody: 'Als zelfs één plug-in niet is bijgewerkt, kan Valenced crashen.',
+      confirmBtn: 'Herstellen en herladen',
+      cancelBtn: 'Annuleren',
       statusCurrent: 'Huidige Valenced: {version}',
       statusLast: 'Laatst gezien: {version}',
       statusBackup: 'Opgeslagen uitgeschakelde plug-ins: {count}',
@@ -312,16 +348,18 @@
       noBackup: 'Geen opgeslagen plug-ins om te herstellen.',
     },
     no: {
-      title: 'Update Guard',
-      promptBody:
-        'En ny Valenced-oppdatering er oppdaget ({from} -> {to}).\n\n{count} uoffisielle plugin(s) er aktivert og kan krasje etter oppdateringen. Deaktivere dem nå? Appen lastes inn på nytt.\n\nDu kan gjenopprette dem senere fra innstillingene til Update Guard.',
+      updateTitle: 'Valenced-oppdatering',
+      updateBody: '{count} uoffisielle plugin(s) kan krasje.',
       keepBtn: 'Behold aktivert',
       disableBtn: 'Deaktiver og last inn på nytt',
-      restoredTitle: 'Plugins gjenopprettet',
-      restoredBody: '{restored} plugin(s) gjenopprettet.',
-      restoredFailed: ' ({failed} mislyktes)',
-      reloadNow: 'Last inn på nytt nå',
-      later: 'Senere',
+      noticeTitle: '{count} plugin(s) deaktivert',
+      noticeBody: 'Valenced er oppdatert. Vent på oppdateringene deres før du gjenoppretter dem.',
+      restoreAction: 'Gjenopprett',
+      okBtn: 'OK',
+      confirmTitle: 'Gjenopprette plugins?',
+      confirmBody: 'Hvis bare ett plugin ikke er oppdatert, kan Valenced krasje.',
+      confirmBtn: 'Gjenopprett og last inn på nytt',
+      cancelBtn: 'Avbryt',
       statusCurrent: 'Nåværende Valenced: {version}',
       statusLast: 'Sist sett: {version}',
       statusBackup: 'Lagrede deaktiverte plugins: {count}',
@@ -329,16 +367,18 @@
       noBackup: 'Ingen lagrede plugins å gjenopprette.',
     },
     pl: {
-      title: 'Update Guard',
-      promptBody:
-        'Wykryto nową aktualizację Valenced ({from} -> {to}).\n\nWłączone wtyczki nieoficjalne ({count}) mogą przestać działać po aktualizacji. Wyłączyć je teraz? Aplikacja zostanie przeładowana.\n\nMożesz je później przywrócić w ustawieniach Update Guard.',
+      updateTitle: 'Aktualizacja Valenced',
+      updateBody: 'Wtyczki nieoficjalne ({count}) mogą przestać działać.',
       keepBtn: 'Zostaw włączone',
       disableBtn: 'Wyłącz i przeładuj',
-      restoredTitle: 'Wtyczki przywrócone',
-      restoredBody: 'Przywrócono wtyczek: {restored}.',
-      restoredFailed: ' (błędy: {failed})',
-      reloadNow: 'Przeładuj teraz',
-      later: 'Później',
+      noticeTitle: 'Wyłączone wtyczki: {count}',
+      noticeBody: 'Valenced został zaktualizowany. Poczekaj na ich aktualizacje, zanim je przywrócisz.',
+      restoreAction: 'Przywróć',
+      okBtn: 'OK',
+      confirmTitle: 'Przywrócić wtyczki?',
+      confirmBody: 'Jeśli choć jedna wtyczka nie jest zaktualizowana, Valenced może się zawiesić.',
+      confirmBtn: 'Przywróć i przeładuj',
+      cancelBtn: 'Anuluj',
       statusCurrent: 'Obecny Valenced: {version}',
       statusLast: 'Ostatnio widziana wersja: {version}',
       statusBackup: 'Zapisane wyłączone wtyczki: {count}',
@@ -346,16 +386,18 @@
       noBackup: 'Brak zapisanych wtyczek do przywrócenia.',
     },
     pt: {
-      title: 'Update Guard',
-      promptBody:
-        'Uma nova atualização do Valenced foi detectada ({from} -> {to}).\n\n{count} plugin(s) não oficial(is) estão ativados e podem travar após a atualização. Desativá-los agora? O app será recarregado.\n\nVocê poderá restaurá-los depois nas configurações do Update Guard.',
+      updateTitle: 'Atualização do Valenced',
+      updateBody: '{count} plugin(s) não oficial(is) podem travar.',
       keepBtn: 'Manter ativados',
       disableBtn: 'Desativar e recarregar',
-      restoredTitle: 'Plugins restaurados',
-      restoredBody: '{restored} plugin(s) restaurado(s).',
-      restoredFailed: ' ({failed} com falha)',
-      reloadNow: 'Recarregar agora',
-      later: 'Mais tarde',
+      noticeTitle: '{count} plugin(s) desativado(s)',
+      noticeBody: 'O Valenced foi atualizado. Aguarde as atualizações deles antes de restaurá-los.',
+      restoreAction: 'Restaurar',
+      okBtn: 'OK',
+      confirmTitle: 'Restaurar plugins?',
+      confirmBody: 'Se um único plugin não estiver atualizado, o Valenced pode travar.',
+      confirmBtn: 'Restaurar e recarregar',
+      cancelBtn: 'Cancelar',
       statusCurrent: 'Valenced atual: {version}',
       statusLast: 'Última versão vista: {version}',
       statusBackup: 'Plugins desativados salvos: {count}',
@@ -363,16 +405,18 @@
       noBackup: 'Nenhum plugin salvo para restaurar.',
     },
     ro: {
-      title: 'Update Guard',
-      promptBody:
-        'A fost detectată o nouă actualizare Valenced ({from} -> {to}).\n\n{count} plugin(uri) neoficiale sunt activate și pot cădea după actualizare. Le dezactivezi acum? Aplicația se va reîncărca.\n\nLe poți restaura mai târziu din setările Update Guard.',
+      updateTitle: 'Actualizare Valenced',
+      updateBody: '{count} plugin(uri) neoficiale pot cădea.',
       keepBtn: 'Păstrează-le',
       disableBtn: 'Dezactivează și reîncarcă',
-      restoredTitle: 'Pluginuri restaurate',
-      restoredBody: '{restored} plugin(uri) restaurate.',
-      restoredFailed: ' ({failed} eșuate)',
-      reloadNow: 'Reîncarcă acum',
-      later: 'Mai târziu',
+      noticeTitle: '{count} plugin(uri) dezactivate',
+      noticeBody: 'Valenced a fost actualizat. Așteaptă actualizările lor înainte să le restaurezi.',
+      restoreAction: 'Restaurează',
+      okBtn: 'OK',
+      confirmTitle: 'Restaurezi pluginurile?',
+      confirmBody: 'Dacă măcar un plugin nu este actualizat, Valenced poate cădea.',
+      confirmBtn: 'Restaurează și reîncarcă',
+      cancelBtn: 'Anulează',
       statusCurrent: 'Valenced curent: {version}',
       statusLast: 'Ultima versiune văzută: {version}',
       statusBackup: 'Pluginuri dezactivate salvate: {count}',
@@ -380,16 +424,18 @@
       noBackup: 'Niciun plugin salvat de restaurat.',
     },
     ru: {
-      title: 'Update Guard',
-      promptBody:
-        'Обнаружено новое обновление Valenced ({from} -> {to}).\n\nВключённых неофициальных плагинов: {count}. После обновления они могут вызвать сбои. Отключить их сейчас? Приложение будет перезагружено.\n\nПозже их можно восстановить в настройках Update Guard.',
+      updateTitle: 'Обновление Valenced',
+      updateBody: 'Неофициальные плагины ({count}) могут вызвать сбои.',
       keepBtn: 'Оставить включёнными',
       disableBtn: 'Отключить и перезагрузить',
-      restoredTitle: 'Плагины восстановлены',
-      restoredBody: 'Восстановлено плагинов: {restored}.',
-      restoredFailed: ' (с ошибкой: {failed})',
-      reloadNow: 'Перезагрузить сейчас',
-      later: 'Позже',
+      noticeTitle: 'Отключено плагинов: {count}',
+      noticeBody: 'Valenced обновлён. Дождись обновлений плагинов, прежде чем восстанавливать их.',
+      restoreAction: 'Восстановить',
+      okBtn: 'ОК',
+      confirmTitle: 'Восстановить плагины?',
+      confirmBody: 'Если хотя бы один плагин не обновлён, Valenced может вылететь.',
+      confirmBtn: 'Восстановить и перезагрузить',
+      cancelBtn: 'Отмена',
       statusCurrent: 'Текущий Valenced: {version}',
       statusLast: 'Последняя замеченная версия: {version}',
       statusBackup: 'Сохранённые отключённые плагины: {count}',
@@ -397,16 +443,18 @@
       noBackup: 'Нет сохранённых плагинов для восстановления.',
     },
     sv: {
-      title: 'Update Guard',
-      promptBody:
-        'En ny Valenced-uppdatering har upptäckts ({from} -> {to}).\n\n{count} inofficiella plugin(s) är aktiverade och kan krascha efter uppdateringen. Inaktivera dem nu? Appen laddas om.\n\nDu kan återställa dem senare i inställningarna för Update Guard.',
+      updateTitle: 'Valenced-uppdatering',
+      updateBody: '{count} inofficiella plugin(s) kan krascha.',
       keepBtn: 'Behåll aktiverade',
       disableBtn: 'Inaktivera och ladda om',
-      restoredTitle: 'Plugins återställda',
-      restoredBody: '{restored} plugin(s) återställda.',
-      restoredFailed: ' ({failed} misslyckades)',
-      reloadNow: 'Ladda om nu',
-      later: 'Senare',
+      noticeTitle: '{count} plugin(s) inaktiverade',
+      noticeBody: 'Valenced har uppdaterats. Vänta på deras uppdateringar innan du återställer dem.',
+      restoreAction: 'Återställ',
+      okBtn: 'OK',
+      confirmTitle: 'Återställa plugins?',
+      confirmBody: 'Om ens ett plugin inte är uppdaterat kan Valenced krascha.',
+      confirmBtn: 'Återställ och ladda om',
+      cancelBtn: 'Avbryt',
       statusCurrent: 'Nuvarande Valenced: {version}',
       statusLast: 'Senast sedd: {version}',
       statusBackup: 'Sparade inaktiverade plugins: {count}',
@@ -414,16 +462,18 @@
       noBackup: 'Inga sparade plugins att återställa.',
     },
     th: {
-      title: 'Update Guard',
-      promptBody:
-        'ตรวจพบการอัปเดต Valenced ใหม่ ({from} -> {to})\n\nปลั๊กอินที่ไม่เป็นทางการ {count} รายการเปิดใช้งานอยู่และอาจพังหลังอัปเดต ปิดใช้งานตอนนี้ไหม แอปจะโหลดใหม่\n\nคุณสามารถกู้คืนได้ภายหลังจากการตั้งค่า Update Guard',
+      updateTitle: 'อัปเดต Valenced',
+      updateBody: 'ปลั๊กอินที่ไม่เป็นทางการ {count} รายการอาจพัง',
       keepBtn: 'เปิดไว้ต่อ',
       disableBtn: 'ปิดและโหลดใหม่',
-      restoredTitle: 'กู้คืนปลั๊กอินแล้ว',
-      restoredBody: 'กู้คืนปลั๊กอิน {restored} รายการแล้ว',
-      restoredFailed: ' (ล้มเหลว {failed})',
-      reloadNow: 'โหลดใหม่ตอนนี้',
-      later: 'ภายหลัง',
+      noticeTitle: 'ปิดใช้งานปลั๊กอิน {count} รายการแล้ว',
+      noticeBody: 'Valenced ได้รับการอัปเดตแล้ว รอให้ปลั๊กอินอัปเดตก่อนกู้คืน',
+      restoreAction: 'กู้คืน',
+      okBtn: 'ตกลง',
+      confirmTitle: 'กู้คืนปลั๊กอิน?',
+      confirmBody: 'หากมีปลั๊กอินที่ยังไม่อัปเดตแม้แต่ตัวเดียว Valenced อาจพัง',
+      confirmBtn: 'กู้คืนและโหลดใหม่',
+      cancelBtn: 'ยกเลิก',
       statusCurrent: 'Valenced ปัจจุบัน: {version}',
       statusLast: 'เวอร์ชันที่เห็นล่าสุด: {version}',
       statusBackup: 'ปลั๊กอินที่ปิดและสำรองไว้: {count}',
@@ -431,16 +481,18 @@
       noBackup: 'ไม่มีปลั๊กอินสำรองให้กู้คืน',
     },
     tr: {
-      title: 'Update Guard',
-      promptBody:
-        'Yeni bir Valenced güncellemesi algılandı ({from} -> {to}).\n\nResmî olmayan {count} eklenti etkin ve güncellemeden sonra çökebilir. Şimdi devre dışı bırakılsın mı? Uygulama yeniden yüklenecek.\n\nBunları daha sonra Update Guard ayarlarından geri yükleyebilirsin.',
+      updateTitle: 'Valenced güncellemesi',
+      updateBody: 'Resmî olmayan {count} eklenti çökebilir.',
       keepBtn: 'Etkin bırak',
       disableBtn: 'Devre dışı bırak ve yeniden yükle',
-      restoredTitle: 'Eklentiler geri yüklendi',
-      restoredBody: '{restored} eklenti geri yüklendi.',
-      restoredFailed: ' ({failed} başarısız)',
-      reloadNow: 'Şimdi yeniden yükle',
-      later: 'Sonra',
+      noticeTitle: '{count} eklenti devre dışı bırakıldı',
+      noticeBody: 'Valenced güncellendi. Geri yüklemeden önce eklentilerin güncellenmesini bekle.',
+      restoreAction: 'Geri yükle',
+      okBtn: 'Tamam',
+      confirmTitle: 'Eklentiler geri yüklensin mi?',
+      confirmBody: 'Tek bir eklenti bile güncel değilse Valenced çökebilir.',
+      confirmBtn: 'Geri yükle ve yeniden yükle',
+      cancelBtn: 'İptal',
       statusCurrent: 'Mevcut Valenced: {version}',
       statusLast: 'Son görülen sürüm: {version}',
       statusBackup: 'Yedeklenen devre dışı eklentiler: {count}',
@@ -448,16 +500,18 @@
       noBackup: 'Geri yüklenecek yedeklenmiş eklenti yok.',
     },
     uk: {
-      title: 'Update Guard',
-      promptBody:
-        'Виявлено нове оновлення Valenced ({from} -> {to}).\n\nУвімкнених неофіційних плагінів: {count}. Після оновлення вони можуть спричинити збої. Вимкнути їх зараз? Застосунок буде перезавантажено.\n\nПізніше їх можна відновити в налаштуваннях Update Guard.',
+      updateTitle: 'Оновлення Valenced',
+      updateBody: 'Неофіційні плагіни ({count}) можуть спричинити збої.',
       keepBtn: 'Залишити ввімкненими',
       disableBtn: 'Вимкнути й перезавантажити',
-      restoredTitle: 'Плагіни відновлено',
-      restoredBody: 'Відновлено плагінів: {restored}.',
-      restoredFailed: ' (з помилкою: {failed})',
-      reloadNow: 'Перезавантажити зараз',
-      later: 'Пізніше',
+      noticeTitle: 'Вимкнено плагінів: {count}',
+      noticeBody: 'Valenced оновлено. Дочекайся оновлень плагінів, перш ніж відновлювати їх.',
+      restoreAction: 'Відновити',
+      okBtn: 'OK',
+      confirmTitle: 'Відновити плагіни?',
+      confirmBody: 'Якщо хоча б один плагін не оновлено, Valenced може вилетіти.',
+      confirmBtn: 'Відновити й перезавантажити',
+      cancelBtn: 'Скасувати',
       statusCurrent: 'Поточний Valenced: {version}',
       statusLast: 'Остання побачена версія: {version}',
       statusBackup: 'Збережені вимкнені плагіни: {count}',
@@ -465,16 +519,18 @@
       noBackup: 'Немає збережених плагінів для відновлення.',
     },
     vi: {
-      title: 'Update Guard',
-      promptBody:
-        'Đã phát hiện bản cập nhật Valenced mới ({from} -> {to}).\n\nCó {count} plugin không chính thức đang bật và có thể gặp sự cố sau khi cập nhật. Tắt chúng ngay bây giờ? Ứng dụng sẽ được tải lại.\n\nBạn có thể khôi phục chúng sau trong cài đặt Update Guard.',
+      updateTitle: 'Cập nhật Valenced',
+      updateBody: '{count} plugin không chính thức có thể gặp sự cố.',
       keepBtn: 'Giữ bật',
       disableBtn: 'Tắt và tải lại',
-      restoredTitle: 'Đã khôi phục plugin',
-      restoredBody: 'Đã khôi phục {restored} plugin.',
-      restoredFailed: ' ({failed} lỗi)',
-      reloadNow: 'Tải lại ngay',
-      later: 'Để sau',
+      noticeTitle: 'Đã tắt {count} plugin',
+      noticeBody: 'Valenced đã được cập nhật. Hãy chờ plugin cập nhật trước khi khôi phục.',
+      restoreAction: 'Khôi phục',
+      okBtn: 'OK',
+      confirmTitle: 'Khôi phục plugin?',
+      confirmBody: 'Chỉ cần một plugin chưa cập nhật, Valenced có thể gặp sự cố.',
+      confirmBtn: 'Khôi phục và tải lại',
+      cancelBtn: 'Hủy',
       statusCurrent: 'Valenced hiện tại: {version}',
       statusLast: 'Phiên bản thấy gần nhất: {version}',
       statusBackup: 'Plugin đã tắt được sao lưu: {count}',
@@ -482,16 +538,18 @@
       noBackup: 'Không có plugin sao lưu nào để khôi phục.',
     },
     'zh-cn': {
-      title: 'Update Guard',
-      promptBody:
-        '检测到 Valenced 有新的更新 ({from} -> {to})。\n\n有 {count} 个非官方插件处于启用状态，更新后可能会崩溃。现在禁用它们吗？应用将重新加载。\n\n你可以稍后在 Update Guard 设置中恢复它们。',
+      updateTitle: 'Valenced 更新',
+      updateBody: '{count} 个非官方插件可能会崩溃。',
       keepBtn: '保持启用',
       disableBtn: '禁用并重新加载',
-      restoredTitle: '插件已恢复',
-      restoredBody: '已恢复 {restored} 个插件。',
-      restoredFailed: '（{failed} 个失败）',
-      reloadNow: '立即重新加载',
-      later: '稍后',
+      noticeTitle: '已禁用 {count} 个插件',
+      noticeBody: 'Valenced 已更新。请等待插件更新后再恢复。',
+      restoreAction: '恢复',
+      okBtn: '确定',
+      confirmTitle: '恢复插件？',
+      confirmBody: '只要有一个插件未更新，Valenced 就可能崩溃。',
+      confirmBtn: '恢复并重新加载',
+      cancelBtn: '取消',
       statusCurrent: '当前 Valenced：{version}',
       statusLast: '上次检测到的版本：{version}',
       statusBackup: '已备份的已禁用插件：{count}',
@@ -499,16 +557,18 @@
       noBackup: '没有可恢复的已备份插件。',
     },
     'zh-tw': {
-      title: 'Update Guard',
-      promptBody:
-        '偵測到 Valenced 有新的更新 ({from} -> {to})。\n\n有 {count} 個非官方外掛處於啟用狀態，更新後可能會當機。要現在停用嗎？應用程式將重新載入。\n\n你可以稍後在 Update Guard 設定中還原。',
+      updateTitle: 'Valenced 更新',
+      updateBody: '{count} 個非官方外掛可能會當機。',
       keepBtn: '保持啟用',
       disableBtn: '停用並重新載入',
-      restoredTitle: '外掛已還原',
-      restoredBody: '已還原 {restored} 個外掛。',
-      restoredFailed: '（{failed} 個失敗）',
-      reloadNow: '立即重新載入',
-      later: '稍後',
+      noticeTitle: '已停用 {count} 個外掛',
+      noticeBody: 'Valenced 已更新。請等待外掛更新後再還原。',
+      restoreAction: '還原',
+      okBtn: '確定',
+      confirmTitle: '還原外掛？',
+      confirmBody: '只要有一個外掛未更新，Valenced 就可能當機。',
+      confirmBtn: '還原並重新載入',
+      cancelBtn: '取消',
       statusCurrent: '目前的 Valenced：{version}',
       statusLast: '上次偵測到的版本：{version}',
       statusBackup: '已備份的停用外掛：{count}',
@@ -732,6 +792,7 @@
   }
 
   function doDisable(v, toVersion) {
+    suppressNativeAlerts(v)
     let targets = []
     try {
       targets = collectEnabledTargets(v)
@@ -749,8 +810,13 @@
         succeeded.forEach(function (item) {
           nextBackup[item.id] = { requiredByUser: item.requiredByUser }
         })
-        updateState(v, { lastVersion: toVersion, disabledBackup: nextBackup, pendingNotice: null })
-        // Désactiver à chaud re-render l'UI en cours de route : on recharge tout de suite, sans 2e popup.
+        updateState(v, {
+          lastVersion: toVersion,
+          disabledBackup: nextBackup,
+          // Affiché une seule fois après le rechargement (voir start)
+          pendingNotice: succeeded.length > 0 ? { count: succeeded.length } : null,
+        })
+        // Désactiver à chaud re-render l'UI en cours de route : on recharge tout de suite.
         reloadNow(v)
       }
     )
@@ -853,6 +919,78 @@
     )
   }
 
+  // Valenced affiche son propre popup « Recharger / Pas maintenant » quand on (dés)active un plugin.
+  // On le masque pendant l'opération, puisqu'on recharge l'app nous-mêmes juste après.
+  let suppressUntil = 0
+  const alertRestorers = []
+
+  function suppressNativeAlerts(v) {
+    suppressUntil = Date.now() + 15000
+    if (alertRestorers.length > 0) return
+    const wrap = function (obj, name) {
+      try {
+        if (!obj || typeof obj[name] !== 'function') return
+        const orig = obj[name]
+        const wrapped = function () {
+          if (Date.now() < suppressUntil) return
+          return orig.apply(this, arguments)
+        }
+        obj[name] = wrapped
+        alertRestorers.push(function () {
+          if (obj[name] === wrapped) obj[name] = orig
+        })
+      } catch (e) {}
+    }
+    wrap(v.discord && v.discord.actions && v.discord.actions.AlertActionCreators, 'openAlert')
+    wrap(v.discord && v.discord.actions && v.discord.actions.ToastActionCreators, 'open')
+    wrap(v.react && v.react.ReactNative && v.react.ReactNative.Alert, 'alert')
+    if (typeof setTimeout === 'function') {
+      setTimeout(function () {
+        while (alertRestorers.length > 0) {
+          try {
+            alertRestorers.pop()()
+          } catch (e) {}
+        }
+      }, 15000)
+    }
+  }
+
+  function restoreAndReload(v) {
+    suppressNativeAlerts(v)
+    restoreBackedUpPlugins(v, function () {
+      reloadNow(v)
+    })
+  }
+
+  function showRestoreConfirm(v) {
+    showDiscordAlert(v, t(v, 'confirmTitle'), t(v, 'confirmBody'), [
+      {
+        text: t(v, 'confirmBtn'),
+        variant: 'primary',
+        onPress: function () {
+          restoreAndReload(v)
+        },
+      },
+      { text: t(v, 'cancelBtn'), variant: 'secondary' },
+    ])
+  }
+
+  // Affiché une seule fois, au démarrage qui suit le rechargement.
+  function showNotice(v, count) {
+    showDiscordAlert(v, t(v, 'noticeTitle', { count: count }), t(v, 'noticeBody'), [
+      { text: t(v, 'okBtn'), variant: 'primary' },
+      {
+        text: t(v, 'restoreAction'),
+        variant: 'secondary',
+        onPress: function () {
+          setTimeout(function () {
+            showRestoreConfirm(v)
+          }, 200)
+        },
+      },
+    ])
+  }
+
   function reloadNow(v) {
     // Petit délai pour laisser le state.json s'écrire, mais assez court pour passer avant un re-render.
     if (typeof setTimeout === 'function') setTimeout(function () { reloadSafe(v) }, 100)
@@ -866,27 +1004,22 @@
   }
 
   function showUpdatePrompt(v, prompt) {
-    showDiscordAlert(
-      v,
-      t(v, 'title'),
-      t(v, 'promptBody', { from: prompt.from, to: prompt.to, count: prompt.count }),
-      [
-        {
-          text: t(v, 'disableBtn'),
-          variant: 'primary',
-          onPress: function () {
-            doDisable(v, prompt.to)
-          },
+    showDiscordAlert(v, t(v, 'updateTitle'), t(v, 'updateBody', { count: prompt.count }), [
+      {
+        text: t(v, 'disableBtn'),
+        variant: 'primary',
+        onPress: function () {
+          doDisable(v, prompt.to)
         },
-        {
-          text: t(v, 'keepBtn'),
-          variant: 'secondary',
-          onPress: function () {
-            updateState(v, { lastVersion: prompt.to })
-          },
+      },
+      {
+        text: t(v, 'keepBtn'),
+        variant: 'secondary',
+        onPress: function () {
+          updateState(v, { lastVersion: prompt.to })
         },
-      ]
-    )
+      },
+    ])
   }
 
   function SettingsView(props) {
@@ -899,11 +1032,6 @@
       return readState(v)
     })
     const state = statePair[0]
-    const setState = statePair[1]
-
-    const busyPair = React.useState(false)
-    const busy = busyPair[0]
-    const setBusy = busyPair[1]
 
     const currentVersion = getCurrentVersion(v) || 'unknown'
     const backupCount = Object.keys(state.disabledBackup).length
@@ -930,29 +1058,8 @@
     })
 
     function handleRestore() {
-      if (busy || backupCount === 0) return
-      setBusy(true)
-      restoreBackedUpPlugins(v, function (restored, failed) {
-        setBusy(false)
-        setState(readState(v))
-        const msg =
-          t(v, 'restoredBody', { restored: restored }) +
-          (failed > 0 ? t(v, 'restoredFailed', { failed: failed }) : '')
-        if (failed === 0 && restored > 0) {
-          reloadNow(v)
-          return
-        }
-        showDiscordAlert(v, t(v, 'restoredTitle'), msg, [
-          {
-            text: t(v, 'reloadNow'),
-            variant: 'primary',
-            onPress: function () {
-              reloadSafe(v)
-            },
-          },
-          { text: t(v, 'later'), variant: 'secondary' },
-        ])
-      })
+      if (backupCount === 0) return
+      showRestoreConfirm(v)
     }
 
     return h(
@@ -972,8 +1079,8 @@
       h(
         RN.Pressable,
         {
-          style: [styles.button, (busy || backupCount === 0) && styles.buttonDisabled],
-          disabled: busy || backupCount === 0,
+          style: [styles.button, backupCount === 0 && styles.buttonDisabled],
+          disabled: backupCount === 0,
           onPress: handleRestore,
         },
         h(
@@ -988,6 +1095,7 @@
   let guardRan = false
   let pendingPrompt = null
   let promptShown = false
+  let noticeShown = false
 
   function runGuard(api) {
     if (guardRan) return
@@ -1039,6 +1147,22 @@
           }
           if (typeof setTimeout === 'function') setTimeout(show, 1500)
           else show()
+        }
+        if (!noticeShown) {
+          const notice = readState(v).pendingNotice
+          if (notice && notice.count > 0) {
+            noticeShown = true
+            updateState(v, { pendingNotice: null })
+            const showN = function () {
+              try {
+                showNotice(getV(api) || v, notice.count)
+              } catch (e) {
+                dbg('notice ERR ' + e)
+              }
+            }
+            if (typeof setTimeout === 'function') setTimeout(showN, 1500)
+            else showN()
+          }
         }
       } catch (e) {
         dbg('start ERR ' + (e && e.stack || e))
