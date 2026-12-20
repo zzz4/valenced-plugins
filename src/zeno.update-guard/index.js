@@ -497,6 +497,7 @@
   }
 
   exports.default = plugin({
+    SettingsComponent: SettingsView,
     preInit: function (api) {
       try {
         const v = getV(api)
@@ -518,7 +519,6 @@
         const v = getV(api)
         if (!v) return
         runtimeV = v
-        api.plugin.SettingsComponent = SettingsView
         if (isDisabling) {
           onDisableFinished = function (notice) {
             if (notice && (notice.disabled > 0 || notice.failed > 0)) {
@@ -534,6 +534,7 @@
       } catch (e) {}
     },
   })
+
 
   return exports
 })({})
