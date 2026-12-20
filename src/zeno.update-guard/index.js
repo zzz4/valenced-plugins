@@ -19,8 +19,7 @@
       confirmBtn: 'Restore & reload',
       cancelBtn: 'Cancel',
       statusCurrent: 'Current Valenced: {version}',
-      statusLast: 'Last seen: {version}',
-      statusBackup: 'Backed-up disabled plugins: {count}',
+      disabledList: 'Disabled plugins ({count})',
       restoreBtn: 'Restore disabled plugins ({count})',
       noBackup: 'No backed-up plugins to restore.',
     },
@@ -38,8 +37,7 @@
       confirmBtn: 'Restaurer et recharger',
       cancelBtn: 'Annuler',
       statusCurrent: 'Valenced actuel : {version}',
-      statusLast: 'Dernière version vue : {version}',
-      statusBackup: 'Plugins désactivés sauvegardés : {count}',
+      disabledList: 'Plugins désactivés ({count})',
       restoreBtn: 'Restaurer les plugins désactivés ({count})',
       noBackup: 'Aucun plugin sauvegardé à restaurer.',
     },
@@ -57,8 +55,7 @@
       confirmBtn: 'Възстанови и презареди',
       cancelBtn: 'Отказ',
       statusCurrent: 'Текущ Valenced: {version}',
-      statusLast: 'Последно видяна версия: {version}',
-      statusBackup: 'Запазени изключени добавки: {count}',
+      disabledList: 'Изключени добавки ({count})',
       restoreBtn: 'Възстанови изключените добавки ({count})',
       noBackup: 'Няма запазени добавки за възстановяване.',
     },
@@ -76,8 +73,7 @@
       confirmBtn: 'Obnovit a znovu načíst',
       cancelBtn: 'Zrušit',
       statusCurrent: 'Aktuální Valenced: {version}',
-      statusLast: 'Naposledy viděno: {version}',
-      statusBackup: 'Uložené vypnuté pluginy: {count}',
+      disabledList: 'Vypnuté pluginy ({count})',
       restoreBtn: 'Obnovit vypnuté pluginy ({count})',
       noBackup: 'Žádné uložené pluginy k obnovení.',
     },
@@ -95,8 +91,7 @@
       confirmBtn: 'Gendan og genindlæs',
       cancelBtn: 'Annuller',
       statusCurrent: 'Nuværende Valenced: {version}',
-      statusLast: 'Sidst set: {version}',
-      statusBackup: 'Gemte deaktiverede plugins: {count}',
+      disabledList: 'Deaktiverede plugins ({count})',
       restoreBtn: 'Gendan deaktiverede plugins ({count})',
       noBackup: 'Ingen gemte plugins at gendanne.',
     },
@@ -114,8 +109,7 @@
       confirmBtn: 'Wiederherstellen & neu laden',
       cancelBtn: 'Abbrechen',
       statusCurrent: 'Aktuelles Valenced: {version}',
-      statusLast: 'Zuletzt gesehen: {version}',
-      statusBackup: 'Gesicherte deaktivierte Plugins: {count}',
+      disabledList: 'Deaktivierte Plugins ({count})',
       restoreBtn: 'Deaktivierte Plugins wiederherstellen ({count})',
       noBackup: 'Keine gesicherten Plugins zum Wiederherstellen.',
     },
@@ -133,8 +127,7 @@
       confirmBtn: 'Επαναφορά και επαναφόρτωση',
       cancelBtn: 'Ακύρωση',
       statusCurrent: 'Τρέχον Valenced: {version}',
-      statusLast: 'Τελευταία έκδοση που εντοπίστηκε: {version}',
-      statusBackup: 'Αποθηκευμένα απενεργοποιημένα πρόσθετα: {count}',
+      disabledList: 'Απενεργοποιημένα πρόσθετα ({count})',
       restoreBtn: 'Επαναφορά απενεργοποιημένων προσθέτων ({count})',
       noBackup: 'Δεν υπάρχουν αποθηκευμένα πρόσθετα για επαναφορά.',
     },
@@ -152,8 +145,7 @@
       confirmBtn: 'Restaurar y recargar',
       cancelBtn: 'Cancelar',
       statusCurrent: 'Valenced actual: {version}',
-      statusLast: 'Última versión vista: {version}',
-      statusBackup: 'Plugins desactivados guardados: {count}',
+      disabledList: 'Plugins desactivados ({count})',
       restoreBtn: 'Restaurar plugins desactivados ({count})',
       noBackup: 'No hay plugins guardados para restaurar.',
     },
@@ -171,8 +163,7 @@
       confirmBtn: 'Palauta ja lataa uudelleen',
       cancelBtn: 'Peruuta',
       statusCurrent: 'Nykyinen Valenced: {version}',
-      statusLast: 'Viimeksi nähty: {version}',
-      statusBackup: 'Tallennetut käytöstä poistetut laajennukset: {count}',
+      disabledList: 'Käytöstä poistetut laajennukset ({count})',
       restoreBtn: 'Palauta käytöstä poistetut laajennukset ({count})',
       noBackup: 'Ei tallennettuja laajennuksia palautettavaksi.',
     },
@@ -190,8 +181,7 @@
       confirmBtn: 'बहाल करें और रीलोड करें',
       cancelBtn: 'रद्द करें',
       statusCurrent: 'वर्तमान Valenced: {version}',
-      statusLast: 'आखिरी देखा गया संस्करण: {version}',
-      statusBackup: 'बैकअप किए गए बंद प्लगइन: {count}',
+      disabledList: 'बंद किए गए प्लगइन ({count})',
       restoreBtn: 'बंद किए गए प्लगइन बहाल करें ({count})',
       noBackup: 'बहाल करने के लिए कोई बैकअप प्लगइन नहीं है।',
     },
@@ -209,8 +199,7 @@
       confirmBtn: 'Vrati i ponovno učitaj',
       cancelBtn: 'Odustani',
       statusCurrent: 'Trenutni Valenced: {version}',
-      statusLast: 'Zadnja viđena verzija: {version}',
-      statusBackup: 'Spremljeni isključeni dodaci: {count}',
+      disabledList: 'Isključeni dodaci ({count})',
       restoreBtn: 'Vrati isključene dodatke ({count})',
       noBackup: 'Nema spremljenih dodataka za vraćanje.',
     },
@@ -228,8 +217,7 @@
       confirmBtn: 'Visszaállítás és újratöltés',
       cancelBtn: 'Mégse',
       statusCurrent: 'Jelenlegi Valenced: {version}',
-      statusLast: 'Utoljára látott: {version}',
-      statusBackup: 'Mentett kikapcsolt bővítmények: {count}',
+      disabledList: 'Kikapcsolt bővítmények ({count})',
       restoreBtn: 'Kikapcsolt bővítmények visszaállítása ({count})',
       noBackup: 'Nincs visszaállítható mentett bővítmény.',
     },
@@ -247,8 +235,7 @@
       confirmBtn: 'Pulihkan & muat ulang',
       cancelBtn: 'Batal',
       statusCurrent: 'Valenced saat ini: {version}',
-      statusLast: 'Terakhir terlihat: {version}',
-      statusBackup: 'Plugin nonaktif yang dicadangkan: {count}',
+      disabledList: 'Plugin nonaktif ({count})',
       restoreBtn: 'Pulihkan plugin nonaktif ({count})',
       noBackup: 'Tidak ada plugin cadangan untuk dipulihkan.',
     },
@@ -266,8 +253,7 @@
       confirmBtn: 'Ripristina e ricarica',
       cancelBtn: 'Annulla',
       statusCurrent: 'Valenced attuale: {version}',
-      statusLast: 'Ultima versione vista: {version}',
-      statusBackup: 'Plugin disattivati salvati: {count}',
+      disabledList: 'Plugin disattivati ({count})',
       restoreBtn: 'Ripristina i plugin disattivati ({count})',
       noBackup: 'Nessun plugin salvato da ripristinare.',
     },
@@ -285,8 +271,7 @@
       confirmBtn: '復元して再読み込み',
       cancelBtn: 'キャンセル',
       statusCurrent: '現在の Valenced: {version}',
-      statusLast: '最後に確認したバージョン: {version}',
-      statusBackup: 'バックアップ済みの無効プラグイン: {count}',
+      disabledList: '無効なプラグイン ({count})',
       restoreBtn: '無効にしたプラグインを復元 ({count})',
       noBackup: '復元できるバックアップ済みプラグインはありません。',
     },
@@ -304,8 +289,7 @@
       confirmBtn: '복원 후 다시 로드',
       cancelBtn: '취소',
       statusCurrent: '현재 Valenced: {version}',
-      statusLast: '마지막으로 확인한 버전: {version}',
-      statusBackup: '백업된 비활성 플러그인: {count}',
+      disabledList: '비활성화된 플러그인 ({count})',
       restoreBtn: '비활성화한 플러그인 복원 ({count})',
       noBackup: '복원할 백업된 플러그인이 없습니다.',
     },
@@ -323,8 +307,7 @@
       confirmBtn: 'Atkurti ir įkelti iš naujo',
       cancelBtn: 'Atšaukti',
       statusCurrent: 'Dabartinis Valenced: {version}',
-      statusLast: 'Paskutinė matyta versija: {version}',
-      statusBackup: 'Išsaugoti išjungti papildiniai: {count}',
+      disabledList: 'Išjungti papildiniai ({count})',
       restoreBtn: 'Atkurti išjungtus papildinius ({count})',
       noBackup: 'Nėra išsaugotų papildinių, kuriuos būtų galima atkurti.',
     },
@@ -342,8 +325,7 @@
       confirmBtn: 'Herstellen en herladen',
       cancelBtn: 'Annuleren',
       statusCurrent: 'Huidige Valenced: {version}',
-      statusLast: 'Laatst gezien: {version}',
-      statusBackup: 'Opgeslagen uitgeschakelde plug-ins: {count}',
+      disabledList: 'Uitgeschakelde plug-ins ({count})',
       restoreBtn: 'Uitgeschakelde plug-ins herstellen ({count})',
       noBackup: 'Geen opgeslagen plug-ins om te herstellen.',
     },
@@ -361,8 +343,7 @@
       confirmBtn: 'Gjenopprett og last inn på nytt',
       cancelBtn: 'Avbryt',
       statusCurrent: 'Nåværende Valenced: {version}',
-      statusLast: 'Sist sett: {version}',
-      statusBackup: 'Lagrede deaktiverte plugins: {count}',
+      disabledList: 'Deaktiverte plugins ({count})',
       restoreBtn: 'Gjenopprett deaktiverte plugins ({count})',
       noBackup: 'Ingen lagrede plugins å gjenopprette.',
     },
@@ -380,8 +361,7 @@
       confirmBtn: 'Przywróć i przeładuj',
       cancelBtn: 'Anuluj',
       statusCurrent: 'Obecny Valenced: {version}',
-      statusLast: 'Ostatnio widziana wersja: {version}',
-      statusBackup: 'Zapisane wyłączone wtyczki: {count}',
+      disabledList: 'Wyłączone wtyczki ({count})',
       restoreBtn: 'Przywróć wyłączone wtyczki ({count})',
       noBackup: 'Brak zapisanych wtyczek do przywrócenia.',
     },
@@ -399,8 +379,7 @@
       confirmBtn: 'Restaurar e recarregar',
       cancelBtn: 'Cancelar',
       statusCurrent: 'Valenced atual: {version}',
-      statusLast: 'Última versão vista: {version}',
-      statusBackup: 'Plugins desativados salvos: {count}',
+      disabledList: 'Plugins desativados ({count})',
       restoreBtn: 'Restaurar plugins desativados ({count})',
       noBackup: 'Nenhum plugin salvo para restaurar.',
     },
@@ -418,8 +397,7 @@
       confirmBtn: 'Restaurează și reîncarcă',
       cancelBtn: 'Anulează',
       statusCurrent: 'Valenced curent: {version}',
-      statusLast: 'Ultima versiune văzută: {version}',
-      statusBackup: 'Pluginuri dezactivate salvate: {count}',
+      disabledList: 'Pluginuri dezactivate ({count})',
       restoreBtn: 'Restaurează pluginurile dezactivate ({count})',
       noBackup: 'Niciun plugin salvat de restaurat.',
     },
@@ -437,8 +415,7 @@
       confirmBtn: 'Восстановить и перезагрузить',
       cancelBtn: 'Отмена',
       statusCurrent: 'Текущий Valenced: {version}',
-      statusLast: 'Последняя замеченная версия: {version}',
-      statusBackup: 'Сохранённые отключённые плагины: {count}',
+      disabledList: 'Отключённые плагины ({count})',
       restoreBtn: 'Восстановить отключённые плагины ({count})',
       noBackup: 'Нет сохранённых плагинов для восстановления.',
     },
@@ -456,8 +433,7 @@
       confirmBtn: 'Återställ och ladda om',
       cancelBtn: 'Avbryt',
       statusCurrent: 'Nuvarande Valenced: {version}',
-      statusLast: 'Senast sedd: {version}',
-      statusBackup: 'Sparade inaktiverade plugins: {count}',
+      disabledList: 'Inaktiverade plugins ({count})',
       restoreBtn: 'Återställ inaktiverade plugins ({count})',
       noBackup: 'Inga sparade plugins att återställa.',
     },
@@ -475,8 +451,7 @@
       confirmBtn: 'กู้คืนและโหลดใหม่',
       cancelBtn: 'ยกเลิก',
       statusCurrent: 'Valenced ปัจจุบัน: {version}',
-      statusLast: 'เวอร์ชันที่เห็นล่าสุด: {version}',
-      statusBackup: 'ปลั๊กอินที่ปิดและสำรองไว้: {count}',
+      disabledList: 'ปลั๊กอินที่ปิดใช้งาน ({count})',
       restoreBtn: 'กู้คืนปลั๊กอินที่ปิดไว้ ({count})',
       noBackup: 'ไม่มีปลั๊กอินสำรองให้กู้คืน',
     },
@@ -494,8 +469,7 @@
       confirmBtn: 'Geri yükle ve yeniden yükle',
       cancelBtn: 'İptal',
       statusCurrent: 'Mevcut Valenced: {version}',
-      statusLast: 'Son görülen sürüm: {version}',
-      statusBackup: 'Yedeklenen devre dışı eklentiler: {count}',
+      disabledList: 'Devre dışı eklentiler ({count})',
       restoreBtn: 'Devre dışı eklentileri geri yükle ({count})',
       noBackup: 'Geri yüklenecek yedeklenmiş eklenti yok.',
     },
@@ -513,8 +487,7 @@
       confirmBtn: 'Відновити й перезавантажити',
       cancelBtn: 'Скасувати',
       statusCurrent: 'Поточний Valenced: {version}',
-      statusLast: 'Остання побачена версія: {version}',
-      statusBackup: 'Збережені вимкнені плагіни: {count}',
+      disabledList: 'Вимкнені плагіни ({count})',
       restoreBtn: 'Відновити вимкнені плагіни ({count})',
       noBackup: 'Немає збережених плагінів для відновлення.',
     },
@@ -532,8 +505,7 @@
       confirmBtn: 'Khôi phục và tải lại',
       cancelBtn: 'Hủy',
       statusCurrent: 'Valenced hiện tại: {version}',
-      statusLast: 'Phiên bản thấy gần nhất: {version}',
-      statusBackup: 'Plugin đã tắt được sao lưu: {count}',
+      disabledList: 'Plugin đã tắt ({count})',
       restoreBtn: 'Khôi phục plugin đã tắt ({count})',
       noBackup: 'Không có plugin sao lưu nào để khôi phục.',
     },
@@ -551,8 +523,7 @@
       confirmBtn: '恢复并重新加载',
       cancelBtn: '取消',
       statusCurrent: '当前 Valenced：{version}',
-      statusLast: '上次检测到的版本：{version}',
-      statusBackup: '已备份的已禁用插件：{count}',
+      disabledList: '已禁用的插件 ({count})',
       restoreBtn: '恢复已禁用的插件 ({count})',
       noBackup: '没有可恢复的已备份插件。',
     },
@@ -570,8 +541,7 @@
       confirmBtn: '還原並重新載入',
       cancelBtn: '取消',
       statusCurrent: '目前的 Valenced：{version}',
-      statusLast: '上次偵測到的版本：{version}',
-      statusBackup: '已備份的停用外掛：{count}',
+      disabledList: '已停用的外掛 ({count})',
       restoreBtn: '還原已停用的外掛 ({count})',
       noBackup: '沒有可還原的已備份外掛。',
     },
@@ -1022,74 +992,140 @@
     ])
   }
 
+  function getPluginNames(v) {
+    const names = {}
+    try {
+      readPluginList(v).forEach(function (entry) {
+        const m = entry && entry.manifest
+        if (m && m.id) names[m.id] = m.name || m.id
+      })
+    } catch (e) {}
+    return names
+  }
+
+  // Couleur du thème Discord (repli sur une valeur fixe si les tokens sont introuvables)
+  function themeColor(v, names, fallback) {
+    try {
+      const T = v.discord.common.tokens.Tokens.default
+      const theme = v.discord.flux.Stores.ThemeStore.theme
+      for (let i = 0; i < names.length; i++) {
+        if (T.colors[names[i]]) return T.internal.resolveSemanticColor(theme, T.colors[names[i]])
+      }
+    } catch (e) {}
+    return fallback
+  }
+
   function SettingsView(props) {
     const v = getV(props && props.api) || runtimeV
     const React = v.react.React
     const RN = v.react.ReactNative
     const h = React.createElement
 
-    const statePair = React.useState(function () {
-      return readState(v)
-    })
-    const state = statePair[0]
+    const state = readState(v)
+    const ids = Object.keys(state.disabledBackup)
+    const count = ids.length
+    const pluginNames = getPluginNames(v)
+    const rows = ids
+      .map(function (id) {
+        return { id: id, name: pluginNames[id] || id }
+      })
+      .sort(function (a, b) {
+        return a.name.localeCompare(b.name)
+      })
+    const currentVersion = getCurrentVersion(v) || '?'
 
-    const currentVersion = getCurrentVersion(v) || 'unknown'
-    const backupCount = Object.keys(state.disabledBackup).length
+    const colors = {
+      card: themeColor(v, ['CARD_PRIMARY_BG', 'BACKGROUND_SURFACE_HIGH', 'BACKGROUND_SECONDARY'], '#1e1f22'),
+      border: themeColor(v, ['BORDER_SUBTLE', 'BACKGROUND_MODIFIER_ACCENT'], 'rgba(255,255,255,0.08)'),
+      text: themeColor(v, ['TEXT_DEFAULT', 'TEXT_NORMAL', 'HEADER_PRIMARY'], '#f2f3f5'),
+      muted: themeColor(v, ['TEXT_MUTED', 'CHANNEL_ICON'], '#949ba4'),
+      brand: themeColor(v, ['BUTTON_FILLED_BRAND_BACKGROUND', 'BRAND_500'], '#5865f2'),
+    }
 
     const styles = RN.StyleSheet.create({
       container: { flex: 1 },
-      content: { padding: 16, gap: 12 },
+      content: { padding: 16, gap: 16 },
+      version: { color: colors.muted, fontSize: 13 },
+      section: { gap: 8 },
+      sectionLabel: {
+        color: colors.muted,
+        fontSize: 12,
+        fontWeight: '700',
+        letterSpacing: 0.4,
+        marginLeft: 4,
+      },
       card: {
-        padding: 14,
-        borderRadius: 10,
-        backgroundColor: 'rgba(128,128,128,0.14)',
-        gap: 6,
+        backgroundColor: colors.card,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
+        overflow: 'hidden',
       },
-      label: { color: '#f2f3f5', fontSize: 14 },
+      row: { paddingVertical: 12, paddingHorizontal: 14 },
+      rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+      rowText: { color: colors.text, fontSize: 14 },
+      empty: { color: colors.muted, fontSize: 14, textAlign: 'center', padding: 20 },
       button: {
-        paddingVertical: 12,
+        paddingVertical: 13,
         paddingHorizontal: 14,
-        borderRadius: 10,
+        borderRadius: 12,
         alignItems: 'center',
-        backgroundColor: '#5865f2',
+        backgroundColor: colors.brand,
       },
-      buttonDisabled: { opacity: 0.45 },
-      buttonText: { color: '#ffffff', fontSize: 14, fontWeight: '600' },
+      buttonText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
     })
 
-    function handleRestore() {
-      if (backupCount === 0) return
-      showRestoreConfirm(v)
-    }
+    const children = [
+      h(RN.Text, { key: 'ver', style: styles.version }, t(v, 'statusCurrent', { version: currentVersion })),
+    ]
 
-    return h(
-      RN.ScrollView,
-      { style: styles.container, contentContainerStyle: styles.content },
-      h(
-        RN.View,
-        { style: styles.card },
-        h(RN.Text, { style: styles.label }, t(v, 'statusCurrent', { version: currentVersion })),
+    if (count === 0) {
+      children.push(
         h(
-          RN.Text,
-          { style: styles.label },
-          t(v, 'statusLast', { version: state.lastVersion || 'none' })
-        ),
-        h(RN.Text, { style: styles.label }, t(v, 'statusBackup', { count: backupCount }))
-      ),
-      h(
-        RN.Pressable,
-        {
-          style: [styles.button, backupCount === 0 && styles.buttonDisabled],
-          disabled: backupCount === 0,
-          onPress: handleRestore,
-        },
-        h(
-          RN.Text,
-          { style: styles.buttonText },
-          backupCount > 0 ? t(v, 'restoreBtn', { count: backupCount }) : t(v, 'noBackup')
+          RN.View,
+          { key: 'card', style: styles.card },
+          h(RN.Text, { style: styles.empty }, t(v, 'noBackup'))
         )
       )
-    )
+    } else {
+      children.push(
+        h(
+          RN.View,
+          { key: 'list', style: styles.section },
+          h(
+            RN.Text,
+            { style: styles.sectionLabel },
+            t(v, 'disabledList', { count: count }).toUpperCase()
+          ),
+          h(
+            RN.View,
+            { style: styles.card },
+            rows.map(function (row, i) {
+              return h(
+                RN.View,
+                { key: row.id, style: [styles.row, i > 0 && styles.rowBorder] },
+                h(RN.Text, { style: styles.rowText, numberOfLines: 1 }, row.name)
+              )
+            })
+          )
+        ),
+        h(
+          RN.Pressable,
+          {
+            key: 'restore',
+            style: function (s) {
+              return [styles.button, s && s.pressed && { opacity: 0.7 }]
+            },
+            onPress: function () {
+              showRestoreConfirm(v)
+            },
+          },
+          h(RN.Text, { style: styles.buttonText }, t(v, 'restoreBtn', { count: count }))
+        )
+      )
+    }
+
+    return h(RN.ScrollView, { style: styles.container, contentContainerStyle: styles.content }, children)
   }
 
   let guardRan = false
