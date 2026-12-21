@@ -3,66 +3,61 @@ const SECTIONS = [
   {
     title: "Text Formatting",
     items: [
-      { id: "em", label: "Italic", desc: "*text* or _text_", rules: ["em"] },
-      { id: "strong", label: "Bold", desc: "**text**", rules: ["strong"] },
-      { id: "u", label: "Underline", desc: "__text__", rules: ["u"] },
-      { id: "s", label: "Strikethrough", desc: "~~text~~", rules: ["s"] },
-      { id: "spoiler", label: "Spoiler", desc: "||text||", rules: ["spoiler"] },
+      { id: "em", label: "Italic", raw: "*text* / _text_", formatted: "text (italic)" },
+      { id: "strong", label: "Bold", raw: "**text**", formatted: "text (bold)" },
+      { id: "u", label: "Underline", raw: "__text__", formatted: "text (underline)" },
+      { id: "s", label: "Strikethrough", raw: "~~text~~", formatted: "text (strikethrough)" },
+      { id: "spoiler", label: "Spoiler", raw: "||text||", formatted: "hidden spoiler" },
     ],
   },
   {
     title: "Organizational",
     items: [
-      { id: "heading", label: "Headers", desc: "# H1, ## H2, ### H3", rules: ["heading"] },
-      { id: "subtext", label: "Subtext", desc: "-# small text", rules: ["subtext"] },
-      { id: "link", label: "Masked Links", desc: "[label](https://...)", rules: ["link"] },
-      { id: "unorderedList", label: "Unordered Lists", desc: "- item / * item", rules: ["list"], kind: "unordered" },
-      { id: "orderedList", label: "Ordered Lists", desc: "1. item", rules: ["list"], kind: "ordered" },
+      { id: "heading", label: "Headers", raw: "# H1 / ## H2 / ### H3", formatted: "Large heading" },
+      { id: "subtext", label: "Subtext", raw: "-# small text", formatted: "Small muted text" },
+      { id: "link", label: "Masked Links", raw: "[label](https://...)", formatted: "label (clickable link)" },
+      { id: "unorderedList", label: "Unordered Lists", raw: "- item / * item", formatted: "• item" },
+      { id: "orderedList", label: "Ordered Lists", raw: "1. item", formatted: "1. item (numbered list)" },
     ],
   },
   {
     title: "Code & Quotes",
     items: [
-      { id: "inlineCode", label: "Inline Code", desc: "`code`", rules: ["inlineCode"] },
-      { id: "codeBlock", label: "Code Block", desc: "```code```", rules: ["codeBlock"] },
-      { id: "blockQuoteSingle", label: "Block Quote (>)", desc: "> single line", rules: ["blockQuote"], kind: "single" },
-      { id: "blockQuoteMulti", label: "Block Quote (>>>)", desc: ">>> multi-line", rules: ["blockQuote"], kind: "multi" },
+      { id: "inlineCode", label: "Inline Code", raw: "`code`", formatted: "code (monospace box)" },
+      { id: "codeBlock", label: "Code Block", raw: "```code```", formatted: "Multiline code block" },
+      { id: "blockQuoteSingle", label: "Block Quote (>)", raw: "> single line", formatted: "▎ single line" },
+      { id: "blockQuoteMulti", label: "Block Quote (>>>)", raw: ">>> multi-line", formatted: "▎ multi-line quote" },
     ],
   },
 ];
 
-const ALL_ITEMS = SECTIONS.reduce((acc, s) => acc.concat(s.items), []);
-
 const DEFAULT_CFG = {
-  enabled: true,
   disabled: {
     em: true,
-    strong: false,
-    u: false,
-    s: false,
-    spoiler: false,
-    heading: false,
-    subtext: false,
-    link: false,
-    unorderedList: false,
-    orderedList: false,
-    inlineCode: false,
-    codeBlock: false,
-    blockQuoteSingle: false,
-    blockQuoteMulti: false,
+    strong: true,
+    u: true,
+    s: true,
+    spoiler: true,
+    heading: true,
+    subtext: true,
+    link: true,
+    unorderedList: true,
+    orderedList: true,
+    inlineCode: true,
+    codeBlock: true,
+    blockQuoteSingle: true,
+    blockQuoteMulti: true,
   },
 };
 
 let cfg = {
-  enabled: DEFAULT_CFG.enabled,
   disabled: Object.assign({}, DEFAULT_CFG.disabled),
 };
 
-let unpatches = [];
 let ruleBackups = [];
 
 const isRuleDisabled = (ruleName, raw) => {
-  if (!cfg.enabled || !cfg.disabled) return false;
+  if (!cfg.disabled) return false;
 
   if (ruleName === "list") {
     const trimmed = raw.replace(/^\s+/, "");
@@ -124,8 +119,7 @@ function startPlugin() {
   stopPlugin();
 
   const metro = valenced?.modules?.metro;
-  const patcher = valenced?.patcher;
-  if (!metro || !patcher) return;
+  if (!metro) return;
 
   const smd = metro.getInitializedModuleExports?.(2073);
   const dmdWrap = metro.getInitializedModuleExports?.(6669);
@@ -134,43 +128,12 @@ function startPlugin() {
   if (dmd?.defaultRules) patchRulesObject(dmd.defaultRules);
   if (dmd?.topicRules) patchRulesObject(dmd.topicRules);
   if (dmd?.guildEventRules) patchRulesObject(dmd.guildEventRules);
+  if (dmd?.notifCenterV2MessagePreviewRules) patchRulesObject(dmd.notifCenterV2MessagePreviewRules);
+  if (dmd?.lockscreenWidgetMessageRules) patchRulesObject(dmd.lockscreenWidgetMessageRules);
   if (smd?.defaultRules) patchRulesObject(smd.defaultRules);
-
-  if (smd && typeof smd.parserFor === "function") {
-    unpatches.push(
-      patcher.before(smd, "parserFor", (args) => {
-        if (args && args[0] && typeof args[0] === "object") {
-          patchRulesObject(args[0]);
-        }
-      })
-    );
-  }
-  if (dmd && typeof dmd.astParserFor === "function") {
-    unpatches.push(
-      patcher.before(dmd, "astParserFor", (args) => {
-        if (args && args[0] && typeof args[0] === "object") {
-          patchRulesObject(args[0]);
-        }
-      })
-    );
-  }
-  if (dmd && typeof dmd.reactParserFor === "function") {
-    unpatches.push(
-      patcher.before(dmd, "reactParserFor", (args) => {
-        if (args && args[0] && typeof args[0] === "object") {
-          patchRulesObject(args[0]);
-        }
-      })
-    );
-  }
 }
 
 function stopPlugin() {
-  for (let i = 0; i < unpatches.length; i++) {
-    try { unpatches[i](); } catch (e) {}
-  }
-  unpatches = [];
-
   for (let i = 0; i < ruleBackups.length; i++) {
     const b = ruleBackups[i];
     try { b.rule.parse = b.orig; } catch (e) {}
@@ -186,47 +149,31 @@ function Settings({ api }) {
 
   api.jsonStorage.use();
   const raw = api.jsonStorage.cache || {};
-  const current = {
-    enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : DEFAULT_CFG.enabled,
-    disabled: Object.assign({}, DEFAULT_CFG.disabled, raw.disabled || {}),
-  };
+  const disabled = Object.assign({}, DEFAULT_CFG.disabled, raw.disabled || {});
 
-  const save = (next) => api.jsonStorage.set(next);
+  const save = (nextDisabled) => api.jsonStorage.set({ disabled: nextDisabled });
 
   return h(
     ScrollView,
     { contentContainerStyle: { paddingBottom: 24 } },
-    h(
-      TableRowGroup,
-      { title: "Raw Markdown" },
-      h(TableSwitchRow, {
-        label: "Enabled",
-        subLabel: "Show raw text for every enabled toggle below",
-        value: current.enabled,
-        onValueChange: (val) =>
-          save({
-            enabled: val,
-            disabled: Object.assign({}, current.disabled),
-          }),
-      })
-    ),
     SECTIONS.map((section) =>
       h(
         TableRowGroup,
         { key: section.title, title: section.title },
-        section.items.map((item) =>
-          h(TableSwitchRow, {
+        section.items.map((item) => {
+          const isRaw = Boolean(disabled[item.id]);
+          const preview = isRaw
+            ? "Preview: " + item.raw
+            : "Preview: " + item.formatted;
+          return h(TableSwitchRow, {
             key: item.id,
             label: item.label,
-            subLabel: item.desc,
-            value: Boolean(current.disabled[item.id]),
+            subLabel: preview,
+            value: isRaw,
             onValueChange: (val) =>
-              save({
-                enabled: current.enabled,
-                disabled: Object.assign({}, current.disabled, { [item.id]: val }),
-              }),
-          })
-        )
+              save(Object.assign({}, disabled, { [item.id]: val })),
+          });
+        })
       )
     )
   );
@@ -241,7 +188,6 @@ exports.default = plugin({
     const apply = () => {
       const raw = jsonStorage.cache || {};
       cfg = {
-        enabled: raw.enabled !== undefined ? Boolean(raw.enabled) : DEFAULT_CFG.enabled,
         disabled: Object.assign({}, DEFAULT_CFG.disabled, raw.disabled || {}),
       };
     };
