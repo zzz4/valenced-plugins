@@ -9,14 +9,14 @@ const SECTIONS = [
       { id: "strong", label: "Bold", raw: "**text**", sample: "text", style: { fontWeight: "700" } },
       { id: "u", label: "Underline", raw: "__text__", sample: "text", style: { textDecorationLine: "underline" } },
       { id: "s", label: "Strikethrough", raw: "~~text~~", sample: "text", style: { textDecorationLine: "line-through" } },
-      { id: "spoiler", label: "Spoiler", raw: "||text||", sample: "hidden", style: { backgroundColor: "#1E1F22", color: "#B5BAC1", paddingHorizontal: 4, borderRadius: 4 } },
+      { id: "spoiler", label: "Spoiler", raw: "||text||", sample: "hidden", style: { backgroundColor: "#1E1F22", color: "#DBDEE1", paddingHorizontal: 4, borderRadius: 4 } },
     ],
   },
   {
     title: "Organizational",
     items: [
-      { id: "heading", label: "Headers", raw: "# H1 / ## H2 / ### H3", sample: "Heading", style: { fontWeight: "800", fontSize: 16 } },
-      { id: "subtext", label: "Subtext", raw: "-# small text", sample: "small text", style: { fontSize: 11, color: "#949BA4" } },
+      { id: "heading", label: "Headers", raw: "# H1 / ## H2 / ### H3", sample: "Heading", style: { fontWeight: "800", fontSize: 18 } },
+      { id: "subtext", label: "Subtext", raw: "-# small text", sample: "small text", style: { fontSize: 12, color: "#B5BAC1" } },
       { id: "link", label: "Masked Links", raw: "[label](https://...)", sample: "label", style: { color: "#00A8FC", textDecorationLine: "underline" } },
       { id: "unorderedList", label: "Unordered Lists", raw: "- item / * item", sample: "• item", style: {} },
       { id: "orderedList", label: "Ordered Lists", raw: "1. item", sample: "1. item", style: {} },
@@ -27,8 +27,8 @@ const SECTIONS = [
     items: [
       { id: "inlineCode", label: "Inline Code", raw: "`code`", sample: "code", style: { fontFamily: "monospace", backgroundColor: "#1E1F22", paddingHorizontal: 4, borderRadius: 4 } },
       { id: "codeBlock", label: "Code Block", raw: "```code```", sample: "code block", style: { fontFamily: "monospace", backgroundColor: "#1E1F22", paddingHorizontal: 6, borderRadius: 4 } },
-      { id: "blockQuoteSingle", label: "Block Quote (>)", raw: "> single line", sample: "▎ single line", style: { color: "#B5BAC1" } },
-      { id: "blockQuoteMulti", label: "Block Quote (>>>)", raw: ">>> multi-line", sample: "▎ multi-line", style: { color: "#B5BAC1" } },
+      { id: "blockQuoteSingle", label: "Block Quote (>)", raw: "> single line", sample: "▎ single line", style: { color: "#DBDEE1" } },
+      { id: "blockQuoteMulti", label: "Block Quote (>>>)", raw: ">>> multi-line", sample: "▎ multi-line", style: { color: "#DBDEE1" } },
     ],
   },
 ];
@@ -55,12 +55,42 @@ const DEFAULT_CFG = {
   disabled: Object.assign({}, DEFAULT_DISABLED),
 };
 
+const TARGET_RULES = [
+  "em",
+  "strong",
+  "u",
+  "s",
+  "spoiler",
+  "heading",
+  "subtext",
+  "link",
+  "list",
+  "inlineCode",
+  "codeBlock",
+  "blockQuote",
+];
+
 let cfg = {
   schemaVersion: SCHEMA_VERSION,
   disabled: Object.assign({}, DEFAULT_DISABLED),
 };
 
 let ruleBackups = [];
+let retryTimer = null;
+
+const diag = {
+  startRuns: 0,
+  retries: 0,
+  patchedSets: [],
+  patchedCount: 0,
+  hits: 0,
+  lastHit: null,
+  lastErr: null,
+};
+
+const safeGet = (fn) => {
+  try { return fn(); } catch { return undefined; }
+};
 
 const normalizeConfig = (raw) => {
   if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
@@ -93,13 +123,18 @@ const isRuleDisabled = (ruleName, raw) => {
 };
 
 const wrapRuleParse = (ruleName, origParse) => {
-  const wrapped = function (capture, nestedParse, state) {
+  const wrapped = function (capture) {
     const raw = capture && typeof capture[0] === "string" ? capture[0] : "";
-    if (raw && isRuleDisabled(ruleName, raw)) {
-      return {
-        type: "text",
-        content: raw,
-      };
+    if (raw) {
+      const disabled = isRuleDisabled(ruleName, raw);
+      if (disabled) {
+        diag.hits++;
+        diag.lastHit = ruleName + ":" + raw.slice(0, 24);
+        return {
+          type: "text",
+          content: raw,
+        };
+      }
     }
     return origParse.apply(this, arguments);
   };
@@ -107,23 +142,9 @@ const wrapRuleParse = (ruleName, origParse) => {
   return wrapped;
 };
 
-const TARGET_RULES = [
-  "em",
-  "strong",
-  "u",
-  "s",
-  "spoiler",
-  "heading",
-  "subtext",
-  "link",
-  "list",
-  "inlineCode",
-  "codeBlock",
-  "blockQuote",
-];
-
-const patchRulesObject = (rulesObj) => {
-  if (!rulesObj || typeof rulesObj !== "object") return;
+const patchRulesObject = (label, rulesObj) => {
+  if (!rulesObj || typeof rulesObj !== "object") return 0;
+  let added = 0;
   for (let i = 0; i < TARGET_RULES.length; i++) {
     const name = TARGET_RULES[i];
     const rule = rulesObj[name];
@@ -131,33 +152,85 @@ const patchRulesObject = (rulesObj) => {
     const orig = rule.parse;
     rule.parse = wrapRuleParse(name, orig);
     ruleBackups.push({ rule, orig });
+    added++;
   }
+  if (added > 0 && diag.patchedSets.indexOf(label) === -1) {
+    diag.patchedSets.push(label);
+  }
+  diag.patchedCount = ruleBackups.length;
+  return added;
 };
+
+function applyPatches() {
+  const metro = safeGet(() => valenced.modules.metro);
+  if (!metro || typeof metro.getInitializedModuleExports !== "function") {
+    diag.lastErr = "metro unavailable";
+    return { hasDmd: false, hasSmd: false };
+  }
+
+  const smd = safeGet(() => metro.getInitializedModuleExports(2073));
+  const dmdWrap = safeGet(() => metro.getInitializedModuleExports(6669));
+  const dmd = dmdWrap?.default || dmdWrap;
+
+  if (dmd) {
+    patchRulesObject("dmd.default", dmd.defaultRules);
+    patchRulesObject("dmd.topic", dmd.topicRules);
+    patchRulesObject("dmd.guildEvent", dmd.guildEventRules);
+    patchRulesObject("dmd.guildEventLoc", dmd.guildEventLocationRules);
+    patchRulesObject("dmd.notifPreview", dmd.notifCenterV2MessagePreviewRules);
+    patchRulesObject("dmd.lockscreen", dmd.lockscreenWidgetMessageRules);
+  }
+  if (smd) {
+    patchRulesObject("smd.default", smd.defaultRules);
+  }
+
+  return {
+    hasDmd: Boolean(dmd?.defaultRules),
+    hasSmd: Boolean(smd?.defaultRules),
+  };
+}
+
+function clearRetry() {
+  if (retryTimer !== null) {
+    clearInterval(retryTimer);
+    retryTimer = null;
+  }
+}
 
 function startPlugin() {
   stopPlugin();
+  diag.startRuns++;
+  diag.retries = 0;
+  diag.patchedSets = [];
+  diag.patchedCount = 0;
+  diag.hits = 0;
+  diag.lastHit = null;
+  diag.lastErr = null;
+  globalThis.__zenoRawMd = diag;
 
-  const metro = valenced?.modules?.metro;
-  if (!metro) return;
-
-  const smd = metro.getInitializedModuleExports?.(2073);
-  const dmdWrap = metro.getInitializedModuleExports?.(6669);
-  const dmd = dmdWrap?.default || dmdWrap;
-
-  if (dmd?.defaultRules) patchRulesObject(dmd.defaultRules);
-  if (dmd?.topicRules) patchRulesObject(dmd.topicRules);
-  if (dmd?.guildEventRules) patchRulesObject(dmd.guildEventRules);
-  if (dmd?.notifCenterV2MessagePreviewRules) patchRulesObject(dmd.notifCenterV2MessagePreviewRules);
-  if (dmd?.lockscreenWidgetMessageRules) patchRulesObject(dmd.lockscreenWidgetMessageRules);
-  if (smd?.defaultRules) patchRulesObject(smd.defaultRules);
+  const status = applyPatches();
+  if (!status.hasDmd || !status.hasSmd) {
+    retryTimer = setInterval(() => {
+      diag.retries++;
+      const s = applyPatches();
+      if ((s.hasDmd && s.hasSmd) || diag.retries >= 20) {
+        clearRetry();
+      }
+    }, 500);
+  }
 }
 
 function stopPlugin() {
+  clearRetry();
   for (let i = 0; i < ruleBackups.length; i++) {
     const b = ruleBackups[i];
-    try { b.rule.parse = b.orig; } catch (e) {}
+    try { b.rule.parse = b.orig; } catch {}
   }
   ruleBackups = [];
+  diag.patchedCount = 0;
+  if (globalThis.__zenoRawMd === diag) {
+    delete globalThis.__zenoRawMd;
+  }
 }
 
 function Settings({ api }) {
@@ -172,16 +245,19 @@ function Settings({ api }) {
 
   React.useEffect(() => {
     const raw = api.jsonStorage.cache;
-    if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
-      api.jsonStorage.set(current);
+    if (raw && raw.schemaVersion !== SCHEMA_VERSION) {
+      try { api.jsonStorage.set(current); } catch {}
     }
   }, []);
 
-  const save = (nextDisabled) =>
-    api.jsonStorage.set({
-      schemaVersion: SCHEMA_VERSION,
-      disabled: nextDisabled,
-    });
+  const save = (nextDisabled) => {
+    try {
+      api.jsonStorage.set({
+        schemaVersion: SCHEMA_VERSION,
+        disabled: nextDisabled,
+      });
+    } catch {}
+  };
 
   return h(
     ScrollView,
@@ -192,31 +268,30 @@ function Settings({ api }) {
         { key: section.title, title: section.title },
         section.items.map((item) => {
           const isRaw = Boolean(disabled[item.id]);
-            const subNode = h(
+          const subNode = h(
             View,
-            { style: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 2 } },
+            { style: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 4 } },
             h(
-                Text,
-                { style: { color: isRaw ? "#DBDEE1" : "#949BA4", fontSize: 12, fontWeight: isRaw ? "600" : "400" } },
-                item.raw
+              Text,
+              { style: { color: "#DBDEE1", fontSize: 14, lineHeight: 20, fontWeight: "400" } },
+              item.raw
             ),
             h(
-                Text,
-                { style: { color: "#6D6F78", fontSize: 12 } },
-                "  →  "
+              Text,
+              { style: { color: "#B5BAC1", fontSize: 14, lineHeight: 20 } },
+              "  →  "
             ),
             h(
-                Text,
-                {
+              Text,
+              {
                 style: Object.assign(
-                    { color: isRaw ? "#6D6F78" : "#DBDEE1", fontSize: 12 },
-                    item.style
+                  { color: "#DBDEE1", fontSize: 14, lineHeight: 20 },
+                  item.style
                 ),
-                },
-                item.sample
+              },
+              item.sample
             )
-            );
-
+          );
 
           return h(TableSwitchRow, {
             key: item.id,
@@ -238,18 +313,46 @@ exports.default = plugin({
   jsonStorage: { load: true, default: DEFAULT_CFG },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage }) {
-    const apply = () => {
-      const raw = jsonStorage.cache;
-      cfg = normalizeConfig(raw);
-      if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
-        jsonStorage.set(cfg).catch(() => {});
+    const safeSave = (val) => {
+      try {
+        const res = jsonStorage.set(val);
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch (e) {
+        diag.lastErr = "save: " + String(e?.message || e);
       }
     };
+
+    const apply = (loaded) => {
+      try {
+        const raw = loaded !== undefined ? loaded : jsonStorage?.cache;
+        cfg = normalizeConfig(raw);
+        if (raw && raw.schemaVersion !== SCHEMA_VERSION) {
+          safeSave(cfg);
+        }
+      } catch (e) {
+        diag.lastErr = "apply: " + String(e?.message || e);
+      }
+    };
+
     apply();
-    cleanup(jsonStorage.subscribe(apply));
-    jsonStorage.get().then(apply).catch(() => {});
     startPlugin();
     cleanup(stopPlugin);
+
+    try {
+      const unsub = jsonStorage?.subscribe?.(() => apply());
+      if (typeof unsub === "function") cleanup(unsub);
+    } catch (e) {
+      diag.lastErr = "sub: " + String(e?.message || e);
+    }
+
+    try {
+      const res = jsonStorage?.get?.();
+      if (res && typeof res.then === "function") {
+        res.then((loaded) => apply(loaded)).catch(() => {});
+      }
+    } catch (e) {
+      diag.lastErr = "get: " + String(e?.message || e);
+    }
   },
 });
 

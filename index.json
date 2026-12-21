@@ -57,13 +57,13 @@
       "description": "Disable specific markdown formatting and show raw text instead.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
-        "1.0.3": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.raw-markdown@1.0.3.zip",
-          "sha256": "9bc4186ba5d4a9018f1e1c6fe32918a6bcd466cd7b19ef6504bd5c73eab19dbd",
-          "size": 3070,
+        "1.0.4": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.raw-markdown@1.0.4.zip",
+          "sha256": "44689ae1bcaaf53e496acc04c77bee28d53e350771e0842aaeb632ad3dc1c3fe",
+          "size": 3701,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
