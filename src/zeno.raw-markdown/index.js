@@ -187,12 +187,14 @@ function applyPatches() {
   const metro = safeGet(() => valenced.modules.metro);
   if (!metro || typeof metro.getInitializedModuleExports !== "function") {
     diag.lastErr = "metro unavailable";
-    return { hasDmd: false, hasSmd: false };
+    return { hasDmd: false, hasSmd: false, hasMsgRules: false };
   }
 
   const smd = safeGet(() => metro.getInitializedModuleExports(2073));
   const dmdWrap = safeGet(() => metro.getInitializedModuleExports(6669));
   const dmd = dmdWrap?.default || dmdWrap;
+  const msgRulesWrap = safeGet(() => metro.getInitializedModuleExports(6674));
+  const msgRules = msgRulesWrap?.default || msgRulesWrap;
 
   if (dmd) {
     patchRulesObject("dmd.default", dmd.defaultRules);
@@ -205,10 +207,24 @@ function applyPatches() {
   if (smd) {
     patchRulesObject("smd.default", smd.defaultRules);
   }
+  if (msgRules) {
+    patchRulesObject("m6674.RULES", msgRules.RULES);
+    patchRulesObject("m6674.CHANNEL_TOPIC_RULES", msgRules.CHANNEL_TOPIC_RULES);
+    patchRulesObject("m6674.VOICE_CHANNEL_STATUS_RULES", msgRules.VOICE_CHANNEL_STATUS_RULES);
+    patchRulesObject("m6674.EMBED_TITLE_RULES", msgRules.EMBED_TITLE_RULES);
+    patchRulesObject("m6674.INLINE_REPLY_RULES", msgRules.INLINE_REPLY_RULES);
+    patchRulesObject("m6674.GUILD_VERIFICATION_FORM_RULES", msgRules.GUILD_VERIFICATION_FORM_RULES);
+    patchRulesObject("m6674.GUILD_EVENT_RULES", msgRules.GUILD_EVENT_RULES);
+    patchRulesObject("m6674.PROFILE_BIO_RULES", msgRules.PROFILE_BIO_RULES);
+    patchRulesObject("m6674.AUTO_MODERATION_SYSTEM_MESSAGE_RULES", msgRules.AUTO_MODERATION_SYSTEM_MESSAGE_RULES);
+    patchRulesObject("m6674.NATIVE_SEARCH_RESULT_LINK_RULES", msgRules.NATIVE_SEARCH_RESULT_LINK_RULES);
+    patchRulesObject("m6674.POLL_RULES", msgRules.POLL_RULES);
+  }
 
   return {
     hasDmd: Boolean(dmd?.defaultRules),
     hasSmd: Boolean(smd?.defaultRules),
+    hasMsgRules: Boolean(msgRules?.RULES),
   };
 }
 
@@ -233,11 +249,11 @@ function startPlugin() {
   const status = applyPatches();
   resetPreviewCache();
 
-  if (!status.hasDmd || !status.hasSmd) {
+  if (!status.hasDmd || !status.hasSmd || !status.hasMsgRules) {
     retryTimer = setInterval(() => {
       diag.retries++;
       const s = applyPatches();
-      if ((s.hasDmd && s.hasSmd) || diag.retries >= 20) {
+      if ((s.hasDmd && s.hasSmd && s.hasMsgRules) || diag.retries >= 20) {
         clearRetry();
       }
     }, 500);
