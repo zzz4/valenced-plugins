@@ -192,26 +192,31 @@ function Settings({ api }) {
         { key: section.title, title: section.title },
         section.items.map((item) => {
           const isRaw = Boolean(disabled[item.id]);
-          const subNode = h(
+            const subNode = h(
             View,
             { style: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 2 } },
             h(
-              Text,
-              { style: { color: "#949BA4", fontSize: 12 } },
-              "Raw: " + item.raw + "  →  "
+                Text,
+                { style: { color: isRaw ? "#DBDEE1" : "#949BA4", fontSize: 12, fontWeight: isRaw ? "600" : "400" } },
+                item.raw
             ),
-            isRaw
-              ? h(
-                  Text,
-                  { style: { color: "#DBDEE1", fontSize: 12 } },
-                  item.raw
-                )
-              : h(
-                  Text,
-                  { style: Object.assign({ color: "#DBDEE1", fontSize: 12 }, item.style) },
-                  item.sample
-                )
-          );
+            h(
+                Text,
+                { style: { color: "#6D6F78", fontSize: 12 } },
+                "  →  "
+            ),
+            h(
+                Text,
+                {
+                style: Object.assign(
+                    { color: isRaw ? "#6D6F78" : "#DBDEE1", fontSize: 12 },
+                    item.style
+                ),
+                },
+                item.sample
+            )
+            );
+
 
           return h(TableSwitchRow, {
             key: item.id,
