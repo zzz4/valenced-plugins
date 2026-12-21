@@ -50,6 +50,10 @@ const DEFAULT_DISABLED = {
   blockQuoteMulti: true,
 };
 
+const RULE_KEYS = Object.keys(DEFAULT_DISABLED);
+const serializeDisabled = (d) =>
+  RULE_KEYS.map((k) => (d && d[k] ? "1" : "0")).join("");
+
 const DEFAULT_CFG = {
   schemaVersion: SCHEMA_VERSION,
   disabled: Object.assign({}, DEFAULT_DISABLED),
@@ -348,14 +352,42 @@ function Settings({ api }) {
   const current = normalizeConfig(api.jsonStorage.cache);
   const disabled = current.disabled;
 
+  const hasInteractedRef = React.useRef(false);
+  const initialDisabledRef = React.useRef(null);
+  const latestDisabledRef = React.useRef(disabled);
+  latestDisabledRef.current = disabled;
+
   React.useEffect(() => {
     const raw = api.jsonStorage.cache;
     if (raw && raw.schemaVersion !== SCHEMA_VERSION) {
       try { api.jsonStorage.set(current); } catch {}
     }
+    return () => {
+      if (
+        hasInteractedRef.current &&
+        initialDisabledRef.current &&
+        serializeDisabled(latestDisabledRef.current) !==
+          serializeDisabled(initialDisabledRef.current)
+      ) {
+        try {
+          pluginRef?.requireReload?.();
+        } catch {}
+      }
+    };
   }, []);
 
+  const onManualReload = () => {
+    hasInteractedRef.current = false;
+    reloadDiscord();
+  };
+
   const save = (nextDisabled) => {
+    if (!hasInteractedRef.current) {
+      initialDisabledRef.current = Object.assign({}, disabled);
+      hasInteractedRef.current = true;
+    }
+    latestDisabledRef.current = nextDisabled;
+
     const next = {
       schemaVersion: SCHEMA_VERSION,
       disabled: nextDisabled,
@@ -365,9 +397,6 @@ function Settings({ api }) {
     try {
       const res = api.jsonStorage.set(next);
       if (res && typeof res.catch === "function") res.catch(() => {});
-    } catch {}
-    try {
-      pluginRef?.requireReload?.();
     } catch {}
   };
 
@@ -380,20 +409,20 @@ function Settings({ api }) {
       TableRow
         ? h(TableRow, {
             label: "Reload Discord",
-            subLabel: "Apply changes to already-open chats (toggling a switch requires a reload)",
-            onPress: reloadDiscord,
+            subLabel: "Updates already-open chats (leaving settings prompts to reload if modified)",
+            onPress: onManualReload,
           })
         : h(
             Pressable,
             {
-              onPress: reloadDiscord,
+              onPress: onManualReload,
               style: { paddingHorizontal: 16, paddingVertical: 14 },
             },
             h(Text, { style: { color: "#DBDEE1", fontSize: 16, fontWeight: "600" } }, "Reload Discord"),
             h(
               Text,
               { style: { color: "#B5BAC1", fontSize: 13, marginTop: 2 } },
-              "Apply changes to already-open chats (toggling a switch requires a reload)"
+              "Updates already-open chats (leaving settings prompts to reload if modified)"
             )
           )
     ),
