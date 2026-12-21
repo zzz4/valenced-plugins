@@ -1,60 +1,79 @@
 (function (exports) {
+const SCHEMA_VERSION = 2;
+
 const SECTIONS = [
   {
     title: "Text Formatting",
     items: [
-      { id: "em", label: "Italic", raw: "*text* / _text_", formatted: "text (italic)" },
-      { id: "strong", label: "Bold", raw: "**text**", formatted: "text (bold)" },
-      { id: "u", label: "Underline", raw: "__text__", formatted: "text (underline)" },
-      { id: "s", label: "Strikethrough", raw: "~~text~~", formatted: "text (strikethrough)" },
-      { id: "spoiler", label: "Spoiler", raw: "||text||", formatted: "hidden spoiler" },
+      { id: "em", label: "Italic", raw: "*text* / _text_", sample: "text", style: { fontStyle: "italic" } },
+      { id: "strong", label: "Bold", raw: "**text**", sample: "text", style: { fontWeight: "700" } },
+      { id: "u", label: "Underline", raw: "__text__", sample: "text", style: { textDecorationLine: "underline" } },
+      { id: "s", label: "Strikethrough", raw: "~~text~~", sample: "text", style: { textDecorationLine: "line-through" } },
+      { id: "spoiler", label: "Spoiler", raw: "||text||", sample: "hidden", style: { backgroundColor: "#1E1F22", color: "#B5BAC1", paddingHorizontal: 4, borderRadius: 4 } },
     ],
   },
   {
     title: "Organizational",
     items: [
-      { id: "heading", label: "Headers", raw: "# H1 / ## H2 / ### H3", formatted: "Large heading" },
-      { id: "subtext", label: "Subtext", raw: "-# small text", formatted: "Small muted text" },
-      { id: "link", label: "Masked Links", raw: "[label](https://...)", formatted: "label (clickable link)" },
-      { id: "unorderedList", label: "Unordered Lists", raw: "- item / * item", formatted: "• item" },
-      { id: "orderedList", label: "Ordered Lists", raw: "1. item", formatted: "1. item (numbered list)" },
+      { id: "heading", label: "Headers", raw: "# H1 / ## H2 / ### H3", sample: "Heading", style: { fontWeight: "800", fontSize: 16 } },
+      { id: "subtext", label: "Subtext", raw: "-# small text", sample: "small text", style: { fontSize: 11, color: "#949BA4" } },
+      { id: "link", label: "Masked Links", raw: "[label](https://...)", sample: "label", style: { color: "#00A8FC", textDecorationLine: "underline" } },
+      { id: "unorderedList", label: "Unordered Lists", raw: "- item / * item", sample: "• item", style: {} },
+      { id: "orderedList", label: "Ordered Lists", raw: "1. item", sample: "1. item", style: {} },
     ],
   },
   {
     title: "Code & Quotes",
     items: [
-      { id: "inlineCode", label: "Inline Code", raw: "`code`", formatted: "code (monospace box)" },
-      { id: "codeBlock", label: "Code Block", raw: "```code```", formatted: "Multiline code block" },
-      { id: "blockQuoteSingle", label: "Block Quote (>)", raw: "> single line", formatted: "▎ single line" },
-      { id: "blockQuoteMulti", label: "Block Quote (>>>)", raw: ">>> multi-line", formatted: "▎ multi-line quote" },
+      { id: "inlineCode", label: "Inline Code", raw: "`code`", sample: "code", style: { fontFamily: "monospace", backgroundColor: "#1E1F22", paddingHorizontal: 4, borderRadius: 4 } },
+      { id: "codeBlock", label: "Code Block", raw: "```code```", sample: "code block", style: { fontFamily: "monospace", backgroundColor: "#1E1F22", paddingHorizontal: 6, borderRadius: 4 } },
+      { id: "blockQuoteSingle", label: "Block Quote (>)", raw: "> single line", sample: "▎ single line", style: { color: "#B5BAC1" } },
+      { id: "blockQuoteMulti", label: "Block Quote (>>>)", raw: ">>> multi-line", sample: "▎ multi-line", style: { color: "#B5BAC1" } },
     ],
   },
 ];
 
+const DEFAULT_DISABLED = {
+  em: true,
+  strong: true,
+  u: true,
+  s: true,
+  spoiler: true,
+  heading: true,
+  subtext: true,
+  link: true,
+  unorderedList: true,
+  orderedList: true,
+  inlineCode: true,
+  codeBlock: true,
+  blockQuoteSingle: true,
+  blockQuoteMulti: true,
+};
+
 const DEFAULT_CFG = {
-  disabled: {
-    em: true,
-    strong: true,
-    u: true,
-    s: true,
-    spoiler: true,
-    heading: true,
-    subtext: true,
-    link: true,
-    unorderedList: true,
-    orderedList: true,
-    inlineCode: true,
-    codeBlock: true,
-    blockQuoteSingle: true,
-    blockQuoteMulti: true,
-  },
+  schemaVersion: SCHEMA_VERSION,
+  disabled: Object.assign({}, DEFAULT_DISABLED),
 };
 
 let cfg = {
-  disabled: Object.assign({}, DEFAULT_CFG.disabled),
+  schemaVersion: SCHEMA_VERSION,
+  disabled: Object.assign({}, DEFAULT_DISABLED),
 };
 
 let ruleBackups = [];
+
+const normalizeConfig = (raw) => {
+  if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      disabled: Object.assign({}, DEFAULT_DISABLED),
+    };
+  }
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    disabled: Object.assign({}, DEFAULT_DISABLED, raw.disabled || {}),
+  };
+};
 
 const isRuleDisabled = (ruleName, raw) => {
   if (!cfg.disabled) return false;
@@ -144,14 +163,25 @@ function stopPlugin() {
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { ScrollView } = valenced.react.ReactNative;
+  const { ScrollView, View, Text } = valenced.react.ReactNative;
   const { TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
 
   api.jsonStorage.use();
-  const raw = api.jsonStorage.cache || {};
-  const disabled = Object.assign({}, DEFAULT_CFG.disabled, raw.disabled || {});
+  const current = normalizeConfig(api.jsonStorage.cache);
+  const disabled = current.disabled;
 
-  const save = (nextDisabled) => api.jsonStorage.set({ disabled: nextDisabled });
+  React.useEffect(() => {
+    const raw = api.jsonStorage.cache;
+    if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
+      api.jsonStorage.set(current);
+    }
+  }, []);
+
+  const save = (nextDisabled) =>
+    api.jsonStorage.set({
+      schemaVersion: SCHEMA_VERSION,
+      disabled: nextDisabled,
+    });
 
   return h(
     ScrollView,
@@ -162,13 +192,31 @@ function Settings({ api }) {
         { key: section.title, title: section.title },
         section.items.map((item) => {
           const isRaw = Boolean(disabled[item.id]);
-          const preview = isRaw
-            ? "Preview: " + item.raw
-            : "Preview: " + item.formatted;
+          const subNode = h(
+            View,
+            { style: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 2 } },
+            h(
+              Text,
+              { style: { color: "#949BA4", fontSize: 12 } },
+              "Raw: " + item.raw + "  →  "
+            ),
+            isRaw
+              ? h(
+                  Text,
+                  { style: { color: "#DBDEE1", fontSize: 12 } },
+                  item.raw
+                )
+              : h(
+                  Text,
+                  { style: Object.assign({ color: "#DBDEE1", fontSize: 12 }, item.style) },
+                  item.sample
+                )
+          );
+
           return h(TableSwitchRow, {
             key: item.id,
             label: item.label,
-            subLabel: preview,
+            subLabel: subNode,
             value: isRaw,
             onValueChange: (val) =>
               save(Object.assign({}, disabled, { [item.id]: val })),
@@ -186,10 +234,11 @@ exports.default = plugin({
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage }) {
     const apply = () => {
-      const raw = jsonStorage.cache || {};
-      cfg = {
-        disabled: Object.assign({}, DEFAULT_CFG.disabled, raw.disabled || {}),
-      };
+      const raw = jsonStorage.cache;
+      cfg = normalizeConfig(raw);
+      if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
+        jsonStorage.set(cfg).catch(() => {});
+      }
     };
     apply();
     cleanup(jsonStorage.subscribe(apply));
