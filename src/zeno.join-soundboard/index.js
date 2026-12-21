@@ -90,7 +90,6 @@ let nitroPollTimer = null;
 let playTimer = null;
 let pendingChannelId = null;
 let lastJoinedChannelId = null;
-let lastPreviewSoundId = null;
 let restDefaults = [];
 
 const diag = {
@@ -523,43 +522,7 @@ const fetchDefaultSounds = async (onDone) => {
   }
 };
 
-const stopPreview = () => {
-  if (!lastPreviewSoundId) return;
-  try {
-    soundActions?.stopSoundLocally?.(lastPreviewSoundId);
-  } catch {}
-  lastPreviewSoundId = null;
-};
-
-// Module ids move between Discord builds: if the known one is wrong, search for the function.
-let soundActions = null;
-const findSoundActions = () => {
-  if (soundActions) return soundActions;
-  const check = (m) =>
-    m && typeof m === "object" && Object.getOwnPropertyNames(m).includes("playSoundLocally") ? m : null;
-  const test = (id) => {
-    const m = getMod(id);
-    return safeGet(() => check(m)) || safeGet(() => check(Object.getOwnPropertyDescriptor(m, "default")?.value));
-  };
-  soundActions = test(MOD.SOUNDBOARD_ACTIONS) || null;
-  for (let id = 0; !soundActions && id < 30000; id++) soundActions = test(id) || null;
-  return soundActions;
-};
-
-// Shown when no player is found, so the right function name can be identified.
-const describeSoundModules = () =>
-  [MOD.SOUNDBOARD_ACTIONS, MOD.SOUNDBOARD_PLAYER]
-    .map((id) => {
-      const m = unwrapMod(id);
-      const names = safeGet(() => [
-        ...Object.getOwnPropertyNames(m),
-        ...Object.getOwnPropertyNames(Object.getPrototypeOf(m)),
-      ]) || [];
-      const useful = names.filter((n) => /play|sound|preview/i.test(n));
-      return `${id}: ${useful.join(", ") || "-"}`;
-    })
-    .join("\n");
-
+// Local playback only: nothing is sent to the channel.
 const previewSound = (sound, onPlayingChange, silent) => {
   if (!sound) return;
   const Alert = safeGet(() => valenced.react.ReactNative.Alert);
@@ -574,18 +537,16 @@ const previewSound = (sound, onPlayingChange, silent) => {
     return;
   }
 
-  stopPreview();
-  const acts = findSoundActions();
-  if (!acts) {
-    fail(S.previewErrTitle, `${S.previewErrBody}\n\n${describeSoundModules()}`);
-    return;
-  }
-
   try {
     const live = resolveLiveSound(sound);
-    acts.playSoundLocally(live, getVoiceChannelId() || undefined);
-    lastPreviewSoundId = String(live.soundId ?? sound.soundId);
-    onPlayingChange?.(lastPreviewSoundId);
+    const soundId = String(live.soundId ?? sound.soundId);
+    const channelId = getVoiceChannelId();
+    if (channelId) {
+      unwrapMod(MOD.FLUX).dispatch({ type: "GUILD_SOUNDBOARD_SOUND_PLAY_LOCALLY", sound: live, channelId });
+    } else {
+      unwrapMod(MOD.SOUNDBOARD_PLAYER)._playSound(soundId, live.volume ?? 1, getCurrentUser()?.id, null);
+    }
+    onPlayingChange?.(soundId);
   } catch (e) {
     diag.lastErr = "preview: " + String(e?.message || e);
     fail(S.previewErrTitle, `${S.previewErrBody}\n${e?.message || e}`);
@@ -905,11 +866,12 @@ function SoundEmoji({ emojiId, emojiName, size = 18 }) {
     });
   }
 
-  // Unicode emoji as text, otherwise the speaker Discord shows for sounds without one.
+  // Unicode emoji as text if its image fails; no emoji means nothing at all.
+  if (emojiId || !emojiName) return null;
   return h(
     Text,
     { style: { fontSize: size - 2, lineHeight: size + 4 } },
-    !emojiId && emojiName ? emojiName : "🔊"
+    emojiName
   );
 }
 
@@ -973,11 +935,12 @@ function SoundCardView({ sound, selected, playing, locked, columns, actions }) {
           opacity: locked || !sound.available ? 0.45 : 1,
         },
       },
-      h(
-        View,
-        { style: { marginRight: 6 } },
-        h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 18 })
-      ),
+      (sound.emojiId || sound.emojiName) &&
+        h(
+          View,
+          { style: { marginRight: 6 } },
+          h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 18 })
+        ),
       h(
         Text,
         {
@@ -1031,7 +994,6 @@ function Settings({ api }) {
     }, 250);
   }, []);
   const refresh = () => {
-    soundActions = null;
     fetchSounds();
     fetchDefaultSounds(bump);
     bump();
@@ -1049,7 +1011,6 @@ function Settings({ api }) {
     fetchDefaultSounds(bump);
 
     return () => {
-      stopPreview();
       if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
       if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
       try { store?.removeChangeListener?.(bump); } catch {}
@@ -1351,8 +1312,7 @@ function Settings({ api }) {
           roundButton(
             "clear",
             () => {
-              stopPreview();
-              updateCfg({ sound: null, nitroBlocked: false });
+                      updateCfg({ sound: null, nitroBlocked: false });
             },
             h(Text, { style: { color: COLORS.textPrimary, fontSize: 18 } }, "✕")
           )
@@ -1535,7 +1495,6 @@ exports.default = plugin({
 
     cleanup(() => {
       clearPlayTimer();
-      stopPreview();
       if (nitroCheckTimer !== null) {
         clearTimeout(nitroCheckTimer);
         nitroCheckTimer = null;

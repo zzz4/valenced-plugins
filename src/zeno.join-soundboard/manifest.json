@@ -5,7 +5,7 @@
   "description": "Automatically plays a chosen soundboard sound when you join or switch voice channels.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "SoundboardIcon",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
