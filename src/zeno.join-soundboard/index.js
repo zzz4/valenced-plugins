@@ -754,42 +754,23 @@ function SearchIcon({ color = COLORS.textMuted, size = 15 }) {
   );
 }
 
-function DiscordBadge({ size = 20, bg = COLORS.blurple }) {
+// Discord's own default avatar: the official logo on blurple, served by their CDN.
+const DISCORD_LOGO_URL = "https://cdn.discordapp.com/embed/avatars/0.png";
+
+function DiscordBadge({ size = 20 }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { View } = valenced.react.ReactNative;
-  const w = Math.round(size * 0.62);
-  const ht = Math.round(size * 0.44);
-  const eye = Math.max(2, Math.round(size * 0.14));
-  return h(
-    View,
-    {
-      style: {
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.34),
-        backgroundColor: bg,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-    },
-    h(
-      View,
-      {
-        style: {
-          width: w,
-          height: ht,
-          borderRadius: Math.round(ht * 0.42),
-          backgroundColor: "#FFFFFF",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-evenly",
-        },
-      },
-      h(View, { style: { width: eye, height: eye, borderRadius: eye / 2, backgroundColor: bg } }),
-      h(View, { style: { width: eye, height: eye, borderRadius: eye / 2, backgroundColor: bg } })
-    )
-  );
+  const { View, Image } = valenced.react.ReactNative;
+  const [failed, setFailed] = React.useState(false);
+  const style = {
+    width: size,
+    height: size,
+    borderRadius: Math.round(size * 0.34),
+    backgroundColor: COLORS.blurple,
+  };
+  // Plain blurple tile while offline.
+  if (failed) return h(View, { style });
+  return h(Image, { source: { uri: DISCORD_LOGO_URL }, style, onError: () => setFailed(true) });
 }
 
 function ServerAvatar({ iconUrl, initials, size = 34 }) {
