@@ -52,6 +52,30 @@
       },
       "icon": "ChatIcon"
     },
+    "zeno.raw-markdown": {
+      "name": "Raw Markdown",
+      "description": "Disable specific markdown formatting and show raw text instead.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.raw-markdown@1.0.0.zip",
+          "sha256": "81ae70b9b51ce659a720b10afcef64d1b82439f5e4655274bf63c7aea161038a",
+          "size": 2820,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "TextIcon"
+    },
     "zeno.reply-ping-highlight": {
       "name": "Always Ping Replies",
       "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
