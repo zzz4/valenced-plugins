@@ -7,6 +7,7 @@ const DEFAULT_CFG = {
 };
 
 const DELAY_OPTIONS = [0, 300, 500, 800, 1200, 2000];
+const TWEMOJI_BASE = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/72x72/";
 
 const MOD = {
   USER_STORE: 1389,
@@ -22,6 +23,26 @@ const MOD = {
   SOUNDBOARD_ACTIONS: 11758,
   CAN_USE_EVERYWHERE_ALT: 13905,
   SOUNDBOARD_UTILS: 14370,
+  SOUNDBOARD_PLAYER: 16393,
+};
+
+const COLORS = {
+  bgDeep: "#111214",
+  railBg: "#141517",
+  panelBg: "#1B1C20",
+  cardBg: "#2B2D31",
+  cardBorder: "rgba(255,255,255,0.06)",
+  inputBg: "#111214",
+  divider: "#2A2C32",
+  blurple: "#5865F2",
+  blurpleSoft: "rgba(88, 101, 242, 0.24)",
+  textPrimary: "#F2F3F5",
+  textSecondary: "#B5BAC1",
+  textMuted: "#949BA4",
+  amber: "#F0B232",
+  amberBg: "rgba(240, 178, 50, 0.14)",
+  amberBorder: "rgba(240, 178, 50, 0.45)",
+  green: "#23A55A",
 };
 
 const isFrench = () => {
@@ -34,70 +55,54 @@ const isFrench = () => {
 
 const S = isFrench()
   ? {
-      general: "Général",
       enabledLabel: "Jouer à l'arrivée en vocal",
-      enabledSub: "Se déclenche aussi en changeant de salon vocal",
-      selectedTitle: "Son sélectionné",
-      noSound: "Aucun son sélectionné",
-      discordDefault: "Discord (de base)",
-      nitroPack: "Pack Nitro",
+      enabledSub: "Aussi au changement de salon",
+      noSound: "Aucun son choisi",
+      discordDefault: "Les sons Discord",
+      favoritesTitle: "Favoris",
+      recentTitle: "Récents",
+      nitroPack: "Sons Nitro",
       pausedNoNitro: "En pause — Nitro requis",
-      preview: "Écouter (preview)",
-      previewStop: "Arrêter l'aperçu",
-      clear: "Retirer le son",
-      refresh: "Rafraîchir les sons",
-      refreshSub: "Recharge la liste des soundboards",
-      delayLabel: "Délai après connexion",
-      searchPlaceholder: "Rechercher un son ou un serveur...",
-      defaultGroup: "Sons Discord de base",
-      nitroGroup: "Packs Nitro",
-      serverGroup: "Sons de serveurs",
-      showLockedServers: "Afficher les sons de serveurs (verrouillés sans Nitro)",
+      delayLabel: "Délai",
+      searchPlaceholder: "Trouve le son parfait",
       unavailable: "Indisponible",
-      nitroRequiredBadge: "Nitro",
-      loading: "Chargement des sons...",
-      emptyDefault: "Aucun son chargé. Clique sur « Rafraîchir les sons ».",
-      emptySearch: "Aucun résultat.",
+      nitroFooter: "Fais du bruit avec Nitro — sons de serveurs verrouillés",
+      emptyDefault: "Aucun son chargé. Appuie sur ↻ pour rafraîchir.",
+      emptySearch: "Aucun son trouvé.",
       nitroLostTitle: "Join Soundboard",
       nitroLostBody: (name) =>
-        `Tu n'as plus Nitro : le soundboard « ${name} » a été désactivé automatiquement. Il restera coupé tant que Nitro n'est pas actif ou que tu ne choisis pas un son de base Discord.`,
+        `Tu n'as plus Nitro : le soundboard « ${name} » a été désactivé automatiquement. Il restera coupé tant que Nitro n'est pas actif ou que tu ne choisis pas un son Discord de base.`,
       ignore: "Ignorer",
       openSettings: "Paramètres du plugin",
       openSettingsFallback:
         "Ouvre : Paramètres → Valenced → Plugins → Join Soundboard",
       nitroLockedAlertTitle: "Nitro requis",
       nitroLockedAlertBody:
-        "Sans Nitro, seuls les sons de base Discord peuvent être joués.",
+        "Sans Nitro, seuls les sons Discord de base peuvent être joués automatiquement.",
+      previewMutedTitle: "Aperçu muet",
+      previewMutedBody:
+        "Le volume soundboard est coupé dans les paramètres audio de Discord.",
       previewErrTitle: "Aperçu impossible",
-      previewErrBody: "Discord n'a pas pu lire ce son localement.",
-      selectedTag: "Actif",
-      countSounds: (n) => `${n} son${n > 1 ? "s" : ""}`,
+      previewErrBody: (msg) => `Discord n'a pas pu lire ce son localement.\n${msg || ""}`,
+      previewBtn: "Aperçu",
+      clearBtn: "Retirer",
+      refreshBtn: "Rafraîchir",
     }
   : {
-      general: "General",
       enabledLabel: "Play on voice join",
-      enabledSub: "Also triggers when switching voice channels",
-      selectedTitle: "Selected sound",
+      enabledSub: "Also when switching channels",
       noSound: "No sound selected",
-      discordDefault: "Discord (default)",
-      nitroPack: "Nitro Pack",
+      discordDefault: "Discord sounds",
+      favoritesTitle: "Favorites",
+      recentTitle: "Recent",
+      nitroPack: "Nitro sounds",
       pausedNoNitro: "Paused — Nitro required",
-      preview: "Preview sound",
-      previewStop: "Stop preview",
-      clear: "Clear sound",
-      refresh: "Refresh sounds",
-      refreshSub: "Reload soundboard list",
-      delayLabel: "Delay after connect",
-      searchPlaceholder: "Search sound or server...",
-      defaultGroup: "Default Discord sounds",
-      nitroGroup: "Nitro packs",
-      serverGroup: "Server sounds",
-      showLockedServers: "Show server sounds (locked without Nitro)",
+      delayLabel: "Delay",
+      searchPlaceholder: "Find the perfect sound",
       unavailable: "Unavailable",
-      nitroRequiredBadge: "Nitro",
-      loading: "Loading sounds...",
-      emptyDefault: "No sounds loaded yet. Tap \"Refresh sounds\".",
-      emptySearch: "No matches.",
+      nitroFooter: "Make some noise with Nitro — server sounds locked",
+      emptyDefault: "No sounds loaded yet. Tap ↻ to refresh.",
+      emptySearch: "No matching sounds.",
       nitroLostTitle: "Join Soundboard",
       nitroLostBody: (name) =>
         `You no longer have Nitro, so "${name}" has been automatically disabled. It will stay paused until you get Nitro again or pick a default Discord sound.`,
@@ -107,11 +112,15 @@ const S = isFrench()
         "Go to: Settings → Valenced → Plugins → Join Soundboard",
       nitroLockedAlertTitle: "Nitro required",
       nitroLockedAlertBody:
-        "Without Nitro, only default Discord sounds can be used.",
+        "Without Nitro, only default Discord sounds can be selected.",
+      previewMutedTitle: "Preview muted",
+      previewMutedBody:
+        "Soundboard audio is muted in Discord's audio settings.",
       previewErrTitle: "Preview failed",
-      previewErrBody: "Discord could not play this sound locally.",
-      selectedTag: "Active",
-      countSounds: (n) => `${n} sound${n === 1 ? "" : "s"}`,
+      previewErrBody: (msg) => `Discord could not play this sound locally.\n${msg || ""}`,
+      previewBtn: "Preview",
+      clearBtn: "Clear",
+      refreshBtn: "Refresh",
     };
 
 let cfg = Object.assign({}, DEFAULT_CFG);
@@ -133,6 +142,7 @@ const diag = {
   lastSkip: null,
   lastErr: null,
   lastHttpStatus: null,
+  lastPreview: null,
 };
 
 const safeGet = (fn) => {
@@ -170,10 +180,52 @@ const getChannelById = (channelId) => {
   );
 };
 
+const getGuildObj = (guildId) => {
+  if (!guildId || String(guildId) === getDefaultGuildId()) return null;
+  return safeGet(() => unwrapMod(MOD.GUILD_STORE)?.getGuild?.(guildId)) || null;
+};
+
 const getGuildName = (guildId) => {
   if (!guildId || String(guildId) === getDefaultGuildId()) return S.discordDefault;
-  const g = safeGet(() => unwrapMod(MOD.GUILD_STORE)?.getGuild?.(guildId));
+  const g = getGuildObj(guildId);
   return g?.name || String(guildId);
+};
+
+const getGuildIconUrl = (guildId) => {
+  const g = getGuildObj(guildId);
+  if (!g || !g.icon) return null;
+  return `https://cdn.discordapp.com/icons/${g.id || guildId}/${g.icon}.png?size=64`;
+};
+
+const getGuildInitials = (name) => {
+  const clean = String(name || "?").trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+};
+
+const toTwemojiCodePoint = (emoji) => {
+  try {
+    if (!emoji || typeof emoji !== "string") return "";
+    const hasZWJ = emoji.indexOf("\u200d") !== -1;
+    const cleaned = hasZWJ ? emoji : emoji.replace(/\uFE0F/g, "");
+    const parts = [];
+    for (const ch of cleaned) {
+      const cp = ch.codePointAt(0);
+      if (cp !== undefined) parts.push(cp.toString(16));
+    }
+    return parts.join("-");
+  } catch {
+    return "";
+  }
+};
+
+const getCustomEmojiUrl = (emojiId) => {
+  if (!emojiId) return null;
+  const emojiStore = safeGet(() => valenced.discord.flux.getStore("EmojiStore"));
+  const info = safeGet(() => emojiStore?.getCustomEmojiById?.(emojiId));
+  const ext = info?.animated ? "gif" : "png";
+  return `https://cdn.discordapp.com/emojis/${emojiId}.${ext}?size=64`;
 };
 
 const normalizeConfig = (raw) => {
@@ -289,15 +341,11 @@ const checkNitroState = (allowAlert) => {
   }
 
   if (hasNitro) {
-    if (cfg.nitroBlocked) {
-      saveConfig(Object.assign({}, cfg, { nitroBlocked: false }));
-    }
+    if (cfg.nitroBlocked) saveConfig(Object.assign({}, cfg, { nitroBlocked: false }));
     return true;
   }
 
-  if (!cfg.nitroBlocked) {
-    saveConfig(Object.assign({}, cfg, { nitroBlocked: true }));
-  }
+  if (!cfg.nitroBlocked) saveConfig(Object.assign({}, cfg, { nitroBlocked: true }));
 
   if (allowAlert && !nitroAlertShown) {
     nitroAlertShown = true;
@@ -472,13 +520,8 @@ const onRtcConnectionState = (event) => {
   }
 };
 
-const onCurrentUserUpdate = () => {
-  checkNitroState(true);
-};
-
-const onConnectionOpen = () => {
-  checkNitroState(true);
-};
+const onCurrentUserUpdate = () => checkNitroState(true);
+const onConnectionOpen = () => checkNitroState(true);
 
 const fetchSounds = () => {
   try {
@@ -505,30 +548,62 @@ const stopPreview = () => {
   lastPreviewSoundId = null;
 };
 
-const previewSound = (sound) => {
+const previewSound = (sound, onPlayingChange) => {
   if (!sound) return;
-  const acts = getMod(MOD.SOUNDBOARD_ACTIONS);
   const Alert = safeGet(() => valenced.react.ReactNative.Alert);
+  const store = unwrapMod(MOD.SOUNDBOARD_STORE);
+  const acts = getMod(MOD.SOUNDBOARD_ACTIONS);
+  const player = unwrapMod(MOD.SOUNDBOARD_PLAYER);
+  const chId = getVoiceChannelId() || undefined;
+  const localMuted = Boolean(safeGet(() => store?.isLocalSoundboardMuted?.()));
+  const volMuted = Boolean(safeGet(() => store?.isSoundboardVolumeMuted?.()));
+
+  const info = {
+    soundId: String(sound.soundId),
+    inVoice: Boolean(chId),
+    localMuted,
+    volMuted,
+    hasPlayLocally: typeof acts?.playSoundLocally === "function",
+    hasPlayer: Boolean(player),
+    playerInit: safeGet(() => player?.isInitialized),
+    hasPlayerPlay: typeof player?._playSound === "function",
+    ret: null,
+    err: null,
+    step: null,
+  };
+  diag.lastPreview = info;
+
+  if (localMuted || volMuted) {
+    info.step = "muted";
+    Alert?.alert?.(S.previewMutedTitle, S.previewMutedBody);
+    return;
+  }
+
   stopPreview();
+  const live = resolveLiveSound(sound);
+
   try {
-    const live = resolveLiveSound(sound);
-    if (typeof acts?.playSoundLocally !== "function") {
-      Alert?.alert?.(S.previewErrTitle, S.previewErrBody);
+    if (typeof acts?.playSoundLocally === "function") {
+      info.step = "m11758.playSoundLocally";
+      const ret = acts.playSoundLocally(live, chId);
+      info.ret = ret === undefined ? "undefined" : typeof ret;
+      lastPreviewSoundId = String(live.soundId ?? sound.soundId);
+      if (onPlayingChange) onPlayingChange(lastPreviewSoundId);
       return;
     }
-    const chId = getVoiceChannelId() || undefined;
-    acts.playSoundLocally(live, chId);
-    lastPreviewSoundId = String(live.soundId ?? sound.soundId);
+    info.step = "missing";
+    Alert?.alert?.(S.previewErrTitle, S.previewErrBody("playSoundLocally introuvable"));
   } catch (e) {
-    diag.lastErr = "preview: " + String(e?.message || e);
-    Alert?.alert?.(S.previewErrTitle, S.previewErrBody);
+    info.err = String(e?.message || e);
+    diag.lastErr = "preview: " + info.err;
+    Alert?.alert?.(S.previewErrTitle, S.previewErrBody(info.err));
   }
 };
 
 const collectSounds = () => {
   const store = unwrapMod(MOD.SOUNDBOARD_STORE);
   const defaultGid = getDefaultGuildId();
-  const seen = new Set();
+  const byId = new Map();
   const defaults = [];
   const nitroPacks = [];
   const serversMap = new Map();
@@ -550,51 +625,42 @@ const collectSounds = () => {
     };
   };
 
-  const rawDefaults = safeGet(() => store?.getSoundsForGuild?.(defaultGid));
-  if (Array.isArray(rawDefaults)) {
-    for (const s of rawDefaults) {
-      const entry = normalizeEntry(s, defaultGid, false);
-      if (!entry || seen.has(entry.soundId)) continue;
-      seen.add(entry.soundId);
+  const register = (raw, fallbackGid, forceNitroPack) => {
+    const entry = normalizeEntry(raw, fallbackGid, forceNitroPack);
+    if (!entry || byId.has(entry.soundId)) return;
+    byId.set(entry.soundId, entry);
+    if (entry.guildId === defaultGid) {
       if (entry.isNitroPack) nitroPacks.push(entry);
       else defaults.push(entry);
+    } else {
+      if (!serversMap.has(entry.guildId)) {
+        serversMap.set(entry.guildId, {
+          guildId: entry.guildId,
+          guildName: getGuildName(entry.guildId),
+          iconUrl: getGuildIconUrl(entry.guildId),
+          initials: getGuildInitials(getGuildName(entry.guildId)),
+          sounds: [],
+        });
+      }
+      serversMap.get(entry.guildId).sounds.push(entry);
     }
+  };
+
+  const rawDefaults = safeGet(() => store?.getSoundsForGuild?.(defaultGid));
+  if (Array.isArray(rawDefaults)) {
+    for (const s of rawDefaults) register(s, defaultGid, false);
   }
 
   const rawPremium = safeGet(() => store?.getPremiumSounds?.());
   if (Array.isArray(rawPremium)) {
-    for (const s of rawPremium) {
-      const entry = normalizeEntry(s, defaultGid, true);
-      if (!entry || seen.has(entry.soundId)) continue;
-      seen.add(entry.soundId);
-      nitroPacks.push(entry);
-    }
+    for (const s of rawPremium) register(s, defaultGid, true);
   }
 
   const rawMap = safeGet(() => store?.getSounds?.());
   const addGuildSounds = (gid, arr) => {
     if (!Array.isArray(arr) || !arr.length) return;
-    const gidStr = String(gid);
-    for (const s of arr) {
-      const entry = normalizeEntry(s, gidStr, false);
-      if (!entry || seen.has(entry.soundId)) continue;
-      seen.add(entry.soundId);
-      if (gidStr === defaultGid) {
-        if (entry.isNitroPack) nitroPacks.push(entry);
-        else defaults.push(entry);
-      } else {
-        if (!serversMap.has(gidStr)) {
-          serversMap.set(gidStr, {
-            guildId: gidStr,
-            guildName: getGuildName(gidStr),
-            sounds: [],
-          });
-        }
-        serversMap.get(gidStr).sounds.push(entry);
-      }
-    }
+    for (const s of arr) register(s, String(gid), false);
   };
-
   if (rawMap instanceof Map) {
     for (const [gid, arr] of rawMap.entries()) addGuildSounds(gid, arr);
   } else if (rawMap && typeof rawMap === "object") {
@@ -603,47 +669,316 @@ const collectSounds = () => {
 
   const servers = Array.from(serversMap.values());
   servers.sort((a, b) => a.guildName.localeCompare(b.guildName));
-  for (const g of servers) {
-    g.sounds.sort((a, b) => a.name.localeCompare(b.name));
+  for (const g of servers) g.sounds.sort((a, b) => a.name.localeCompare(b.name));
+
+  const extractIds = (raw) => {
+    const out = [];
+    const seen = new Set();
+    const push = (x) => {
+      if (!x) return;
+      const id = String(typeof x === "object" ? x.soundId : x);
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    };
+    if (raw instanceof Set) {
+      for (const x of raw) push(x);
+    } else if (Array.isArray(raw)) {
+      for (const x of raw) push(x);
+    }
+    return out;
+  };
+
+  const favorites = extractIds(safeGet(() => store?.getFavorites?.()))
+    .map((id) => byId.get(id))
+    .filter(Boolean);
+
+  const recent = extractIds(safeGet(() => store?.getFrequentlyUsedSoundIds?.()))
+    .map((id) => byId.get(id))
+    .filter(Boolean);
+
+  return { favorites, recent, defaults, nitroPacks, servers };
+};
+
+// ---------- Pure React Native Icons & Components ----------
+
+function LockIcon({ size = 11, color = "#1E1F22" }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View } = valenced.react.ReactNative;
+  const shackleW = Math.max(5, Math.round(size * 0.62));
+  const shackleH = Math.max(4, Math.round(size * 0.44));
+  const stroke = Math.max(1.5, Math.round(size * 0.16 * 10) / 10);
+  const bodyW = size;
+  const bodyH = Math.max(5, Math.round(size * 0.62));
+  return h(
+    View,
+    { style: { width: bodyW, alignItems: "center", justifyContent: "center" } },
+    h(View, {
+      style: {
+        width: shackleW,
+        height: shackleH,
+        borderTopLeftRadius: shackleW / 2,
+        borderTopRightRadius: shackleW / 2,
+        borderWidth: stroke,
+        borderBottomWidth: 0,
+        borderColor: color,
+        marginBottom: -1,
+      },
+    }),
+    h(View, {
+      style: {
+        width: bodyW,
+        height: bodyH,
+        borderRadius: Math.max(2, Math.round(size * 0.18)),
+        backgroundColor: color,
+      },
+    })
+  );
+}
+
+function WaveIcon({ color = COLORS.textSecondary, scale = 1 }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View } = valenced.react.ReactNative;
+  const heights = [5, 11, 8, 12, 5];
+  return h(
+    View,
+    { style: { flexDirection: "row", alignItems: "center", justifyContent: "center" } },
+    heights.map((ht, i) =>
+      h(View, {
+        key: i,
+        style: {
+          width: Math.max(1.5, 1.8 * scale),
+          height: ht * scale,
+          borderRadius: 1,
+          backgroundColor: color,
+          marginHorizontal: 0.9 * scale,
+        },
+      })
+    )
+  );
+}
+
+function SearchIcon({ color = COLORS.textMuted, size = 15 }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View } = valenced.react.ReactNative;
+  const ring = Math.round(size * 0.72);
+  return h(
+    View,
+    { style: { width: size, height: size, position: "relative" } },
+    h(View, {
+      style: {
+        width: ring,
+        height: ring,
+        borderRadius: ring / 2,
+        borderWidth: 1.8,
+        borderColor: color,
+        position: "absolute",
+        top: 0,
+        left: 0,
+      },
+    }),
+    h(View, {
+      style: {
+        width: Math.round(size * 0.42),
+        height: 1.8,
+        backgroundColor: color,
+        borderRadius: 1,
+        position: "absolute",
+        bottom: 1.5,
+        right: 0,
+        transform: [{ rotate: "45deg" }],
+      },
+    })
+  );
+}
+
+function DiscordBadge({ size = 20, bg = COLORS.blurple }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View } = valenced.react.ReactNative;
+  const w = Math.round(size * 0.62);
+  const ht = Math.round(size * 0.44);
+  const eye = Math.max(2, Math.round(size * 0.14));
+  return h(
+    View,
+    {
+      style: {
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.34),
+        backgroundColor: bg,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+    },
+    h(
+      View,
+      {
+        style: {
+          width: w,
+          height: ht,
+          borderRadius: Math.round(ht * 0.42),
+          backgroundColor: "#FFFFFF",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-evenly",
+        },
+      },
+      h(View, { style: { width: eye, height: eye, borderRadius: eye / 2, backgroundColor: bg } }),
+      h(View, { style: { width: eye, height: eye, borderRadius: eye / 2, backgroundColor: bg } })
+    )
+  );
+}
+
+function ServerAvatar({ iconUrl, initials, size = 34 }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View, Text, Image } = valenced.react.ReactNative;
+  const [err, setErr] = React.useState(false);
+
+  React.useEffect(() => {
+    setErr(false);
+  }, [iconUrl]);
+
+  if (iconUrl && !err && typeof Image === "function") {
+    return h(Image, {
+      key: iconUrl,
+      source: { uri: iconUrl },
+      onError: () => setErr(true),
+      style: {
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: COLORS.cardBg,
+      },
+    });
+  }
+  return h(
+    View,
+    {
+      style: {
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: COLORS.cardBg,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+    },
+    h(
+      Text,
+      {
+        numberOfLines: 1,
+        style: {
+          color: COLORS.textPrimary,
+          fontSize: Math.max(9, Math.round(size * 0.34)),
+          fontWeight: "700",
+        },
+      },
+      initials || "?"
+    )
+  );
+}
+
+function SoundEmoji({ emojiId, emojiName, size = 18 }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { Text, Image } = valenced.react.ReactNative;
+  const [failed, setFailed] = React.useState(false);
+
+  const customUrl = emojiId ? getCustomEmojiUrl(emojiId) : null;
+  const cp = !customUrl && emojiName ? toTwemojiCodePoint(emojiName) : "";
+  const twemojiUrl = cp ? `${TWEMOJI_BASE}${cp}.png` : null;
+  const uri = customUrl || twemojiUrl;
+
+  React.useEffect(() => {
+    setFailed(false);
+  }, [uri]);
+
+  if (!emojiId && !emojiName) return null;
+
+  if (uri && !failed && typeof Image === "function") {
+    return h(Image, {
+      key: uri,
+      source: { uri },
+      resizeMode: "contain",
+      onError: () => setFailed(true),
+      style: { width: size, height: size },
+    });
   }
 
-  return {
-    defaults,
-    nitroPacks,
-    servers,
-    hasFetchedDefault: Boolean(safeGet(() => store?.hasFetchedDefaultSounds?.())),
-  };
-};
+  if (emojiName) {
+    return h(
+      Text,
+      { style: { fontSize: Math.max(12, size - 2), lineHeight: size + 2 } },
+      emojiName
+    );
+  }
+  return null;
+}
+
+function TogglePill({ value, onToggle }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { Pressable, View } = valenced.react.ReactNative;
+  return h(
+    Pressable,
+    {
+      onPress: () => onToggle(!value),
+      hitSlop: 8,
+      style: {
+        width: 44,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: value ? COLORS.green : "#4E5058",
+        justifyContent: "center",
+        paddingHorizontal: 3,
+        alignItems: value ? "flex-end" : "flex-start",
+      },
+    },
+    h(View, {
+      style: {
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        backgroundColor: "#FFFFFF",
+      },
+    })
+  );
+}
+
+// ---------- Settings UI ----------
 
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { ScrollView, View, Text, Pressable, TextInput, Image, Alert } =
+  const { ScrollView, View, Text, Pressable, TextInput, Alert, Dimensions } =
     valenced.react.ReactNative;
-  const { TableRowGroup, TableSwitchRow, TableRow } = valenced.discord.design.Design;
 
   api.jsonStorage.use();
   const current = normalizeConfig(api.jsonStorage.cache);
 
   const [rev, setRev] = React.useState(0);
   const [query, setQuery] = React.useState("");
-  const [showLocked, setShowLocked] = React.useState(false);
-  const [expanded, setExpanded] = React.useState(() => {
-    const init = { __defaults: true, __nitro: true };
-    if (current.sound?.guildId && current.sound.guildId !== getDefaultGuildId()) {
-      init[current.sound.guildId] = true;
-    }
-    return init;
-  });
+  const [collapsed, setCollapsed] = React.useState({});
+  const [activeRail, setActiveRail] = React.useState("__defaults");
+  const [playingId, setPlayingId] = React.useState(null);
+
+  const rightScrollRef = React.useRef(null);
+  const sectionOffsetsRef = React.useRef({});
+  const scrollTimerRef = React.useRef(null);
+  const playingTimerRef = React.useRef(null);
 
   React.useEffect(() => {
     const bump = () => setRev((x) => x + 1);
     const store = unwrapMod(MOD.SOUNDBOARD_STORE);
     const flux = unwrapMod(MOD.FLUX);
 
-    try {
-      store?.addChangeListener?.(bump);
-    } catch {}
+    try { store?.addChangeListener?.(bump); } catch {}
     try {
       flux?.subscribe?.("SOUNDBOARD_FETCH_DEFAULT_SOUNDS_SUCCESS", bump);
       flux?.subscribe?.("SOUNDBOARD_SOUNDS_RECEIVED", bump);
@@ -653,9 +988,9 @@ function Settings({ api }) {
 
     return () => {
       stopPreview();
-      try {
-        store?.removeChangeListener?.(bump);
-      } catch {}
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+      if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
+      try { store?.removeChangeListener?.(bump); } catch {}
       try {
         flux?.unsubscribe?.("SOUNDBOARD_FETCH_DEFAULT_SOUNDS_SUCCESS", bump);
         flux?.unsubscribe?.("SOUNDBOARD_SOUNDS_RECEIVED", bump);
@@ -675,14 +1010,12 @@ function Settings({ api }) {
     );
   };
 
+  const filteredFavorites = q ? [] : catalog.favorites;
+  const filteredRecent = q ? [] : catalog.recent;
   const filteredDefaults = catalog.defaults.filter(matches);
   const filteredNitro = catalog.nitroPacks.filter(matches);
   const filteredServers = catalog.servers
-    .map((g) => ({
-      guildId: g.guildId,
-      guildName: g.guildName,
-      sounds: q ? g.sounds.filter(matches) : g.sounds,
-    }))
+    .map((g) => Object.assign({}, g, { sounds: q ? g.sounds.filter(matches) : g.sounds }))
     .filter((g) => g.sounds.length > 0);
 
   const updateCfg = (patch) => {
@@ -693,6 +1026,17 @@ function Settings({ api }) {
       const res = api.jsonStorage.set(next);
       if (res && typeof res.catch === "function") res.catch(() => {});
     } catch {}
+  };
+
+  const triggerPreview = (sound) => {
+    previewSound(sound, (id) => {
+      setPlayingId(id);
+      if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
+      playingTimerRef.current = setTimeout(() => {
+        playingTimerRef.current = null;
+        setPlayingId(null);
+      }, 2200);
+    });
   };
 
   const selectSound = (sound) => {
@@ -717,26 +1061,26 @@ function Settings({ api }) {
     });
   };
 
-  const toggleGroup = (key) => {
-    setExpanded((prev) => Object.assign({}, prev, { [key]: !prev[key] }));
+  const toggleSection = (key) => {
+    setCollapsed((prev) => Object.assign({}, prev, { [key]: !prev[key] }));
   };
 
-  const renderEmoji = (sound, size = 20) => {
-    if (sound.emojiId && typeof Image === "function") {
-      return h(Image, {
-        source: { uri: `https://cdn.discordapp.com/emojis/${sound.emojiId}.png?size=48` },
-        style: { width: size, height: size, borderRadius: 4 },
-      });
-    }
-    return h(
-      Text,
-      { style: { fontSize: size - 2, color: "#DBDEE1", textAlign: "center", width: size + 2 } },
-      sound.emojiName || "🔊"
-    );
+  const jumpToSection = (key) => {
+    setActiveRail(key);
+    setCollapsed((prev) => (prev[key] ? Object.assign({}, prev, { [key]: false }) : prev));
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
+      const y = sectionOffsetsRef.current[key] ?? 0;
+      rightScrollRef.current?.scrollTo?.({ y: Math.max(0, y - 4), animated: true });
+    }, 35);
   };
 
-  const renderSoundRow = (sound, idx, total) => {
+  const winH = safeGet(() => Dimensions?.get?.("window")?.height) || 780;
+  const pickerHeight = Math.min(Math.max(Math.round(winH - 280), 420), 680);
+
+  const renderSoundCard = (sound, cardKey) => {
     const isSelected = current.sound?.soundId === sound.soundId;
+    const isPlaying = playingId === sound.soundId;
     const lockedByNitro = !hasNitro && soundRequiresNitro(sound);
     const unavailable = !sound.available;
     const dimmed = lockedByNitro || unavailable;
@@ -744,215 +1088,350 @@ function Settings({ api }) {
     return h(
       Pressable,
       {
-        key: sound.soundId,
+        key: cardKey,
         onPress: () => selectSound(sound),
         style: {
+          width: "48.6%",
+          minHeight: 46,
+          marginBottom: 7,
+          borderRadius: 8,
+          backgroundColor: isSelected ? COLORS.blurpleSoft : COLORS.cardBg,
+          borderWidth: 1,
+          borderColor: isSelected ? COLORS.blurple : COLORS.cardBorder,
           flexDirection: "row",
           alignItems: "center",
-          paddingHorizontal: 14,
-          paddingVertical: 11,
-          borderBottomWidth: idx < total - 1 ? 1 : 0,
-          borderBottomColor: "#2B2D31",
-          backgroundColor: isSelected ? "rgba(88, 101, 242, 0.16)" : "transparent",
-          opacity: dimmed ? 0.55 : 1,
+          paddingHorizontal: 6,
+          paddingVertical: 6,
+          position: "relative",
+          overflow: "hidden",
         },
       },
-      renderEmoji(sound, 22),
-      h(
-        View,
-        { style: { flex: 1, marginLeft: 10, marginRight: 8 } },
-        h(
-          Text,
-          {
-            numberOfLines: 1,
-            style: { color: "#F2F3F5", fontSize: 15, fontWeight: isSelected ? "700" : "500" },
-          },
-          sound.name
-        ),
-        (unavailable || lockedByNitro) &&
-          h(
-            Text,
-            { style: { color: lockedByNitro ? "#F0B232" : "#B5BAC1", fontSize: 12, marginTop: 1 } },
-            lockedByNitro ? `🔒 ${S.nitroRequiredBadge}` : S.unavailable
-          )
-      ),
       !unavailable &&
         h(
           Pressable,
           {
             onPress: (e) => {
               e?.stopPropagation?.();
-              previewSound(sound);
+              triggerPreview(sound);
             },
-            hitSlop: 8,
+            hitSlop: 6,
             style: {
-              paddingHorizontal: 9,
-              paddingVertical: 5,
-              borderRadius: 8,
-              backgroundColor: "#2B2D31",
-              marginRight: 8,
+              width: 22,
+              height: 28,
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 6,
+              marginRight: 3,
+              backgroundColor: isPlaying ? "rgba(88, 101, 242, 0.25)" : "transparent",
             },
           },
-          h(Text, { style: { color: "#DBDEE1", fontSize: 13, fontWeight: "700" } }, "▶")
+          h(WaveIcon, {
+            scale: 0.9,
+            color: isPlaying ? COLORS.blurple : dimmed ? COLORS.textMuted : COLORS.textSecondary,
+          })
         ),
       h(
-        Text,
+        View,
         {
           style: {
-            width: 20,
-            textAlign: "center",
-            fontSize: 16,
-            fontWeight: "800",
-            color: isSelected ? "#5865F2" : "transparent",
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: dimmed ? 0.52 : 1,
+            paddingRight: lockedByNitro || isSelected ? 10 : 2,
           },
         },
-        "✓"
-      )
+        (sound.emojiId || sound.emojiName) &&
+          h(
+            View,
+            { style: { marginRight: 5 } },
+            h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 17 })
+          ),
+        h(
+          Text,
+          {
+            numberOfLines: 2,
+            style: {
+              color: COLORS.textPrimary,
+              fontSize: 12,
+              fontWeight: isSelected ? "700" : "600",
+              flexShrink: 1,
+              textAlign: "center",
+            },
+          },
+          sound.name
+        )
+      ),
+      lockedByNitro &&
+        h(
+          View,
+          {
+            style: {
+              position: "absolute",
+              right: 4,
+              top: 4,
+              width: 16,
+              height: 16,
+              borderRadius: 8,
+              backgroundColor: "rgba(17, 18, 20, 0.85)",
+              alignItems: "center",
+              justifyContent: "center",
+            },
+          },
+          h(LockIcon, { size: 8, color: "#FFFFFF" })
+        ),
+      !lockedByNitro &&
+        isSelected &&
+        h(
+          Text,
+          {
+            style: {
+              position: "absolute",
+              right: 5,
+              top: 3,
+              color: COLORS.blurple,
+              fontSize: 11,
+              fontWeight: "900",
+            },
+          },
+          "✓"
+        )
     );
   };
 
-  const renderSectionCard = (groupKey, title, sounds, forceOpen) => {
-    if (!sounds.length && groupKey !== "__defaults") return null;
-    const isOpen = forceOpen || Boolean(q) || Boolean(expanded[groupKey]);
+  const renderSection = (key, title, headerIconNode, sounds, sectionPrefix, emptyMsg) => {
+    if (!sounds.length && !emptyMsg) return null;
+    const isOpen = Boolean(q) || !collapsed[key];
+
     return h(
       View,
       {
-        key: groupKey,
-        style: {
-          marginHorizontal: 16,
-          marginTop: 12,
-          borderRadius: 14,
-          backgroundColor: "#1E1F22",
-          overflow: "hidden",
+        key,
+        onLayout: (e) => {
+          sectionOffsetsRef.current[key] = e?.nativeEvent?.layout?.y ?? 0;
         },
+        style: { marginBottom: 12 },
       },
       h(
         Pressable,
         {
-          onPress: () => toggleGroup(groupKey),
+          onPress: () => toggleSection(key),
           style: {
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between",
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            borderBottomWidth: isOpen && sounds.length ? 1 : 0,
-            borderBottomColor: "#2B2D31",
+            paddingVertical: 6,
+            marginBottom: 4,
           },
         },
+        headerIconNode,
         h(
           Text,
-          { numberOfLines: 1, style: { color: "#B5BAC1", fontSize: 13, fontWeight: "700", flex: 1 } },
+          {
+            numberOfLines: 1,
+            style: {
+              color: key === "__defaults" ? "#9EB4FF" : COLORS.textSecondary,
+              fontSize: 13,
+              fontWeight: "700",
+              marginLeft: 7,
+              flexShrink: 1,
+            },
+          },
           title
         ),
         h(
           Text,
-          { style: { color: "#949BA4", fontSize: 12, marginLeft: 8 } },
-          `${S.countSounds(sounds.length)}  ${isOpen ? "▾" : "▸"}`
+          { style: { color: COLORS.textMuted, fontSize: 13, marginLeft: 5, fontWeight: "700" } },
+          isOpen ? "⌄" : "›"
         )
       ),
       isOpen &&
         (sounds.length
-          ? sounds.map((s, i) => renderSoundRow(s, i, sounds.length))
+          ? h(
+              View,
+              {
+                style: {
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                },
+              },
+              sounds.map((s) => renderSoundCard(s, `${sectionPrefix}:${s.soundId}`))
+            )
           : h(
               Text,
-              { style: { color: "#949BA4", fontSize: 13, paddingHorizontal: 14, paddingVertical: 12 } },
-              q ? S.emptySearch : S.emptyDefault
+              { style: { color: COLORS.textMuted, fontSize: 12, paddingVertical: 8 } },
+              emptyMsg
             ))
     );
   };
 
-  const selectedSub = current.sound
-    ? `${current.sound.emojiName || "🔊"} ${current.sound.name} — ${
-        current.sound.guildName || getGuildName(current.sound.guildId)
-      }${current.nitroBlocked ? ` (${S.pausedNoNitro})` : ""}`
-    : S.noSound;
+  const railItems = [];
+  if (!q && filteredFavorites.length > 0) {
+    railItems.push({ key: "__favs", kind: "star", locked: false });
+  }
+  if (!q && filteredRecent.length > 0) {
+    railItems.push({ key: "__recent", kind: "clock", locked: false });
+  }
+  railItems.push({ key: "__defaults", kind: "discord", locked: false });
+  if (filteredNitro.length > 0) {
+    railItems.push({ key: "__nitro", kind: "nitro", locked: !hasNitro });
+  }
+  for (const g of filteredServers) {
+    railItems.push({
+      key: g.guildId,
+      kind: "server",
+      guild: g,
+      locked: !hasNitro,
+    });
+  }
 
-  const shouldRenderServers = hasNitro || showLocked || Boolean(q);
+  const hasLockedSections = filteredNitro.length > 0 || filteredServers.length > 0;
 
   return h(
     ScrollView,
-    { contentContainerStyle: { paddingBottom: 32 } },
+    { nestedScrollEnabled: true, contentContainerStyle: { paddingBottom: 28, paddingTop: 6 } },
     current.nitroBlocked &&
       current.sound &&
       h(
         View,
         {
           style: {
-            marginHorizontal: 16,
-            marginTop: 12,
-            padding: 12,
+            marginHorizontal: 12,
+            marginBottom: 8,
+            padding: 10,
             borderRadius: 12,
-            backgroundColor: "rgba(240, 178, 50, 0.14)",
+            backgroundColor: COLORS.amberBg,
             borderWidth: 1,
-            borderColor: "rgba(240, 178, 50, 0.45)",
+            borderColor: COLORS.amberBorder,
           },
         },
         h(
           Text,
-          { style: { color: "#F0B232", fontSize: 14, fontWeight: "700", marginBottom: 4 } },
+          { style: { color: COLORS.amber, fontSize: 13, fontWeight: "700", marginBottom: 3 } },
           S.pausedNoNitro
         ),
         h(
           Text,
-          { style: { color: "#DBDEE1", fontSize: 13, lineHeight: 18 } },
+          { style: { color: COLORS.textPrimary, fontSize: 12, lineHeight: 17 } },
           S.nitroLostBody(current.sound.name)
         )
       ),
-    h(
-      TableRowGroup,
-      { title: S.general },
-      h(TableSwitchRow, {
-        label: S.enabledLabel,
-        subLabel: S.enabledSub,
-        value: current.enabled,
-        onValueChange: (val) => updateCfg({ enabled: val }),
-      }),
-      h(TableRow, {
-        label: S.selectedTitle,
-        subLabel: selectedSub,
-      }),
-      current.sound &&
-        h(TableRow, {
-          label: S.preview,
-          onPress: () => previewSound(current.sound),
-        }),
-      current.sound &&
-        h(TableRow, {
-          label: S.clear,
-          onPress: () => {
-            stopPreview();
-            updateCfg({ sound: null, nitroBlocked: false });
-          },
-        }),
-      h(TableRow, {
-        label: S.refresh,
-        subLabel: S.refreshSub,
-        onPress: () => {
-          fetchSounds();
-          setRev((x) => x + 1);
-        },
-      })
-    ),
+    // Compact plugin controls bar
     h(
       View,
       {
         style: {
-          marginHorizontal: 16,
-          marginTop: 12,
+          marginHorizontal: 12,
+          marginBottom: 10,
           padding: 12,
           borderRadius: 14,
-          backgroundColor: "#1E1F22",
+          backgroundColor: COLORS.panelBg,
+          borderWidth: 1,
+          borderColor: COLORS.divider,
         },
       },
       h(
-        Text,
-        { style: { color: "#B5BAC1", fontSize: 13, fontWeight: "700", marginBottom: 10 } },
-        `${S.delayLabel} : ${current.delayMs} ms`
+        View,
+        { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
+        h(
+          View,
+          { style: { flex: 1, paddingRight: 10 } },
+          h(Text, { style: { color: COLORS.textPrimary, fontSize: 14, fontWeight: "700" } }, S.enabledLabel),
+          h(Text, { style: { color: COLORS.textMuted, fontSize: 12, marginTop: 1 } }, S.enabledSub)
+        ),
+        h(TogglePill, {
+          value: current.enabled,
+          onToggle: (val) => updateCfg({ enabled: val }),
+        })
       ),
       h(
         View,
-        { style: { flexDirection: "row", flexWrap: "wrap" } },
+        {
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            marginTop: 10,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: COLORS.divider,
+          },
+        },
+        h(
+          View,
+          { style: { flex: 1, flexDirection: "row", alignItems: "center", marginRight: 8 } },
+          current.sound && (current.sound.emojiId || current.sound.emojiName)
+            ? h(
+                View,
+                { style: { marginRight: 6 } },
+                h(SoundEmoji, {
+                  emojiId: current.sound.emojiId,
+                  emojiName: current.sound.emojiName,
+                  size: 18,
+                })
+              )
+            : null,
+          h(
+            Text,
+            {
+              numberOfLines: 1,
+              style: {
+                color: current.sound ? COLORS.textPrimary : COLORS.textMuted,
+                fontSize: 13,
+                fontWeight: current.sound ? "700" : "500",
+                flexShrink: 1,
+              },
+            },
+            current.sound ? current.sound.name : S.noSound
+          )
+        ),
+        current.sound &&
+          h(
+            Pressable,
+            {
+              onPress: () => triggerPreview(current.sound),
+              style: {
+                paddingHorizontal: 9,
+                paddingVertical: 5,
+                borderRadius: 8,
+                backgroundColor: COLORS.cardBg,
+                marginRight: 6,
+                flexDirection: "row",
+                alignItems: "center",
+              },
+            },
+            h(WaveIcon, { scale: 0.78, color: COLORS.textPrimary })
+          ),
+        current.sound &&
+          h(
+            Pressable,
+            {
+              onPress: () => {
+                stopPreview();
+                updateCfg({ sound: null, nitroBlocked: false });
+              },
+              style: {
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 8,
+                backgroundColor: COLORS.cardBg,
+              },
+            },
+            h(Text, { style: { color: COLORS.textSecondary, fontSize: 13, fontWeight: "700" } }, "×")
+          )
+      ),
+      h(
+        ScrollView,
+        {
+          horizontal: true,
+          showsHorizontalScrollIndicator: false,
+          contentContainerStyle: { alignItems: "center", marginTop: 10 },
+        },
+        h(
+          Text,
+          { style: { color: COLORS.textMuted, fontSize: 12, fontWeight: "700", marginRight: 8 } },
+          S.delayLabel
+        ),
         DELAY_OPTIONS.map((ms) => {
           const active = current.delayMs === ms;
           return h(
@@ -961,67 +1440,372 @@ function Settings({ api }) {
               key: String(ms),
               onPress: () => updateCfg({ delayMs: ms }),
               style: {
-                paddingHorizontal: 11,
-                paddingVertical: 6,
-                borderRadius: 10,
-                marginRight: 8,
-                marginBottom: 8,
-                backgroundColor: active ? "#5865F2" : "#2B2D31",
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 8,
+                marginRight: 6,
+                backgroundColor: active ? COLORS.blurple : COLORS.cardBg,
               },
             },
             h(
               Text,
-              { style: { color: active ? "#FFFFFF" : "#DBDEE1", fontSize: 13, fontWeight: "600" } },
+              { style: { color: active ? "#FFFFFF" : COLORS.textSecondary, fontSize: 11, fontWeight: "700" } },
               `${ms} ms`
             )
           );
         })
       )
     ),
+    // Discord-style Soundboard Picker
     h(
       View,
-      { style: { marginHorizontal: 16, marginTop: 14 } },
-      h(TextInput, {
-        value: query,
-        onChangeText: setQuery,
-        placeholder: S.searchPlaceholder,
-        placeholderTextColor: "#949BA4",
+      {
         style: {
-          backgroundColor: "#1E1F22",
-          color: "#F2F3F5",
-          borderRadius: 12,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          fontSize: 14,
+          marginHorizontal: 12,
+          borderRadius: 16,
+          backgroundColor: COLORS.bgDeep,
+          borderWidth: 1,
+          borderColor: COLORS.divider,
+          overflow: "hidden",
+          height: pickerHeight,
         },
-      })
-    ),
-    renderSectionCard("__defaults", S.defaultGroup, filteredDefaults, true),
-    (hasNitro || filteredNitro.length > 0) &&
-      renderSectionCard("__nitro", S.nitroGroup, filteredNitro, false),
-    !hasNitro &&
-      catalog.servers.length > 0 &&
-      !q &&
+      },
+      // Search Header
       h(
-        TableRowGroup,
-        { title: S.serverGroup },
-        h(TableSwitchRow, {
-          label: S.showLockedServers,
-          value: showLocked,
-          onValueChange: (val) => setShowLocked(val),
-        })
+        View,
+        {
+          style: {
+            flexDirection: "row",
+            alignItems: "center",
+            paddingHorizontal: 10,
+            paddingVertical: 10,
+            backgroundColor: COLORS.panelBg,
+            borderBottomWidth: 1,
+            borderBottomColor: COLORS.divider,
+          },
+        },
+        h(
+          View,
+          {
+            style: {
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              backgroundColor: COLORS.inputBg,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: COLORS.divider,
+              paddingHorizontal: 10,
+              height: 36,
+            },
+          },
+          h(SearchIcon, { color: COLORS.textMuted, size: 14 }),
+          h(TextInput, {
+            value: query,
+            onChangeText: setQuery,
+            placeholder: S.searchPlaceholder,
+            placeholderTextColor: COLORS.textMuted,
+            underlineColorAndroid: "transparent",
+            style: {
+              flex: 1,
+              color: COLORS.textPrimary,
+              fontSize: 13,
+              marginLeft: 8,
+              paddingVertical: 0,
+            },
+          }),
+          q
+            ? h(
+                Pressable,
+                { onPress: () => setQuery(""), hitSlop: 8 },
+                h(Text, { style: { color: COLORS.textMuted, fontSize: 16, fontWeight: "700" } }, "×")
+              )
+            : null
+        ),
+        h(
+          Pressable,
+          {
+            onPress: () => {
+              fetchSounds();
+              setRev((x) => x + 1);
+            },
+            hitSlop: 8,
+            style: {
+              width: 34,
+              height: 34,
+              marginLeft: 8,
+              borderRadius: 8,
+              backgroundColor: COLORS.cardBg,
+              alignItems: "center",
+              justifyContent: "center",
+            },
+          },
+          h(Text, { style: { color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" } }, "↻")
+        )
       ),
-    shouldRenderServers &&
-      filteredServers.map((g) => renderSectionCard(g.guildId, g.guildName, g.sounds, false)),
-    q &&
-      !filteredDefaults.length &&
-      !filteredNitro.length &&
-      !filteredServers.length &&
+      // Split Body: Left Icon Rail + Right Grid
       h(
-        Text,
-        { style: { color: "#949BA4", fontSize: 14, textAlign: "center", marginTop: 20 } },
-        S.emptySearch
-      )
+        View,
+        { style: { flex: 1, flexDirection: "row" } },
+        // Left Rail
+        h(
+          ScrollView,
+          {
+            nestedScrollEnabled: true,
+            showsVerticalScrollIndicator: false,
+            style: {
+              width: 52,
+              backgroundColor: COLORS.railBg,
+              borderRightWidth: 1,
+              borderRightColor: COLORS.divider,
+            },
+            contentContainerStyle: { alignItems: "center", paddingVertical: 8 },
+          },
+          railItems.map((item) => {
+            const isActive = activeRail === item.key;
+            let iconNode = null;
+            if (item.kind === "star") {
+              iconNode = h(
+                View,
+                {
+                  style: {
+                    width: 34,
+                    height: 34,
+                    borderRadius: isActive ? 10 : 17,
+                    backgroundColor: isActive ? COLORS.blurple : COLORS.cardBg,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                },
+                h(Text, { style: { color: COLORS.textPrimary, fontSize: 16 } }, "★")
+              );
+            } else if (item.kind === "clock") {
+              iconNode = h(
+                View,
+                {
+                  style: {
+                    width: 34,
+                    height: 34,
+                    borderRadius: isActive ? 10 : 17,
+                    backgroundColor: isActive ? COLORS.blurple : COLORS.cardBg,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                },
+                h(Text, { style: { color: COLORS.textPrimary, fontSize: 15, fontWeight: "700" } }, "◷")
+              );
+            } else if (item.kind === "discord") {
+              iconNode = h(DiscordBadge, { size: 34, bg: COLORS.blurple });
+            } else if (item.kind === "nitro") {
+              iconNode = h(
+                View,
+                {
+                  style: {
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: "#3D2B56",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                },
+                h(Text, { style: { color: "#FF73FA", fontSize: 15, fontWeight: "800" } }, "N")
+              );
+            } else {
+              iconNode = h(ServerAvatar, {
+                iconUrl: item.guild.iconUrl,
+                initials: item.guild.initials,
+                size: 34,
+              });
+            }
+
+            return h(
+              Pressable,
+              {
+                key: `rail:${item.key}`,
+                onPress: () => jumpToSection(item.key),
+                style: {
+                  width: 52,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginBottom: 8,
+                  position: "relative",
+                },
+              },
+              isActive &&
+                h(View, {
+                  style: {
+                    position: "absolute",
+                    left: 0,
+                    width: 3,
+                    height: 22,
+                    borderTopRightRadius: 3,
+                    borderBottomRightRadius: 3,
+                    backgroundColor: COLORS.textPrimary,
+                  },
+                }),
+              h(
+                View,
+                { style: { position: "relative" } },
+                iconNode,
+                item.locked &&
+                  h(
+                    View,
+                    {
+                      style: {
+                        position: "absolute",
+                        right: -2,
+                        bottom: -2,
+                        width: 15,
+                        height: 15,
+                        borderRadius: 7.5,
+                        backgroundColor: "#FFFFFF",
+                        borderWidth: 1.5,
+                        borderColor: COLORS.railBg,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      },
+                    },
+                    h(LockIcon, { size: 7, color: "#1E1F22" })
+                  )
+              )
+            );
+          })
+        ),
+        // Right Sound Grid
+        h(
+          ScrollView,
+          {
+            ref: rightScrollRef,
+            nestedScrollEnabled: true,
+            style: { flex: 1, backgroundColor: COLORS.panelBg },
+            contentContainerStyle: { paddingHorizontal: 10, paddingTop: 8, paddingBottom: 18 },
+          },
+          !q &&
+            filteredFavorites.length > 0 &&
+            renderSection(
+              "__favs",
+              S.favoritesTitle,
+              h(Text, { style: { color: "#F0B232", fontSize: 15 } }, "★"),
+              filteredFavorites,
+              "fav"
+            ),
+          !q &&
+            filteredRecent.length > 0 &&
+            renderSection(
+              "__recent",
+              S.recentTitle,
+              h(Text, { style: { color: COLORS.textSecondary, fontSize: 14, fontWeight: "700" } }, "◷"),
+              filteredRecent,
+              "rec"
+            ),
+          renderSection(
+            "__defaults",
+            S.discordDefault,
+            h(DiscordBadge, { size: 18, bg: COLORS.blurple }),
+            filteredDefaults,
+            "def",
+            q ? null : S.emptyDefault
+          ),
+          !hasNitro &&
+            hasLockedSections &&
+            h(
+              View,
+              {
+                style: {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  marginTop: 2,
+                  marginBottom: 10,
+                },
+              },
+              h(View, { style: { flex: 1, height: 1, backgroundColor: COLORS.divider } }),
+              h(
+                View,
+                {
+                  style: {
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    backgroundColor: COLORS.cardBg,
+                    borderWidth: 1,
+                    borderColor: COLORS.divider,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginHorizontal: 8,
+                  },
+                },
+                h(LockIcon, { size: 11, color: "#FFFFFF" })
+              ),
+              h(View, { style: { flex: 1, height: 1, backgroundColor: COLORS.divider } })
+            ),
+          filteredNitro.length > 0 &&
+            renderSection(
+              "__nitro",
+              S.nitroPack,
+              h(
+                View,
+                {
+                  style: {
+                    width: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    backgroundColor: "#3D2B56",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                },
+                h(Text, { style: { color: "#FF73FA", fontSize: 10, fontWeight: "800" } }, "N")
+              ),
+              filteredNitro,
+              "nitro"
+            ),
+          filteredServers.map((g) =>
+            renderSection(
+              g.guildId,
+              g.guildName,
+              h(ServerAvatar, { iconUrl: g.iconUrl, initials: g.initials, size: 18 }),
+              g.sounds,
+              g.guildId
+            )
+          ),
+          q &&
+            !filteredDefaults.length &&
+            !filteredNitro.length &&
+            !filteredServers.length &&
+            h(
+              Text,
+              { style: { color: COLORS.textMuted, fontSize: 13, textAlign: "center", marginTop: 28 } },
+              S.emptySearch
+            )
+        )
+      ),
+      !hasNitro &&
+        h(
+          View,
+          {
+            style: {
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              backgroundColor: COLORS.railBg,
+              borderTopWidth: 1,
+              borderTopColor: COLORS.divider,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+            },
+          },
+          h(LockIcon, { size: 10, color: COLORS.textSecondary }),
+          h(
+            Text,
+            {
+              numberOfLines: 1,
+              style: { color: COLORS.textSecondary, fontSize: 11, fontWeight: "600", marginLeft: 6 },
+            },
+            S.nitroFooter
+          )
+        )
+    )
   );
 }
 
@@ -1057,9 +1841,7 @@ exports.default = plugin({
     try {
       const res = jsonStorage?.get?.();
       if (res && typeof res.then === "function") {
-        res
-          .then((loaded) => apply(loaded, true))
-          .catch(() => apply(undefined, true));
+        res.then((loaded) => apply(loaded, true)).catch(() => apply(undefined, true));
       } else {
         apply(undefined, true);
       }
