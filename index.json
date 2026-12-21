@@ -33,13 +33,13 @@
       "description": "Automatically plays a chosen soundboard sound when you join or switch voice channels.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.1.8"
+        "latest": "1.1.9"
       },
       "versions": {
-        "1.1.8": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.join-soundboard@1.1.8.zip",
-          "sha256": "898b182266968a45af2db018b5508533d365940617bd852e7f8bd43a8da619b3",
-          "size": 19434,
+        "1.1.9": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.join-soundboard@1.1.9.zip",
+          "sha256": "5cbc49ed05b532a72818527440e675e4d179a23876b5be00d3f9c97f3800e44e",
+          "size": 18881,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

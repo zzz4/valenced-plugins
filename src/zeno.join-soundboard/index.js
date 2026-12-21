@@ -9,19 +9,20 @@ const DELAY_OPTIONS = [0, 300, 500, 800, 1200, 2000];
 const TWEMOJI_BASE = "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/72x72/";
 
 const MOD = {
-  USER_STORE: "USER_STORE",
-  GUILD_STORE: "GUILD_STORE",
-  SELECTED_CHANNEL_STORE: "SELECTED_CHANNEL_STORE",
-  SOUNDBOARD_STORE: "SOUNDBOARD_STORE",
-  FLUX: "FLUX",
-  REST: "REST",
-  PREMIUM_UTILS: "PREMIUM_UTILS",
-  SOUNDBOARD_CONST: "SOUNDBOARD_CONST",
-  SOUNDBOARD_NITRO: "SOUNDBOARD_NITRO",
-  SOUNDBOARD_ACTIONS: "SOUNDBOARD_ACTIONS",
-  CAN_USE_EVERYWHERE_ALT: "CAN_USE_EVERYWHERE_ALT",
-  SOUNDBOARD_UTILS: "SOUNDBOARD_UTILS",
-  SOUNDBOARD_PLAYER: "SOUNDBOARD_PLAYER",
+  USER_STORE: 1389,
+  GUILD_STORE: 5059,
+  SELECTED_CHANNEL_STORE: 5091,
+  SOUNDBOARD_STORE: 5397,
+  RTC_STORE: 5398,
+  FLUX: 572,
+  REST: 1287,
+  PREMIUM_UTILS: 2179,
+  SOUNDBOARD_CONST: 6690,
+  SOUNDBOARD_NITRO: 6693,
+  SOUNDBOARD_ACTIONS: 11758,
+  CAN_USE_EVERYWHERE_ALT: 13905,
+  SOUNDBOARD_UTILS: 14370,
+  SOUNDBOARD_PLAYER: 16393,
 };
 
 const COLORS = {
@@ -109,66 +110,15 @@ const safeGet = (fn) => {
   }
 };
 
-// Metro module ids change with every Discord build: never rely on them.
-const STORE_NAMES = {
-  USER_STORE: "UserStore",
-  GUILD_STORE: "GuildStore",
-  SELECTED_CHANNEL_STORE: "SelectedChannelStore",
-  SOUNDBOARD_STORE: "SoundboardStore",
+const getMod = (id) =>
+  safeGet(() => valenced.modules.metro.getInitializedModuleExports(id));
+
+const unwrapMod = (id) => {
+  const m = getMod(id);
+  if (!m) return undefined;
+  const d = safeGet(() => Object.getOwnPropertyDescriptor(m, "default")?.value);
+  return d !== undefined ? d : m;
 };
-
-const isFn = (v) => typeof v === "function";
-
-const MATCHERS = {
-  FLUX: (m) => isFn(m.dispatch) && isFn(m.subscribe) && isFn(m.register),
-  REST: (m) => ["get", "post", "put", "patch", "del"].every((k) => isFn((m.HTTP || m)[k])),
-  PREMIUM_UTILS: (m) => isFn(m.canUseSoundboardEverywhere) && isFn(m.isPremium),
-  SOUNDBOARD_CONST: (m) => m.DEFAULT_SOUND_GUILD_ID !== undefined,
-  SOUNDBOARD_NITRO: (m) => isFn(m.isNitroPremiumSound) || !!m.NitroPremiumSoundIds,
-  SOUNDBOARD_ACTIONS: (m) => isFn(m.maybeFetchSoundboardSounds),
-  CAN_USE_EVERYWHERE_ALT: (m) => isFn(m.canUseSoundboardEverywhere),
-  SOUNDBOARD_UTILS: (m) => isFn(m.canUseSoundboardSound),
-  SOUNDBOARD_PLAYER: (m) => isFn(m._playSound) && isFn(m._handleSoundboardSoundPlayLocally),
-};
-
-const MAX_MODULE_ID = 60000;
-const RESCAN_DELAY_MS = 3000;
-const modCache = {};
-let lastScan = 0;
-
-// One pass resolves every missing module at once.
-const scanModules = () => {
-  if (Date.now() - lastScan < RESCAN_DELAY_MS) return;
-  lastScan = Date.now();
-  let missing = Object.keys(MATCHERS).filter((key) => !modCache[key]);
-  for (let id = 0; id < MAX_MODULE_ID && missing.length; id++) {
-    const raw = safeGet(() => valenced.modules.metro.getInitializedModuleExports(id));
-    if (!raw) continue;
-    for (const m of [raw, safeGet(() => raw.default)]) {
-      if (!m || (typeof m !== "object" && typeof m !== "function")) continue;
-      // Some modules are proxies that answer to any property: skip them.
-      if (safeGet(() => m.__zenoProbe__) !== undefined) continue;
-      missing = missing.filter((key) => {
-        if (!safeGet(() => MATCHERS[key](m))) return true;
-        modCache[key] = m;
-        return false;
-      });
-    }
-  }
-};
-
-const getMod = (key) => {
-  if (modCache[key]) return modCache[key];
-  if (STORE_NAMES[key]) {
-    const store = safeGet(() => valenced.discord.flux.getStore(STORE_NAMES[key]));
-    if (store) modCache[key] = store;
-    return store;
-  }
-  scanModules();
-  return modCache[key];
-};
-
-const unwrapMod = getMod;
 
 const getDefaultGuildId = () =>
   String(getMod(MOD.SOUNDBOARD_CONST)?.DEFAULT_SOUND_GUILD_ID ?? "0");
