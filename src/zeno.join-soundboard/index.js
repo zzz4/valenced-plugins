@@ -45,89 +45,41 @@ const COLORS = {
   green: "#23A55A",
 };
 
-const isFrench = () => {
-  try {
-    return /^fr/i.test(Intl.DateTimeFormat().resolvedOptions().locale || "");
-  } catch {
-    return false;
-  }
+// ---------- Translations (follows the Discord language, English otherwise) ----------
+
+const STRING_KEYS = ["enabledLabel", "enabledSub", "noSound", "discordDefault", "favoritesTitle", "recentTitle", "nitroPack", "pausedNoNitro", "delayLabel", "searchPlaceholder", "nitroFooter", "emptyDefault", "emptySearch", "nitroLostBody", "openSettings", "openSettingsFallback", "ignore", "nitroLockedAlertTitle", "nitroLockedAlertBody", "previewMutedTitle", "previewMutedBody", "previewErrTitle", "previewErrBody", "tabAll", "hint", "selectedTitle"];
+
+const LOCALES = {
+  en: ["Play on voice join", "Also when switching channels", "No sound selected", "Discord sounds", "Favorites", "Recent", "Nitro sounds", "Paused: Nitro required", "Delay", "Find the perfect sound", "Server sounds require Nitro", "No sounds loaded. Tap ↻ to retry.", "No matching sounds.", "You no longer have Nitro, so \"{name}\" is paused. Get Nitro again or pick a default Discord sound.", "Plugin settings", "Go to: Settings → Valenced → Plugins → Join Soundboard", "Ignore", "Nitro required", "Without Nitro, only default Discord sounds can be selected.", "Preview muted", "Soundboard audio is muted in Discord's audio settings.", "Preview failed", "Discord could not play this sound locally.", "All", "Tap to select · hold to preview", "Join sound"],
+  fr: ["Jouer à l'arrivée en vocal", "Aussi au changement de salon", "Aucun son choisi", "Les sons Discord", "Favoris", "Récents", "Sons Nitro", "En pause : Nitro requis", "Délai", "Trouve le son parfait", "Les sons de serveurs nécessitent Nitro", "Aucun son chargé. Touche ↻ pour réessayer.", "Aucun son trouvé.", "Tu n'as plus Nitro : « {name} » est en pause. Reprends Nitro ou choisis un son Discord de base.", "Paramètres du plugin", "Ouvre : Paramètres → Valenced → Plugins → Join Soundboard", "Ignorer", "Nitro requis", "Sans Nitro, seuls les sons Discord de base peuvent être choisis.", "Aperçu muet", "Le soundboard est coupé dans les paramètres audio de Discord.", "Aperçu impossible", "Discord n'a pas pu lire ce son localement.", "Tout", "Touche pour choisir · maintiens pour écouter", "Son joué à l'arrivée"],
+  es: ["Sonar al entrar en voz", "También al cambiar de canal", "Ningún sonido elegido", "Sonidos de Discord", "Favoritos", "Recientes", "Sonidos Nitro", "En pausa: requiere Nitro", "Retraso", "Encuentra el sonido perfecto", "Los sonidos de servidores requieren Nitro", "No hay sonidos cargados. Toca ↻ para reintentar.", "No se encontraron sonidos.", "Ya no tienes Nitro: «{name}» está en pausa. Recupera Nitro o elige un sonido de Discord.", "Ajustes del plugin", "Ve a: Ajustes → Valenced → Plugins → Join Soundboard", "Ignorar", "Requiere Nitro", "Sin Nitro solo puedes elegir los sonidos básicos de Discord.", "Vista previa silenciada", "El soundboard está silenciado en los ajustes de audio de Discord.", "No se puede escuchar", "Discord no pudo reproducir este sonido localmente.", "Todo", "Toca para elegir · mantén para escuchar", "Sonido de entrada"],
+  de: ["Beim Sprachbeitritt abspielen", "Auch beim Kanalwechsel", "Kein Sound ausgewählt", "Discord-Sounds", "Favoriten", "Zuletzt", "Nitro-Sounds", "Pausiert: Nitro erforderlich", "Verzögerung", "Finde den perfekten Sound", "Server-Sounds erfordern Nitro", "Keine Sounds geladen. Tippe auf ↻.", "Keine Sounds gefunden.", "Du hast kein Nitro mehr: „{name}“ ist pausiert. Hole Nitro oder wähle einen Discord-Sound.", "Plugin-Einstellungen", "Öffne: Einstellungen → Valenced → Plugins → Join Soundboard", "Ignorieren", "Nitro erforderlich", "Ohne Nitro sind nur die Standard-Sounds wählbar.", "Vorschau stumm", "Das Soundboard ist in den Audioeinstellungen stummgeschaltet.", "Vorschau nicht möglich", "Discord konnte diesen Sound nicht lokal abspielen.", "Alle", "Tippen zum Wählen · halten zum Anhören", "Beitritts-Sound"],
+  it: ["Riproduci quando entri in vocale", "Anche cambiando canale", "Nessun suono scelto", "Suoni di Discord", "Preferiti", "Recenti", "Suoni Nitro", "In pausa: serve Nitro", "Ritardo", "Trova il suono perfetto", "I suoni dei server richiedono Nitro", "Nessun suono caricato. Tocca ↻ per riprovare.", "Nessun suono trovato.", "Non hai più Nitro: «{name}» è in pausa. Riattiva Nitro o scegli un suono di Discord.", "Impostazioni del plugin", "Vai su: Impostazioni → Valenced → Plugins → Join Soundboard", "Ignora", "Serve Nitro", "Senza Nitro puoi scegliere solo i suoni base di Discord.", "Anteprima muta", "La soundboard è disattivata nelle impostazioni audio.", "Anteprima non riuscita", "Discord non ha potuto riprodurre il suono in locale.", "Tutti", "Tocca per scegliere · tieni premuto per ascoltare", "Suono d'ingresso"],
+  pt: ["Tocar ao entrar na voz", "Também ao trocar de canal", "Nenhum som escolhido", "Sons do Discord", "Favoritos", "Recentes", "Sons Nitro", "Pausado: requer Nitro", "Atraso", "Encontre o som perfeito", "Sons de servidores requerem Nitro", "Nenhum som carregado. Toque em ↻.", "Nenhum som encontrado.", "Você não tem mais Nitro: «{name}» está pausado. Assine Nitro ou escolha um som do Discord.", "Configurações do plugin", "Abra: Configurações → Valenced → Plugins → Join Soundboard", "Ignorar", "Requer Nitro", "Sem Nitro, só os sons básicos do Discord podem ser escolhidos.", "Prévia sem som", "O soundboard está silenciado nas configurações de áudio.", "Falha na prévia", "O Discord não conseguiu tocar este som localmente.", "Tudo", "Toque para escolher · segure para ouvir", "Som de entrada"],
+  nl: ["Afspelen bij deelnemen aan spraak", "Ook bij wisselen van kanaal", "Geen geluid gekozen", "Discord-geluiden", "Favorieten", "Recent", "Nitro-geluiden", "Gepauzeerd: Nitro vereist", "Vertraging", "Vind het perfecte geluid", "Servergeluiden vereisen Nitro", "Geen geluiden geladen. Tik op ↻.", "Geen geluiden gevonden.", "Je hebt geen Nitro meer: ‘{name}’ is gepauzeerd. Neem Nitro of kies een Discord-geluid.", "Plugin-instellingen", "Ga naar: Instellingen → Valenced → Plugins → Join Soundboard", "Negeren", "Nitro vereist", "Zonder Nitro kun je alleen standaardgeluiden kiezen.", "Voorbeeld gedempt", "Het soundboard is gedempt in de audio-instellingen.", "Voorbeeld mislukt", "Discord kon dit geluid niet lokaal afspelen.", "Alles", "Tik om te kiezen · houd vast om te luisteren", "Geluid bij deelnemen"],
+  pl: ["Odtwarzaj po wejściu na głosowy", "Także przy zmianie kanału", "Nie wybrano dźwięku", "Dźwięki Discorda", "Ulubione", "Ostatnie", "Dźwięki Nitro", "Wstrzymane: wymagane Nitro", "Opóźnienie", "Znajdź idealny dźwięk", "Dźwięki serwerów wymagają Nitro", "Brak dźwięków. Dotknij ↻.", "Nie znaleziono dźwięków.", "Nie masz już Nitro: „{name}” jest wstrzymany. Kup Nitro lub wybierz dźwięk Discorda.", "Ustawienia wtyczki", "Otwórz: Ustawienia → Valenced → Plugins → Join Soundboard", "Ignoruj", "Wymagane Nitro", "Bez Nitro możesz wybrać tylko domyślne dźwięki.", "Podgląd wyciszony", "Soundboard jest wyciszony w ustawieniach dźwięku.", "Błąd podglądu", "Discord nie mógł odtworzyć dźwięku lokalnie.", "Wszystko", "Dotknij, aby wybrać · przytrzymaj, aby odsłuchać", "Dźwięk wejścia"],
+  ru: ["Играть при входе в голосовой", "И при смене канала", "Звук не выбран", "Звуки Discord", "Избранное", "Недавние", "Звуки Nitro", "Пауза: нужен Nitro", "Задержка", "Найдите идеальный звук", "Звуки серверов требуют Nitro", "Звуки не загружены. Нажмите ↻.", "Звуки не найдены.", "Nitro больше нет: «{name}» приостановлен. Оформите Nitro или выберите звук Discord.", "Настройки плагина", "Откройте: Настройки → Valenced → Plugins → Join Soundboard", "Пропустить", "Нужен Nitro", "Без Nitro доступны только стандартные звуки Discord.", "Звук выключен", "Саундборд выключен в настройках звука Discord.", "Не удалось прослушать", "Discord не смог воспроизвести звук локально.", "Все", "Нажмите для выбора · удерживайте для прослушивания", "Звук при входе"],
+  tr: ["Sese katılınca çal", "Kanal değiştirince de", "Ses seçilmedi", "Discord sesleri", "Favoriler", "Son kullanılanlar", "Nitro sesleri", "Duraklatıldı: Nitro gerekli", "Gecikme", "Mükemmel sesi bul", "Sunucu sesleri Nitro gerektirir", "Ses yüklenmedi. ↻ simgesine dokun.", "Ses bulunamadı.", "Artık Nitro'n yok: \"{name}\" duraklatıldı. Nitro al veya bir Discord sesi seç.", "Eklenti ayarları", "Aç: Ayarlar → Valenced → Plugins → Join Soundboard", "Yoksay", "Nitro gerekli", "Nitro olmadan yalnızca varsayılan sesler seçilebilir.", "Önizleme sessiz", "Soundboard, Discord ses ayarlarında kapalı.", "Önizleme başarısız", "Discord bu sesi yerel olarak çalamadı.", "Tümü", "Seçmek için dokun · dinlemek için basılı tut", "Katılma sesi"],
+  ja: ["ボイス参加時に再生", "チャンネル移動時も再生", "サウンド未選択", "Discordのサウンド", "お気に入り", "最近", "Nitroサウンド", "停止中：Nitroが必要", "遅延", "サウンドを検索", "サーバーのサウンドにはNitroが必要", "サウンドがありません。↻で再試行。", "見つかりません。", "Nitroがないため「{name}」は停止中です。Nitroに加入するか標準サウンドを選んでください。", "プラグイン設定", "設定 → Valenced → Plugins → Join Soundboard", "無視", "Nitroが必要", "Nitroなしでは標準サウンドのみ選択できます。", "プレビュー無音", "サウンドボードは音声設定でミュートされています。", "プレビュー失敗", "このサウンドを再生できませんでした。", "すべて", "タップで選択・長押しで試聴", "参加時のサウンド"],
+  ko: ["음성 참여 시 재생", "채널을 옮길 때도 재생", "선택한 사운드 없음", "Discord 사운드", "즐겨찾기", "최근", "Nitro 사운드", "일시정지: Nitro 필요", "지연", "사운드 검색", "서버 사운드는 Nitro가 필요해요", "사운드가 없어요. ↻를 눌러 주세요.", "검색 결과가 없어요.", "Nitro가 없어 \"{name}\"이(가) 일시정지됐어요. Nitro를 구독하거나 기본 사운드를 선택하세요.", "플러그인 설정", "설정 → Valenced → Plugins → Join Soundboard", "무시", "Nitro 필요", "Nitro 없이는 기본 사운드만 선택할 수 있어요.", "미리듣기 음소거", "오디오 설정에서 사운드보드가 음소거되어 있어요.", "미리듣기 실패", "이 사운드를 재생하지 못했어요.", "전체", "눌러서 선택 · 길게 눌러 듣기", "참여 사운드"],
+  zh: ["加入语音时播放", "切换频道时也播放", "未选择声音", "Discord 声音", "收藏", "最近", "Nitro 声音", "已暂停：需要 Nitro", "延迟", "查找声音", "服务器声音需要 Nitro", "暂无声音，点按 ↻ 重试。", "没有匹配的声音。", "你已没有 Nitro，「{name}」已暂停。请开通 Nitro 或选择默认声音。", "插件设置", "设置 → Valenced → Plugins → Join Soundboard", "忽略", "需要 Nitro", "没有 Nitro 时只能选择默认声音。", "试听已静音", "声音板已在音频设置中静音。", "无法试听", "Discord 无法在本地播放此声音。", "全部", "点按选择 · 长按试听", "加入时的声音"],
 };
 
-const S = isFrench()
-  ? {
-      tabAll: "Tout",
-      hint: "Touche pour choisir · maintiens pour écouter",
-      selectedTitle: "Son joué à l'arrivée",
-      enabledLabel: "Jouer à l'arrivée en vocal",
-      enabledSub: "Aussi au changement de salon",
-      noSound: "Aucun son choisi",
-      discordDefault: "Les sons Discord",
-      favoritesTitle: "Favoris",
-      recentTitle: "Récents",
-      nitroPack: "Sons Nitro",
-      pausedNoNitro: "En pause — Nitro requis",
-      delayLabel: "Délai",
-      searchPlaceholder: "Trouve le son parfait",
-      unavailable: "Indisponible",
-      nitroFooter: "Fais du bruit avec Nitro — sons de serveurs verrouillés",
-      emptyDefault: "Aucun son chargé. Touche ↻ pour réessayer.",
-      emptySearch: "Aucun son trouvé.",
-      nitroLostTitle: "Join Soundboard",
-      nitroLostBody: (name) =>
-        `Tu n'as plus Nitro : le soundboard « ${name} » a été désactivé automatiquement. Il restera coupé tant que Nitro n'est pas actif ou que tu ne choisis pas un son Discord de base.`,
-      ignore: "Ignorer",
-      openSettings: "Paramètres du plugin",
-      openSettingsFallback:
-        "Ouvre : Paramètres → Valenced → Plugins → Join Soundboard",
-      nitroLockedAlertTitle: "Nitro requis",
-      nitroLockedAlertBody:
-        "Sans Nitro, seuls les sons Discord de base peuvent être joués automatiquement.",
-      previewMutedTitle: "Aperçu muet",
-      previewMutedBody:
-        "Le volume soundboard est coupé dans les paramètres audio de Discord.",
-      previewErrTitle: "Aperçu impossible",
-      previewErrBody: (msg) => `Discord n'a pas pu lire ce son localement.\n${msg || ""}`,
-      previewBtn: "Aperçu",
-      clearBtn: "Retirer",
-      refreshBtn: "Rafraîchir",
-    }
-  : {
-      tabAll: "All",
-      hint: "Tap to select · hold to preview",
-      selectedTitle: "Join sound",
-      enabledLabel: "Play on voice join",
-      enabledSub: "Also when switching channels",
-      noSound: "No sound selected",
-      discordDefault: "Discord sounds",
-      favoritesTitle: "Favorites",
-      recentTitle: "Recent",
-      nitroPack: "Nitro sounds",
-      pausedNoNitro: "Paused — Nitro required",
-      delayLabel: "Delay",
-      searchPlaceholder: "Find the perfect sound",
-      unavailable: "Unavailable",
-      nitroFooter: "Make some noise with Nitro — server sounds locked",
-      emptyDefault: "No sounds loaded yet. Tap ↻ to refresh.",
-      emptySearch: "No matching sounds.",
-      nitroLostTitle: "Join Soundboard",
-      nitroLostBody: (name) =>
-        `You no longer have Nitro, so "${name}" has been automatically disabled. It will stay paused until you get Nitro again or pick a default Discord sound.`,
-      ignore: "Ignore",
-      openSettings: "Plugin Settings",
-      openSettingsFallback:
-        "Go to: Settings → Valenced → Plugins → Join Soundboard",
-      nitroLockedAlertTitle: "Nitro required",
-      nitroLockedAlertBody:
-        "Without Nitro, only default Discord sounds can be selected.",
-      previewMutedTitle: "Preview muted",
-      previewMutedBody:
-        "Soundboard audio is muted in Discord's audio settings.",
-      previewErrTitle: "Preview failed",
-      previewErrBody: (msg) => `Discord could not play this sound locally.\n${msg || ""}`,
-      previewBtn: "Preview",
-      clearBtn: "Clear",
-      refreshBtn: "Refresh",
-    };
+let S = {};
+const loadStrings = () => {
+  let locale = "";
+  try {
+    locale = valenced.discord.flux.getStore("LocaleStore")?.locale || "";
+  } catch {}
+  try {
+    locale = locale || Intl.DateTimeFormat().resolvedOptions().locale || "";
+  } catch {}
+  const list = LOCALES[String(locale).slice(0, 2).toLowerCase()] || LOCALES.en;
+  S = Object.fromEntries(STRING_KEYS.map((key, i) => [key, list[i]]));
+  const lost = S.nitroLostBody;
+  S.nitroLostBody = (name) => lost.replace("{name}", name);
+  S.nitroLostTitle = "Join Soundboard";
+};
 
 let cfg = Object.assign({}, DEFAULT_CFG);
 let storageHandle = null;
@@ -227,12 +179,14 @@ const toTwemojiCodePoint = (emoji) => {
   }
 };
 
-const getCustomEmojiUrl = (emojiId) => {
-  if (!emojiId) return null;
+const cleanId = (id) => (id && String(id) !== "0" ? String(id) : null);
+
+const getCustomEmojiUrls = (emojiId) => {
+  if (!emojiId) return [];
   const emojiStore = safeGet(() => valenced.discord.flux.getStore("EmojiStore"));
   const info = safeGet(() => emojiStore?.getCustomEmojiById?.(emojiId));
-  const ext = info?.animated ? "gif" : "png";
-  return `https://cdn.discordapp.com/emojis/${emojiId}.${ext}?size=64`;
+  const exts = info?.animated ? ["gif", "png", "webp"] : ["png", "webp", "gif"];
+  return exts.map((ext) => `https://cdn.discordapp.com/emojis/${emojiId}.${ext}?size=64`);
 };
 
 const normalizeConfig = (raw) => {
@@ -572,60 +526,69 @@ const fetchDefaultSounds = async (onDone) => {
 const stopPreview = () => {
   if (!lastPreviewSoundId) return;
   try {
-    getMod(MOD.SOUNDBOARD_ACTIONS)?.stopSoundLocally?.(lastPreviewSoundId);
+    soundActions?.stopSoundLocally?.(lastPreviewSoundId);
   } catch {}
   lastPreviewSoundId = null;
 };
 
-const previewSound = (sound, onPlayingChange) => {
+// Module ids move between Discord builds: if the known one is wrong, search for the function.
+let soundActions = null;
+const findSoundActions = () => {
+  if (soundActions) return soundActions;
+  const check = (m) =>
+    m && typeof m === "object" && Object.getOwnPropertyNames(m).includes("playSoundLocally") ? m : null;
+  const test = (id) => {
+    const m = getMod(id);
+    return safeGet(() => check(m)) || safeGet(() => check(Object.getOwnPropertyDescriptor(m, "default")?.value));
+  };
+  soundActions = test(MOD.SOUNDBOARD_ACTIONS) || null;
+  for (let id = 0; !soundActions && id < 30000; id++) soundActions = test(id) || null;
+  return soundActions;
+};
+
+// Shown when no player is found, so the right function name can be identified.
+const describeSoundModules = () =>
+  [MOD.SOUNDBOARD_ACTIONS, MOD.SOUNDBOARD_PLAYER]
+    .map((id) => {
+      const m = unwrapMod(id);
+      const names = safeGet(() => [
+        ...Object.getOwnPropertyNames(m),
+        ...Object.getOwnPropertyNames(Object.getPrototypeOf(m)),
+      ]) || [];
+      const useful = names.filter((n) => /play|sound|preview/i.test(n));
+      return `${id}: ${useful.join(", ") || "-"}`;
+    })
+    .join("\n");
+
+const previewSound = (sound, onPlayingChange, silent) => {
   if (!sound) return;
   const Alert = safeGet(() => valenced.react.ReactNative.Alert);
   const store = unwrapMod(MOD.SOUNDBOARD_STORE);
-  const acts = getMod(MOD.SOUNDBOARD_ACTIONS);
-  const player = unwrapMod(MOD.SOUNDBOARD_PLAYER);
-  const chId = getVoiceChannelId() || undefined;
-  const localMuted = Boolean(safeGet(() => store?.isLocalSoundboardMuted?.()));
-  const volMuted = Boolean(safeGet(() => store?.isSoundboardVolumeMuted?.()));
-
-  const info = {
-    soundId: String(sound.soundId),
-    inVoice: Boolean(chId),
-    localMuted,
-    volMuted,
-    hasPlayLocally: typeof acts?.playSoundLocally === "function",
-    hasPlayer: Boolean(player),
-    playerInit: safeGet(() => player?.isInitialized),
-    hasPlayerPlay: typeof player?._playSound === "function",
-    ret: null,
-    err: null,
-    step: null,
+  const fail = (title, message) => {
+    diag.lastPreview = message;
+    if (!silent) Alert?.alert?.(title, message);
   };
-  diag.lastPreview = info;
 
-  if (localMuted || volMuted) {
-    info.step = "muted";
-    Alert?.alert?.(S.previewMutedTitle, S.previewMutedBody);
+  if (safeGet(() => store?.isLocalSoundboardMuted?.()) || safeGet(() => store?.isSoundboardVolumeMuted?.())) {
+    fail(S.previewMutedTitle, S.previewMutedBody);
     return;
   }
 
   stopPreview();
-  const live = resolveLiveSound(sound);
+  const acts = findSoundActions();
+  if (!acts) {
+    fail(S.previewErrTitle, `${S.previewErrBody}\n\n${describeSoundModules()}`);
+    return;
+  }
 
   try {
-    if (typeof acts?.playSoundLocally === "function") {
-      info.step = "m11758.playSoundLocally";
-      const ret = acts.playSoundLocally(live, chId);
-      info.ret = ret === undefined ? "undefined" : typeof ret;
-      lastPreviewSoundId = String(live.soundId ?? sound.soundId);
-      if (onPlayingChange) onPlayingChange(lastPreviewSoundId);
-      return;
-    }
-    info.step = "missing";
-    Alert?.alert?.(S.previewErrTitle, S.previewErrBody("playSoundLocally introuvable"));
+    const live = resolveLiveSound(sound);
+    acts.playSoundLocally(live, getVoiceChannelId() || undefined);
+    lastPreviewSoundId = String(live.soundId ?? sound.soundId);
+    onPlayingChange?.(lastPreviewSoundId);
   } catch (e) {
-    info.err = String(e?.message || e);
-    diag.lastErr = "preview: " + info.err;
-    Alert?.alert?.(S.previewErrTitle, S.previewErrBody(info.err));
+    diag.lastErr = "preview: " + String(e?.message || e);
+    fail(S.previewErrTitle, `${S.previewErrBody}\n${e?.message || e}`);
   }
 };
 
@@ -646,8 +609,8 @@ const collectSounds = () => {
       name: String(raw.name || raw.soundId),
       guildId: gid,
       guildName: gid === defaultGid ? (isPack ? S.nitroPack : S.discordDefault) : getGuildName(gid),
-      emojiId: raw.emojiId ? String(raw.emojiId) : null,
-      emojiName: raw.emojiName ? String(raw.emojiName) : null,
+      emojiId: cleanId(raw.emojiId ?? raw.emoji_id ?? raw.emoji?.id),
+      emojiName: raw.emojiName || raw.emoji_name || raw.emoji?.name || null,
       volume: typeof raw.volume === "number" ? raw.volume : 1,
       available: raw.available !== false,
       isNitroPack: isPack,
@@ -920,37 +883,34 @@ function SoundEmoji({ emojiId, emojiName, size = 18 }) {
   const React = valenced.react.React;
   const h = React.createElement;
   const { Text, Image } = valenced.react.ReactNative;
-  const [failed, setFailed] = React.useState(false);
+  // Which URL we're on; keyed by emoji so a recycled card starts over.
+  const key = emojiId || emojiName || "";
+  const [fail, setFail] = React.useState({ key, count: 0 });
+  const count = fail.key === key ? fail.count : 0;
 
-  const customUrl = emojiId ? getCustomEmojiUrl(emojiId) : null;
-  const cp = !customUrl && emojiName ? toTwemojiCodePoint(emojiName) : "";
-  const twemojiUrl = cp ? `${TWEMOJI_BASE}${cp}.png` : null;
-  const uri = customUrl || twemojiUrl;
+  let urls = [];
+  if (emojiId) urls = getCustomEmojiUrls(emojiId);
+  else if (emojiName) {
+    const cp = toTwemojiCodePoint(emojiName);
+    if (cp) urls = [`${TWEMOJI_BASE}${cp}.png`];
+  }
 
-  React.useEffect(() => {
-    setFailed(false);
-  }, [uri]);
-
-  if (!emojiId && !emojiName) return null;
-
-  if (uri && !failed && typeof Image === "function") {
+  if (Image && urls[count]) {
     return h(Image, {
-      key: uri,
-      source: { uri },
+      key: urls[count],
+      source: { uri: urls[count] },
       resizeMode: "contain",
-      onError: () => setFailed(true),
+      onError: () => setFail({ key, count: count + 1 }),
       style: { width: size, height: size },
     });
   }
 
-  if (emojiName) {
-    return h(
-      Text,
-      { style: { fontSize: Math.max(12, size - 2), lineHeight: size + 2 } },
-      emojiName
-    );
-  }
-  return null;
+  // Unicode emoji as text, otherwise the speaker Discord shows for sounds without one.
+  return h(
+    Text,
+    { style: { fontSize: size - 2, lineHeight: size + 4 } },
+    !emojiId && emojiName ? emojiName : "🔊"
+  );
 }
 
 function TogglePill({ value, onToggle }) {
@@ -985,24 +945,93 @@ function TogglePill({ value, onToggle }) {
 
 // ---------- Settings UI ----------
 
+function SoundCardView({ sound, selected, playing, locked, columns, actions }) {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View, Text, Pressable } = valenced.react.ReactNative;
+  return h(
+    View,
+    { style: { width: `${100 / columns}%`, padding: 4 } },
+    h(
+      Pressable,
+      {
+        onPress: () => actions.current.select(sound),
+        onLongPress: () => sound.available && actions.current.preview(sound),
+        delayLongPress: 250,
+        android_ripple: { color: "rgba(255,255,255,0.10)" },
+        style: {
+          height: 52,
+          borderRadius: 12,
+          overflow: "hidden",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: 8,
+          borderWidth: 2,
+          borderColor: selected ? COLORS.blurple : "transparent",
+          backgroundColor: selected || playing ? COLORS.blurpleSoft : COLORS.cardBg,
+          opacity: locked || !sound.available ? 0.45 : 1,
+        },
+      },
+      h(
+        View,
+        { style: { marginRight: 6 } },
+        h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 18 })
+      ),
+      h(
+        Text,
+        {
+          numberOfLines: 2,
+          style: { color: COLORS.textPrimary, fontSize: 13, fontWeight: "600", flexShrink: 1, textAlign: "center" },
+        },
+        sound.name
+      ),
+      locked &&
+        h(
+          View,
+          { style: { position: "absolute", top: 4, right: 4 } },
+          h(LockIcon, { size: 9, color: "#FFFFFF" })
+        )
+    )
+  );
+}
+let SoundCard = null;
+
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { ScrollView, View, Text, Pressable, TextInput, Alert, Dimensions } =
+  const { ScrollView, FlatList, View, Text, Pressable, TextInput, Alert, Dimensions } =
     valenced.react.ReactNative;
+  loadStrings();
+  if (!SoundCard) SoundCard = React.memo(SoundCardView);
 
   api.jsonStorage.use();
   const current = normalizeConfig(api.jsonStorage.cache);
 
-  const [rev, setRev] = React.useState(0);
+  const [catalog, setCatalog] = React.useState(() => collectSounds());
+  const signatureRef = React.useRef("");
+  const reloadTimerRef = React.useRef(null);
+  const actionsRef = React.useRef(null);
   const [query, setQuery] = React.useState("");
   const [collapsed, setCollapsed] = React.useState({});
   const [tab, setTab] = React.useState("__all");
   const [playingId, setPlayingId] = React.useState(null);
   const playingTimerRef = React.useRef(null);
 
-  const bump = React.useCallback(() => setRev((x) => x + 1), []);
+  // Store events come in bursts: group them, and only re-render if the sounds changed.
+  const bump = React.useCallback(() => {
+    if (reloadTimerRef.current) return;
+    reloadTimerRef.current = setTimeout(() => {
+      reloadTimerRef.current = null;
+      const next = collectSounds();
+      const signature = JSON.stringify(next);
+      if (signature === signatureRef.current) return;
+      signatureRef.current = signature;
+      setCatalog(next);
+    }, 250);
+  }, []);
   const refresh = () => {
+    soundActions = null;
     fetchSounds();
     fetchDefaultSounds(bump);
     bump();
@@ -1022,13 +1051,13 @@ function Settings({ api }) {
     return () => {
       stopPreview();
       if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
+      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
       try { store?.removeChangeListener?.(bump); } catch {}
       try { events.forEach((e) => flux?.unsubscribe?.(e, bump)); } catch {}
     };
   }, []);
 
   const hasNitro = Boolean(hasNitroForSoundboard(getCurrentUser()));
-  const catalog = React.useMemo(() => collectSounds(), [rev]);
   const q = query.trim().toLowerCase();
   const matches = (sound) =>
     !q ||
@@ -1048,7 +1077,7 @@ function Settings({ api }) {
     } catch {}
   };
 
-  const triggerPreview = (sound) => {
+  const triggerPreview = (sound, silent) => {
     previewSound(sound, (id) => {
       setPlayingId(id);
       if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
@@ -1056,7 +1085,7 @@ function Settings({ api }) {
         playingTimerRef.current = null;
         setPlayingId(null);
       }, 2200);
-    });
+    }, silent);
   };
 
   const selectSound = (sound) => {
@@ -1067,8 +1096,9 @@ function Settings({ api }) {
     if (!sound.available) return;
     const { available, ...meta } = sound;
     updateCfg({ sound: meta, nitroBlocked: false });
-    triggerPreview(sound);
+    triggerPreview(sound, true);
   };
+  actionsRef.current = { select: selectSound, preview: triggerPreview };
 
   const ripple = { color: "rgba(255,255,255,0.10)" };
   const card = {
@@ -1116,64 +1146,6 @@ function Settings({ api }) {
       },
       child
     );
-
-  const renderSound = (sound, key) => {
-    const selected = current.sound?.soundId === sound.soundId;
-    const playing = playingId === sound.soundId;
-    const locked = !hasNitro && soundRequiresNitro(sound);
-    return h(
-      View,
-      { key, style: { width: `${100 / columns}%`, padding: 4 } },
-      h(
-        Pressable,
-        {
-          onPress: () => selectSound(sound),
-          onLongPress: () => sound.available && triggerPreview(sound),
-          delayLongPress: 250,
-          android_ripple: ripple,
-          style: ({ pressed }) => ({
-            height: 52,
-            borderRadius: 12,
-            overflow: "hidden",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: 8,
-            borderWidth: 2,
-            borderColor: selected ? COLORS.blurple : "transparent",
-            backgroundColor: selected || playing ? COLORS.blurpleSoft : COLORS.cardBg,
-            opacity: locked || !sound.available ? 0.45 : pressed ? 0.7 : 1,
-          }),
-        },
-        (sound.emojiId || sound.emojiName) &&
-          h(
-            View,
-            { style: { marginRight: 6 } },
-            h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 18 })
-          ),
-        h(
-          Text,
-          {
-            numberOfLines: 2,
-            style: {
-              color: COLORS.textPrimary,
-              fontSize: 13,
-              fontWeight: "600",
-              flexShrink: 1,
-              textAlign: "center",
-            },
-          },
-          sound.name
-        ),
-        locked &&
-          h(
-            View,
-            { style: { position: "absolute", top: 4, right: 4 } },
-            h(LockIcon, { size: 9, color: "#FFFFFF" })
-          )
-      )
-    );
-  };
 
   // Every section available, in Discord's order. Locked ones go last.
   const sections = [
@@ -1246,57 +1218,64 @@ function Settings({ api }) {
     );
   };
 
-  const renderSection = (x) => {
+  const rows = [];
+  for (const x of visible) {
     const open = Boolean(q) || activeTab !== "__all" || !collapsed[x.key];
+    rows.push({ key: `h:${x.key}`, section: x, open });
+    if (!open) continue;
+    if (!x.sounds.length) rows.push({ key: `e:${x.key}` });
+    for (let i = 0; i < x.sounds.length; i += columns) {
+      rows.push({ key: `r:${x.key}:${i}`, sounds: x.sounds.slice(i, i + columns) });
+    }
+  }
+
+  const renderRow = ({ item }) => {
+    if (item.sounds) {
+      return h(
+        View,
+        { style: { flexDirection: "row", paddingHorizontal: 8 } },
+        item.sounds.map((sound) =>
+          h(SoundCard, {
+            key: sound.soundId,
+            sound,
+            columns,
+            actions: actionsRef,
+            selected: current.sound?.soundId === sound.soundId,
+            playing: playingId === sound.soundId,
+            locked: !hasNitro && soundRequiresNitro(sound),
+          })
+        )
+      );
+    }
+    const x = item.section;
+    if (!x) {
+      return h(Text, { style: { color: COLORS.textMuted, fontSize: 13, paddingHorizontal: 12 } }, S.emptyDefault);
+    }
     return h(
-      View,
-      { key: x.key, style: { marginBottom: 12 } },
+      Pressable,
+      {
+        onPress: () => setCollapsed((prev) => Object.assign({}, prev, { [x.key]: !prev[x.key] })),
+        style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 },
+      },
+      sectionIcon(x, 20),
       h(
-        Pressable,
+        Text,
         {
-          onPress: () => setCollapsed((prev) => Object.assign({}, prev, { [x.key]: !prev[x.key] })),
-          style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 6 },
+          numberOfLines: 1,
+          style: { color: COLORS.textSecondary, fontSize: 14, fontWeight: "700", marginLeft: 8, flexShrink: 1 },
         },
-        sectionIcon(x, 20),
-        h(
-          Text,
-          {
-            numberOfLines: 1,
-            style: {
-              color: COLORS.textSecondary,
-              fontSize: 14,
-              fontWeight: "700",
-              marginLeft: 8,
-              flexShrink: 1,
-            },
-          },
-          x.title
-        ),
-        h(Text, { style: { color: COLORS.textMuted, fontSize: 14, marginLeft: 6 } }, open ? "⌄" : "›")
+        x.title
       ),
-      open &&
-        (x.sounds.length
-          ? h(
-              View,
-              { style: { flexDirection: "row", flexWrap: "wrap" } },
-              x.sounds.map((s) => renderSound(s, `${x.key}:${s.soundId}`))
-            )
-          : h(
-              Text,
-              { style: { color: COLORS.textMuted, fontSize: 13, padding: 4 } },
-              S.emptyDefault
-            ))
+      h(Text, { style: { color: COLORS.textMuted, fontSize: 14, marginLeft: 6 } }, item.open ? "⌄" : "›")
     );
   };
 
   const selected = current.sound;
 
-  return h(
-    ScrollView,
-    {
-      keyboardShouldPersistTaps: "handled",
-      contentContainerStyle: { paddingTop: 12, paddingBottom: 32 },
-    },
+  // An element (not a component) so the search field keeps focus between renders.
+  const header = h(
+    View,
+    null,
     current.nitroBlocked &&
       selected &&
       h(
@@ -1463,21 +1442,26 @@ function Settings({ api }) {
       },
       [{ key: "__all", title: S.tabAll }, ...sections].map(renderTab)
     ),
-    h(
-      View,
-      { style: { paddingHorizontal: 8 } },
-      visible.map(renderSection),
-      q && !visible.length
-        ? h(Text, { style: { color: COLORS.textMuted, textAlign: "center", marginTop: 24 } }, S.emptySearch)
-        : null
-    ),
-    !hasNitro &&
-      h(
-        Text,
-        { style: { color: COLORS.textMuted, fontSize: 12, textAlign: "center", marginTop: 8 } },
-        S.nitroFooter
-      )
   );
+
+  // FlatList only mounts the rows near the screen, which is what keeps scrolling smooth.
+  return h(FlatList, {
+    data: rows,
+    renderItem: renderRow,
+    keyExtractor: (item) => item.key,
+    ListHeaderComponent: header,
+    ListEmptyComponent: q
+      ? h(Text, { style: { color: COLORS.textMuted, textAlign: "center", marginTop: 24 } }, S.emptySearch)
+      : null,
+    ListFooterComponent: !hasNitro
+      ? h(Text, { style: { color: COLORS.textMuted, fontSize: 12, textAlign: "center", marginTop: 12 } }, S.nitroFooter)
+      : null,
+    initialNumToRender: 8,
+    maxToRenderPerBatch: 6,
+    windowSize: 7,
+    keyboardShouldPersistTaps: "handled",
+    contentContainerStyle: { paddingTop: 12, paddingBottom: 32 },
+  });
 }
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
@@ -1486,6 +1470,7 @@ exports.default = plugin({
   jsonStorage: { load: true, default: DEFAULT_CFG },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage }) {
+    loadStrings();
     storageHandle = jsonStorage;
     storageReady = false;
     nitroAlertShown = false;
