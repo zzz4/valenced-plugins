@@ -31,15 +31,15 @@
     "zeno.join-soundboard": {
       "name": "Join Soundboard",
       "description": "Automatically plays a chosen soundboard sound when you join or switch voice channels.",
-      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.1.7"
       },
       "versions": {
         "1.1.7": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.join-soundboard@1.1.7.zip",
-          "sha256": "769916fdf80c9357bb83f228a1e8b9693739bd46d44454320d2c11b7f13e9fa4",
-          "size": 18902,
+          "sha256": "e36e43732884938facb7ea13eed912ec35835ce946fd8a533e878d860f7b0e83",
+          "size": 18882,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -79,15 +79,15 @@
     "zeno.raw-markdown": {
       "name": "Raw Markdown",
       "description": "Disable specific markdown formatting and show raw text instead.",
-      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.0.8"
       },
       "versions": {
         "1.0.8": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.raw-markdown@1.0.8.zip",
-          "sha256": "1b9ec02d224d62cc2c286e454f3cb1733e0dd17baf484ee21071a50934825e50",
-          "size": 5092,
+          "sha256": "9051baeb52c0ff6b13f89608af9feaafd195534d1fff0de48afc35ffe1c57c93",
+          "size": 5073,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

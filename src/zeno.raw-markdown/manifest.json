@@ -3,7 +3,7 @@
   "id": "zeno.raw-markdown",
   "name": "Raw Markdown",
   "description": "Disable specific markdown formatting and show raw text instead.",
-  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
   "icon": "TextIcon",
   "version": "1.0.8",
   "dependencies": {
