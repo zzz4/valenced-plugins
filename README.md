@@ -80,6 +80,8 @@ https://zzz4.github.io/valenced-plugins/index.json
 - Follows your Discord language (30 languages, English fallback).
 
 </details>
+
+<details>
 <summary><b>Raw Markdown</b> : disables specific Markdown formatting and shows raw text instead</summary>
 
 - Pick which formatting rules to show as raw text. All toggles are enabled by default; turn one off to keep Discord's normal formatting.
@@ -88,5 +90,17 @@ https://zzz4.github.io/valenced-plugins/index.json
 - **Code & Quotes**: Inline Code (`` `code` ``), Code Blocks (```` ```code``` ````), single-line Block Quotes (`>`), and multi-line Block Quotes (`>>>`).
 - Settings show a raw-to-formatted preview under each toggle.
 - Applies to Discord's Markdown rule sets (messages, topics, guild events, and previews) with automatic retry if modules load late. Reopening a channel refreshes already cached messages.
+
+</details>
+
+<details>
+<summary><b>Join Soundboard</b> : plays a chosen soundboard sound when you join or switch voice channels</summary>
+
+- Requires Valenced 1.4.0 or newer.
+- Discord-style picker: favorites, recent, default, Nitro and server sounds, with swipe between pages and search.
+- Tap a sound to select it, hold to preview it locally.
+- Adjustable delay before playing (0, 0.3, 0.5, 0.8, 1.2 or 2 s).
+- Without Nitro, only default Discord sounds can be selected. If you lose Nitro, a server or Nitro sound is paused.
+- Follows your Discord language (13 languages, English fallback).
 
 </details>
