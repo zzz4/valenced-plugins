@@ -80,3 +80,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 - Follows your Discord language (30 languages, English fallback).
 
 </details>
+<summary><b>Raw Markdown</b> : disables specific Markdown formatting and shows raw text instead</summary>
+
+- Pick which formatting rules to show as raw text. All toggles are enabled by default; turn one off to keep Discord's normal formatting.
+- **Text Formatting**: Italic (`*text*` / `_text_`), Bold (`**text**`), Underline (`__text__`), Strikethrough (`~~text~~`), and Spoiler (`||text||`). Combined styles (like `***bold italic***` or `__**underline bold**__`) follow the individual toggles.
+- **Organizational**: Headers (`#`, `##`, `###`), Subtext (`-#`), Masked Links (`[label](https://...)`), Unordered Lists (`-` / `*`), and Ordered Lists (`1.`).
+- **Code & Quotes**: Inline Code (`` `code` ``), Code Blocks (```` ```code``` ````), single-line Block Quotes (`>`), and multi-line Block Quotes (`>>>`).
+- Settings show a raw-to-formatted preview under each toggle.
+- Applies to Discord's Markdown rule sets (messages, topics, guild events, and previews) with automatic retry if modules load late. Reopening a channel refreshes already cached messages.
+
+</details>
