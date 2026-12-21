@@ -75,14 +75,18 @@ let cfg = {
   disabled: Object.assign({}, DEFAULT_DISABLED),
 };
 
+let pluginRef = null;
 let ruleBackups = [];
+let fnBackups = [];
 let retryTimer = null;
+let allRuleSetsReady = false;
 
 const diag = {
   startRuns: 0,
   retries: 0,
   patchedSets: [],
   patchedCount: 0,
+  m8501Calls: 0,
   hits: 0,
   lastHit: null,
   lastErr: null,
@@ -183,11 +187,41 @@ const patchRulesObject = (label, rulesObj) => {
   return added;
 };
 
+const patchEntry = (label, obj, key, onCall) => {
+  if (!obj || typeof obj !== "object") return false;
+  const d = safeGet(() => Object.getOwnPropertyDescriptor(obj, key));
+  if (!d || typeof d.value !== "function") return false;
+  if (d.value.__zenoRawMd) return true;
+  if (!d.writable && !d.configurable) return false;
+  const orig = d.value;
+  const wrapped = function () {
+    if (onCall) onCall();
+    return orig.apply(this, arguments);
+  };
+  wrapped.__zenoRawMd = true;
+  try {
+    Object.defineProperty(obj, key, {
+      value: wrapped,
+      writable: true,
+      configurable: true,
+      enumerable: d.enumerable,
+    });
+    fnBackups.push({ obj, key, desc: d, orig });
+    if (diag.patchedSets.indexOf(label) === -1) {
+      diag.patchedSets.push(label);
+    }
+    return true;
+  } catch (e) {
+    diag.lastErr = label + ": " + String(e?.message || e);
+    return false;
+  }
+};
+
 function applyPatches() {
   const metro = safeGet(() => valenced.modules.metro);
   if (!metro || typeof metro.getInitializedModuleExports !== "function") {
     diag.lastErr = "metro unavailable";
-    return { hasDmd: false, hasSmd: false, hasMsgRules: false };
+    return { hasDmd: false, hasSmd: false, hasMsgRules: false, hasM8501: false };
   }
 
   const smd = safeGet(() => metro.getInitializedModuleExports(2073));
@@ -195,6 +229,7 @@ function applyPatches() {
   const dmd = dmdWrap?.default || dmdWrap;
   const msgRulesWrap = safeGet(() => metro.getInitializedModuleExports(6674));
   const msgRules = msgRulesWrap?.default || msgRulesWrap;
+  const m8501 = safeGet(() => metro.getInitializedModuleExports(8501));
 
   if (dmd) {
     patchRulesObject("dmd.default", dmd.defaultRules);
@@ -221,11 +256,28 @@ function applyPatches() {
     patchRulesObject("m6674.POLL_RULES", msgRules.POLL_RULES);
   }
 
-  return {
-    hasDmd: Boolean(dmd?.defaultRules),
-    hasSmd: Boolean(smd?.defaultRules),
-    hasMsgRules: Boolean(msgRules?.RULES),
-  };
+  const hasM8501 = patchEntry("m8501.parseMessageMarkup", m8501, "parseMessageMarkup", () => {
+    diag.m8501Calls++;
+    if (!allRuleSetsReady) ensurePatched();
+  });
+
+  if (dmd) {
+    patchEntry("dmd.parseInlineReplyToAST", dmd, "parseInlineReplyToAST", () => {
+      if (!allRuleSetsReady) ensurePatched();
+    });
+  }
+
+  const hasDmd = Boolean(dmd?.defaultRules);
+  const hasSmd = Boolean(smd?.defaultRules);
+  const hasMsgRules = Boolean(msgRules?.RULES);
+  allRuleSetsReady = hasDmd && hasSmd && hasMsgRules;
+
+  return { hasDmd, hasSmd, hasMsgRules, hasM8501 };
+}
+
+function ensurePatched() {
+  if (allRuleSetsReady) return;
+  applyPatches();
 }
 
 function clearRetry() {
@@ -241,32 +293,44 @@ function startPlugin() {
   diag.retries = 0;
   diag.patchedSets = [];
   diag.patchedCount = 0;
+  diag.m8501Calls = 0;
   diag.hits = 0;
   diag.lastHit = null;
   diag.lastErr = null;
+  allRuleSetsReady = false;
   globalThis.__zenoRawMd = diag;
 
   const status = applyPatches();
   resetPreviewCache();
 
-  if (!status.hasDmd || !status.hasSmd || !status.hasMsgRules) {
+  if (!status.hasDmd || !status.hasSmd || !status.hasMsgRules || !status.hasM8501) {
     retryTimer = setInterval(() => {
       diag.retries++;
       const s = applyPatches();
-      if ((s.hasDmd && s.hasSmd && s.hasMsgRules) || diag.retries >= 20) {
+      if ((s.hasDmd && s.hasSmd && s.hasMsgRules && s.hasM8501) || diag.retries >= 200) {
         clearRetry();
       }
-    }, 500);
+    }, 50);
   }
 }
 
 function stopPlugin() {
   clearRetry();
+  for (let i = fnBackups.length - 1; i >= 0; i--) {
+    const b = fnBackups[i];
+    try {
+      Object.defineProperty(b.obj, b.key, b.desc);
+    } catch {
+      try { b.obj[b.key] = b.orig; } catch {}
+    }
+  }
+  fnBackups = [];
   for (let i = 0; i < ruleBackups.length; i++) {
     const b = ruleBackups[i];
     try { b.rule.parse = b.orig; } catch {}
   }
   ruleBackups = [];
+  allRuleSetsReady = false;
   diag.patchedCount = 0;
   resetPreviewCache();
   if (globalThis.__zenoRawMd === diag) {
@@ -302,6 +366,9 @@ function Settings({ api }) {
       const res = api.jsonStorage.set(next);
       if (res && typeof res.catch === "function") res.catch(() => {});
     } catch {}
+    try {
+      pluginRef?.requireReload?.();
+    } catch {}
   };
 
   return h(
@@ -313,7 +380,7 @@ function Settings({ api }) {
       TableRow
         ? h(TableRow, {
             label: "Reload Discord",
-            subLabel: "Updates already-open chats immediately (or just switch channels)",
+            subLabel: "Apply changes to already-open chats (toggling a switch requires a reload)",
             onPress: reloadDiscord,
           })
         : h(
@@ -326,7 +393,7 @@ function Settings({ api }) {
             h(
               Text,
               { style: { color: "#B5BAC1", fontSize: 13, marginTop: 2 } },
-              "Updates already-open chats immediately (or just switch channels)"
+              "Apply changes to already-open chats (toggling a switch requires a reload)"
             )
           )
     ),
@@ -381,6 +448,8 @@ exports.default = plugin({
   jsonStorage: { load: true, default: DEFAULT_CFG },
   SettingsComponent: Settings,
   start({ cleanup, plugin: self, jsonStorage }) {
+    pluginRef = self;
+
     const safeSave = (val) => {
       try {
         const res = jsonStorage.set(val);
@@ -412,6 +481,7 @@ exports.default = plugin({
     }
     cleanup(() => {
       try { self?.requireReload?.(); } catch (e) {}
+      pluginRef = null;
     });
 
     try {
