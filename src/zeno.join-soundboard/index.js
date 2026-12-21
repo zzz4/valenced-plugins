@@ -1169,7 +1169,7 @@ function Settings({ api }) {
   const panRef = React.useRef(null);
   if (!panRef.current) {
     const isSwipe = (_, g) =>
-      pagerRef.current.enabled && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.8;
+      pagerRef.current.enabled && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
     const neighbour = (dx) => {
       const { keys, active } = pagerRef.current;
       return keys[keys.indexOf(active) + (dx < 0 ? 1 : -1)];
@@ -1182,7 +1182,7 @@ function Settings({ api }) {
       onPanResponderMove: (_, g) => dragX.current.setValue(neighbour(g.dx) ? g.dx : g.dx / 4),
       onPanResponderRelease: (_, g) => {
         const key = neighbour(g.dx);
-        if (key && (Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.5)) {
+        if (key && (Math.abs(g.dx) > 30 || Math.abs(g.vx) > 0.2)) {
           pagerRef.current.go(key, g.dx < 0 ? 1 : -1);
         } else slide(0, 150);
       },
@@ -1195,6 +1195,7 @@ function Settings({ api }) {
       Object.assign({ collapsable: false, style }, panRef.current.panHandlers),
       h(Animated.View, { style: { transform: [{ translateX: dragX.current }] } }, child)
     );
+  const fill = { flexGrow: 1 };
 
   const sectionIcon = (x, size) => {
     if (x.discord) return h(DiscordBadge, { size });
@@ -1496,7 +1497,7 @@ function Settings({ api }) {
     renderItem: renderRow,
     keyExtractor: (item) => item.key,
     ListHeaderComponent: header,
-    // Tall enough to swipe on short pages and to keep the bar stuck when changing page.
+    // Fills the visible space under short pages so it can be swiped, without adding scroll.
     ListFooterComponent: swipeable(
       h(
         View,
@@ -1508,13 +1509,14 @@ function Settings({ api }) {
           ? h(Text, { style: { color: COLORS.textMuted, fontSize: 12, textAlign: "center", marginTop: 12 } }, S.nitroFooter)
           : null
       ),
-      { minHeight: Math.round((safeGet(() => Dimensions?.get?.("window")?.height) || 780) * 0.65) }
+      fill
     ),
+    ListFooterComponentStyle: fill,
     initialNumToRender: 8,
     maxToRenderPerBatch: 6,
     windowSize: 7,
     keyboardShouldPersistTaps: "handled",
-    contentContainerStyle: { paddingTop: 12 },
+    contentContainerStyle: { flexGrow: 1, paddingTop: 12, paddingBottom: 16 },
   });
 }
 
