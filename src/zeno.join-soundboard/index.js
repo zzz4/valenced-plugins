@@ -415,6 +415,8 @@ const sendSoundToChannel = (channelId) => {
     if (p && typeof p.then === "function") {
       p.then((res) => {
         diag.lastHttpStatus = res?.status ?? 200;
+        // Discord only plays your own sound through this action.
+        safeGet(() => unwrapMod(MOD.FLUX).dispatch({ type: "GUILD_SOUNDBOARD_SOUND_PLAY_LOCALLY", sound: live, channelId }));
       }).catch((err) => {
         diag.lastHttpStatus = err?.status ?? null;
         diag.lastErr = "http: " + String(err?.body?.message || err?.message || err);
@@ -963,7 +965,7 @@ let SoundCard = null;
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { ScrollView, FlatList, View, Text, Pressable, TextInput, Alert, Dimensions } =
+  const { ScrollView, FlatList, View, Text, Pressable, TextInput, Alert, Dimensions, PanResponder, Animated } =
     valenced.react.ReactNative;
   loadStrings();
   if (!SoundCard) SoundCard = React.memo(SoundCardView);
@@ -976,8 +978,14 @@ function Settings({ api }) {
   const reloadTimerRef = React.useRef(null);
   const actionsRef = React.useRef(null);
   const [query, setQuery] = React.useState("");
-  const [collapsed, setCollapsed] = React.useState({});
-  const [tab, setTab] = React.useState("__all");
+  const [tab, setTab] = React.useState("__defaults");
+  const listRef = React.useRef(null);
+  const barRef = React.useRef(null);
+  const scrollYRef = React.useRef(0);
+  const headerHeightRef = React.useRef(0);
+  const pagerRef = React.useRef({ keys: [], active: null, enabled: false, go: null });
+  const dragX = React.useRef(null);
+  if (!dragX.current) dragX.current = new Animated.Value(0);
   const [playingId, setPlayingId] = React.useState(null);
   const playingTimerRef = React.useRef(null);
 
@@ -1123,15 +1131,70 @@ function Settings({ api }) {
     })),
   ].filter((x) => x.sounds.length || x.key === "__defaults");
 
-  const activeTab = sections.some((x) => x.key === tab) ? tab : "__all";
+  // One page per source: favorites, recent, Discord, Nitro, then each server.
+  const activeTab = sections.some((x) => x.key === tab) ? tab : "__defaults";
+  const activeIndex = sections.findIndex((x) => x.key === activeTab);
+  const page = sections[activeIndex];
 
-  // A search always covers everything, without duplicating favorites/recent.
-  const visible = sections
-    .filter((x) =>
-      q ? x.key !== "__favs" && x.key !== "__recent" : activeTab === "__all" || x.key === activeTab
-    )
-    .map((x) => Object.assign({}, x, { sounds: x.sounds.filter(matches) }))
-    .filter((x) => x.sounds.length || (!q && x.key === "__defaults"));
+  // A search covers every page, without duplicating favorites/recent.
+  const visible = q
+    ? sections
+        .filter((x) => x.key !== "__favs" && x.key !== "__recent")
+        .map((x) => Object.assign({}, x, { sounds: x.sounds.filter(matches) }))
+        .filter((x) => x.sounds.length)
+    : [page];
+
+  const slide = (toValue, duration, done) =>
+    Animated.timing(dragX.current, { toValue, duration, useNativeDriver: true }).start(done);
+
+  // direction: 1 = next page (content leaves to the left), -1 = previous.
+  const goTo = (key, direction) => {
+    const show = () => {
+      setQuery("");
+      setTab(key);
+      // Keep the server bar stuck and start the new page at its top.
+      if (scrollYRef.current > headerHeightRef.current) {
+        listRef.current?.scrollToOffset?.({ offset: headerHeightRef.current, animated: false });
+      }
+      const index = sections.findIndex((x) => x.key === key);
+      barRef.current?.scrollTo?.({ x: Math.max(0, index * 52 - winW / 2 + 34), animated: true });
+      dragX.current.setValue(direction * winW);
+      slide(0, 180);
+    };
+    if (key !== activeTab) slide(-direction * winW, 120, show);
+  };
+  pagerRef.current = { keys: sections.map((x) => x.key), active: activeTab, enabled: !q, go: goTo };
+
+  // Only claims clearly horizontal gestures, so vertical scrolling and taps still work.
+  const panRef = React.useRef(null);
+  if (!panRef.current) {
+    const isSwipe = (_, g) =>
+      pagerRef.current.enabled && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.8;
+    const neighbour = (dx) => {
+      const { keys, active } = pagerRef.current;
+      return keys[keys.indexOf(active) + (dx < 0 ? 1 : -1)];
+    };
+    panRef.current = PanResponder.create({
+      onMoveShouldSetPanResponder: isSwipe,
+      onMoveShouldSetPanResponderCapture: isSwipe,
+      onPanResponderTerminationRequest: () => false,
+      // Resists at the first and last page.
+      onPanResponderMove: (_, g) => dragX.current.setValue(neighbour(g.dx) ? g.dx : g.dx / 4),
+      onPanResponderRelease: (_, g) => {
+        const key = neighbour(g.dx);
+        if (key && (Math.abs(g.dx) > 70 || Math.abs(g.vx) > 0.5)) {
+          pagerRef.current.go(key, g.dx < 0 ? 1 : -1);
+        } else slide(0, 150);
+      },
+      onPanResponderTerminate: () => slide(0, 150),
+    });
+  }
+  const swipeable = (child, style) =>
+    h(
+      View,
+      Object.assign({ collapsable: false, style }, panRef.current.panHandlers),
+      h(Animated.View, { style: { transform: [{ translateX: dragX.current }] } }, child)
+    );
 
   const sectionIcon = (x, size) => {
     if (x.discord) return h(DiscordBadge, { size });
@@ -1143,7 +1206,7 @@ function Settings({ api }) {
     );
   };
 
-  const renderTab = (x) => {
+  const renderTab = (x, index) => {
     const active = !q && activeTab === x.key;
     return h(
       Pressable,
@@ -1151,7 +1214,7 @@ function Settings({ api }) {
         key: `tab:${x.key}`,
         onPress: () => {
           setQuery("");
-          setTab(x.key);
+          goTo(x.key, index > activeIndex ? 1 : -1);
         },
         accessibilityLabel: x.title,
         android_ripple: ripple,
@@ -1167,9 +1230,7 @@ function Settings({ api }) {
           justifyContent: "center",
         },
       },
-      x.key === "__all"
-        ? h(Text, { style: { color: COLORS.textPrimary, fontSize: 12, fontWeight: "700" } }, x.title)
-        : sectionIcon(x, 30),
+      sectionIcon(x, 30),
       x.locked &&
         h(
           View,
@@ -1179,11 +1240,10 @@ function Settings({ api }) {
     );
   };
 
-  const rows = [];
+  // The first row is the server bar; it sticks to the top while scrolling.
+  const rows = [{ key: "bar", bar: true }];
   for (const x of visible) {
-    const open = Boolean(q) || activeTab !== "__all" || !collapsed[x.key];
-    rows.push({ key: `h:${x.key}`, section: x, open });
-    if (!open) continue;
+    rows.push({ key: `h:${x.key}`, section: x });
     if (!x.sounds.length) rows.push({ key: `e:${x.key}` });
     for (let i = 0; i < x.sounds.length; i += columns) {
       rows.push({ key: `r:${x.key}:${i}`, sounds: x.sounds.slice(i, i + columns) });
@@ -1191,43 +1251,69 @@ function Settings({ api }) {
   }
 
   const renderRow = ({ item }) => {
-    if (item.sounds) {
+    if (item.bar) {
       return h(
         View,
-        { style: { flexDirection: "row", paddingHorizontal: 8 } },
-        item.sounds.map((sound) =>
-          h(SoundCard, {
-            key: sound.soundId,
-            sound,
-            columns,
-            actions: actionsRef,
-            selected: current.sound?.soundId === sound.soundId,
-            playing: playingId === sound.soundId,
-            locked: !hasNitro && soundRequiresNitro(sound),
-          })
+        {
+          style: {
+            paddingVertical: 8,
+            backgroundColor: COLORS.panelBg,
+            borderBottomWidth: 1,
+            borderBottomColor: COLORS.divider,
+          },
+        },
+        h(
+          ScrollView,
+          {
+            ref: barRef,
+            horizontal: true,
+            showsHorizontalScrollIndicator: false,
+            keyboardShouldPersistTaps: "handled",
+            contentContainerStyle: { paddingHorizontal: 12 },
+          },
+          sections.map(renderTab)
+        )
+      );
+    }
+    if (item.sounds) {
+      return swipeable(
+        h(
+          View,
+          { style: { flexDirection: "row", paddingHorizontal: 8 } },
+          item.sounds.map((sound) =>
+            h(SoundCard, {
+              key: sound.soundId,
+              sound,
+              columns,
+              actions: actionsRef,
+              selected: current.sound?.soundId === sound.soundId,
+              playing: playingId === sound.soundId,
+              locked: !hasNitro && soundRequiresNitro(sound),
+            })
+          )
         )
       );
     }
     const x = item.section;
     if (!x) {
-      return h(Text, { style: { color: COLORS.textMuted, fontSize: 13, paddingHorizontal: 12 } }, S.emptyDefault);
+      return swipeable(
+        h(Text, { style: { color: COLORS.textMuted, fontSize: 13, paddingHorizontal: 12 } }, S.emptyDefault)
+      );
     }
-    return h(
-      Pressable,
-      {
-        onPress: () => setCollapsed((prev) => Object.assign({}, prev, { [x.key]: !prev[x.key] })),
-        style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 },
-      },
-      sectionIcon(x, 20),
+    return swipeable(
       h(
-        Text,
-        {
-          numberOfLines: 1,
-          style: { color: COLORS.textSecondary, fontSize: 14, fontWeight: "700", marginLeft: 8, flexShrink: 1 },
-        },
-        x.title
-      ),
-      h(Text, { style: { color: COLORS.textMuted, fontSize: 14, marginLeft: 6 } }, item.open ? "⌄" : "›")
+        View,
+        { style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 } },
+        sectionIcon(x, 20),
+        h(
+          Text,
+          {
+            numberOfLines: 1,
+            style: { color: COLORS.textSecondary, fontSize: 14, fontWeight: "700", marginLeft: 8, flexShrink: 1 },
+          },
+          x.title
+        )
+      )
     );
   };
 
@@ -1236,7 +1322,11 @@ function Settings({ api }) {
   // An element (not a component) so the search field keeps focus between renders.
   const header = h(
     View,
-    null,
+    {
+      onLayout: (e) => {
+        headerHeightRef.current = e.nativeEvent.layout.height + 12;
+      },
+    },
     current.nitroBlocked &&
       selected &&
       h(
@@ -1391,36 +1481,40 @@ function Settings({ api }) {
         COLORS.cardBg
       )
     ),
-    h(
-      ScrollView,
-      {
-        horizontal: true,
-        showsHorizontalScrollIndicator: false,
-        keyboardShouldPersistTaps: "handled",
-        style: { marginBottom: 8 },
-        contentContainerStyle: { paddingHorizontal: 12 },
-      },
-      [{ key: "__all", title: S.tabAll }, ...sections].map(renderTab)
-    ),
   );
 
   // FlatList only mounts the rows near the screen, which is what keeps scrolling smooth.
   return h(FlatList, {
+    ref: listRef,
     data: rows,
+    stickyHeaderIndices: [1], // 0 is the settings header
+    removeClippedSubviews: false,
+    onScroll: (e) => {
+      scrollYRef.current = e.nativeEvent.contentOffset.y;
+    },
+    scrollEventThrottle: 32,
     renderItem: renderRow,
     keyExtractor: (item) => item.key,
     ListHeaderComponent: header,
-    ListEmptyComponent: q
-      ? h(Text, { style: { color: COLORS.textMuted, textAlign: "center", marginTop: 24 } }, S.emptySearch)
-      : null,
-    ListFooterComponent: !hasNitro
-      ? h(Text, { style: { color: COLORS.textMuted, fontSize: 12, textAlign: "center", marginTop: 12 } }, S.nitroFooter)
-      : null,
+    // Tall enough to swipe on short pages and to keep the bar stuck when changing page.
+    ListFooterComponent: swipeable(
+      h(
+        View,
+        null,
+        q && !visible.length
+          ? h(Text, { style: { color: COLORS.textMuted, textAlign: "center", marginTop: 24 } }, S.emptySearch)
+          : null,
+        !hasNitro
+          ? h(Text, { style: { color: COLORS.textMuted, fontSize: 12, textAlign: "center", marginTop: 12 } }, S.nitroFooter)
+          : null
+      ),
+      { minHeight: Math.round((safeGet(() => Dimensions?.get?.("window")?.height) || 780) * 0.65) }
+    ),
     initialNumToRender: 8,
     maxToRenderPerBatch: 6,
     windowSize: 7,
     keyboardShouldPersistTaps: "handled",
-    contentContainerStyle: { paddingTop: 12, paddingBottom: 32 },
+    contentContainerStyle: { paddingTop: 12 },
   });
 }
 
