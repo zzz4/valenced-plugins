@@ -1,6 +1,5 @@
 (function (exports) {
 const DEFAULT_CFG = {
-  enabled: true,
   sound: null, // { soundId, name, guildId, guildName, emojiId, emojiName, volume, isNitroPack }
   delayMs: 500,
   nitroBlocked: false,
@@ -47,22 +46,22 @@ const COLORS = {
 
 // ---------- Translations (follows the Discord language, English otherwise) ----------
 
-const STRING_KEYS = ["enabledLabel", "enabledSub", "noSound", "discordDefault", "favoritesTitle", "recentTitle", "nitroPack", "pausedNoNitro", "delayLabel", "searchPlaceholder", "nitroFooter", "emptyDefault", "emptySearch", "nitroLostBody", "openSettings", "openSettingsFallback", "ignore", "nitroLockedAlertTitle", "nitroLockedAlertBody", "previewMutedTitle", "previewMutedBody", "previewErrTitle", "previewErrBody", "tabAll", "hint", "selectedTitle", "listen", "gotIt"];
+const STRING_KEYS = ["noSound", "discordDefault", "favoritesTitle", "recentTitle", "nitroPack", "pausedNoNitro", "delayLabel", "searchPlaceholder", "nitroFooter", "emptyDefault", "emptySearch", "nitroLostBody", "openSettings", "openSettingsFallback", "ignore", "nitroLockedAlertTitle", "nitroLockedAlertBody", "previewMutedTitle", "previewMutedBody", "previewErrTitle", "previewErrBody", "tabAll", "hint", "selectedTitle", "listen", "gotIt"];
 
 const LOCALES = {
-  en: ["Play on voice join", "Also when switching channels", "No sound selected", "Discord sounds", "Favorites", "Recent", "Nitro sounds", "Paused: Nitro required", "Delay", "Find the perfect sound", "Server sounds require Nitro", "No sounds loaded. Tap ↻ to retry.", "No matching sounds.", "You no longer have Nitro, so \"{name}\" is paused. Get Nitro again or pick a default Discord sound.", "Plugin settings", "Go to: Settings → Valenced → Plugins → Join Soundboard", "Ignore", "Nitro required", "Without Nitro, only default Discord sounds can be selected.", "Preview muted", "Soundboard audio is muted in Discord's audio settings.", "Preview failed", "Discord could not play this sound locally.", "All", "Tap to select · hold to preview", "Join sound", "Listen", "Got it"],
-  fr: ["Jouer à l'arrivée en vocal", "Aussi au changement de salon", "Aucun son choisi", "Les sons Discord", "Favoris", "Récents", "Sons Nitro", "En pause : Nitro requis", "Délai", "Trouve le son parfait", "Les sons de serveurs nécessitent Nitro", "Aucun son chargé. Touche ↻ pour réessayer.", "Aucun son trouvé.", "Tu n'as plus Nitro : « {name} » est en pause. Reprends Nitro ou choisis un son Discord de base.", "Paramètres du plugin", "Ouvre : Paramètres → Valenced → Plugins → Join Soundboard", "Ignorer", "Nitro requis", "Sans Nitro, seuls les sons Discord de base peuvent être choisis.", "Aperçu muet", "Le soundboard est coupé dans les paramètres audio de Discord.", "Aperçu impossible", "Discord n'a pas pu lire ce son localement.", "Tout", "Touche pour choisir · maintiens pour écouter", "Son joué à l'arrivée", "Écouter", "Compris"],
-  es: ["Sonar al entrar en voz", "También al cambiar de canal", "Ningún sonido elegido", "Sonidos de Discord", "Favoritos", "Recientes", "Sonidos Nitro", "En pausa: requiere Nitro", "Retraso", "Encuentra el sonido perfecto", "Los sonidos de servidores requieren Nitro", "No hay sonidos cargados. Toca ↻ para reintentar.", "No se encontraron sonidos.", "Ya no tienes Nitro: «{name}» está en pausa. Recupera Nitro o elige un sonido de Discord.", "Ajustes del plugin", "Ve a: Ajustes → Valenced → Plugins → Join Soundboard", "Ignorar", "Requiere Nitro", "Sin Nitro solo puedes elegir los sonidos básicos de Discord.", "Vista previa silenciada", "El soundboard está silenciado en los ajustes de audio de Discord.", "No se puede escuchar", "Discord no pudo reproducir este sonido localmente.", "Todo", "Toca para elegir · mantén para escuchar", "Sonido de entrada", "Escuchar", "Entendido"],
-  de: ["Beim Sprachbeitritt abspielen", "Auch beim Kanalwechsel", "Kein Sound ausgewählt", "Discord-Sounds", "Favoriten", "Zuletzt", "Nitro-Sounds", "Pausiert: Nitro erforderlich", "Verzögerung", "Finde den perfekten Sound", "Server-Sounds erfordern Nitro", "Keine Sounds geladen. Tippe auf ↻.", "Keine Sounds gefunden.", "Du hast kein Nitro mehr: „{name}“ ist pausiert. Hole Nitro oder wähle einen Discord-Sound.", "Plugin-Einstellungen", "Öffne: Einstellungen → Valenced → Plugins → Join Soundboard", "Ignorieren", "Nitro erforderlich", "Ohne Nitro sind nur die Standard-Sounds wählbar.", "Vorschau stumm", "Das Soundboard ist in den Audioeinstellungen stummgeschaltet.", "Vorschau nicht möglich", "Discord konnte diesen Sound nicht lokal abspielen.", "Alle", "Tippen zum Wählen · halten zum Anhören", "Beitritts-Sound", "Anhören", "Verstanden"],
-  it: ["Riproduci quando entri in vocale", "Anche cambiando canale", "Nessun suono scelto", "Suoni di Discord", "Preferiti", "Recenti", "Suoni Nitro", "In pausa: serve Nitro", "Ritardo", "Trova il suono perfetto", "I suoni dei server richiedono Nitro", "Nessun suono caricato. Tocca ↻ per riprovare.", "Nessun suono trovato.", "Non hai più Nitro: «{name}» è in pausa. Riattiva Nitro o scegli un suono di Discord.", "Impostazioni del plugin", "Vai su: Impostazioni → Valenced → Plugins → Join Soundboard", "Ignora", "Serve Nitro", "Senza Nitro puoi scegliere solo i suoni base di Discord.", "Anteprima muta", "La soundboard è disattivata nelle impostazioni audio.", "Anteprima non riuscita", "Discord non ha potuto riprodurre il suono in locale.", "Tutti", "Tocca per scegliere · tieni premuto per ascoltare", "Suono d'ingresso", "Ascolta", "Ho capito"],
-  pt: ["Tocar ao entrar na voz", "Também ao trocar de canal", "Nenhum som escolhido", "Sons do Discord", "Favoritos", "Recentes", "Sons Nitro", "Pausado: requer Nitro", "Atraso", "Encontre o som perfeito", "Sons de servidores requerem Nitro", "Nenhum som carregado. Toque em ↻.", "Nenhum som encontrado.", "Você não tem mais Nitro: «{name}» está pausado. Assine Nitro ou escolha um som do Discord.", "Configurações do plugin", "Abra: Configurações → Valenced → Plugins → Join Soundboard", "Ignorar", "Requer Nitro", "Sem Nitro, só os sons básicos do Discord podem ser escolhidos.", "Prévia sem som", "O soundboard está silenciado nas configurações de áudio.", "Falha na prévia", "O Discord não conseguiu tocar este som localmente.", "Tudo", "Toque para escolher · segure para ouvir", "Som de entrada", "Ouvir", "Entendi"],
-  nl: ["Afspelen bij deelnemen aan spraak", "Ook bij wisselen van kanaal", "Geen geluid gekozen", "Discord-geluiden", "Favorieten", "Recent", "Nitro-geluiden", "Gepauzeerd: Nitro vereist", "Vertraging", "Vind het perfecte geluid", "Servergeluiden vereisen Nitro", "Geen geluiden geladen. Tik op ↻.", "Geen geluiden gevonden.", "Je hebt geen Nitro meer: ‘{name}’ is gepauzeerd. Neem Nitro of kies een Discord-geluid.", "Plugin-instellingen", "Ga naar: Instellingen → Valenced → Plugins → Join Soundboard", "Negeren", "Nitro vereist", "Zonder Nitro kun je alleen standaardgeluiden kiezen.", "Voorbeeld gedempt", "Het soundboard is gedempt in de audio-instellingen.", "Voorbeeld mislukt", "Discord kon dit geluid niet lokaal afspelen.", "Alles", "Tik om te kiezen · houd vast om te luisteren", "Geluid bij deelnemen", "Beluisteren", "Begrepen"],
-  pl: ["Odtwarzaj po wejściu na głosowy", "Także przy zmianie kanału", "Nie wybrano dźwięku", "Dźwięki Discorda", "Ulubione", "Ostatnie", "Dźwięki Nitro", "Wstrzymane: wymagane Nitro", "Opóźnienie", "Znajdź idealny dźwięk", "Dźwięki serwerów wymagają Nitro", "Brak dźwięków. Dotknij ↻.", "Nie znaleziono dźwięków.", "Nie masz już Nitro: „{name}” jest wstrzymany. Kup Nitro lub wybierz dźwięk Discorda.", "Ustawienia wtyczki", "Otwórz: Ustawienia → Valenced → Plugins → Join Soundboard", "Ignoruj", "Wymagane Nitro", "Bez Nitro możesz wybrać tylko domyślne dźwięki.", "Podgląd wyciszony", "Soundboard jest wyciszony w ustawieniach dźwięku.", "Błąd podglądu", "Discord nie mógł odtworzyć dźwięku lokalnie.", "Wszystko", "Dotknij, aby wybrać · przytrzymaj, aby odsłuchać", "Dźwięk wejścia", "Odsłuchaj", "Rozumiem"],
-  ru: ["Играть при входе в голосовой", "И при смене канала", "Звук не выбран", "Звуки Discord", "Избранное", "Недавние", "Звуки Nitro", "Пауза: нужен Nitro", "Задержка", "Найдите идеальный звук", "Звуки серверов требуют Nitro", "Звуки не загружены. Нажмите ↻.", "Звуки не найдены.", "Nitro больше нет: «{name}» приостановлен. Оформите Nitro или выберите звук Discord.", "Настройки плагина", "Откройте: Настройки → Valenced → Plugins → Join Soundboard", "Пропустить", "Нужен Nitro", "Без Nitro доступны только стандартные звуки Discord.", "Звук выключен", "Саундборд выключен в настройках звука Discord.", "Не удалось прослушать", "Discord не смог воспроизвести звук локально.", "Все", "Нажмите для выбора · удерживайте для прослушивания", "Звук при входе", "Прослушать", "Понятно"],
-  tr: ["Sese katılınca çal", "Kanal değiştirince de", "Ses seçilmedi", "Discord sesleri", "Favoriler", "Son kullanılanlar", "Nitro sesleri", "Duraklatıldı: Nitro gerekli", "Gecikme", "Mükemmel sesi bul", "Sunucu sesleri Nitro gerektirir", "Ses yüklenmedi. ↻ simgesine dokun.", "Ses bulunamadı.", "Artık Nitro'n yok: \"{name}\" duraklatıldı. Nitro al veya bir Discord sesi seç.", "Eklenti ayarları", "Aç: Ayarlar → Valenced → Plugins → Join Soundboard", "Yoksay", "Nitro gerekli", "Nitro olmadan yalnızca varsayılan sesler seçilebilir.", "Önizleme sessiz", "Soundboard, Discord ses ayarlarında kapalı.", "Önizleme başarısız", "Discord bu sesi yerel olarak çalamadı.", "Tümü", "Seçmek için dokun · dinlemek için basılı tut", "Katılma sesi", "Dinle", "Anladım"],
-  ja: ["ボイス参加時に再生", "チャンネル移動時も再生", "サウンド未選択", "Discordのサウンド", "お気に入り", "最近", "Nitroサウンド", "停止中：Nitroが必要", "遅延", "サウンドを検索", "サーバーのサウンドにはNitroが必要", "サウンドがありません。↻で再試行。", "見つかりません。", "Nitroがないため「{name}」は停止中です。Nitroに加入するか標準サウンドを選んでください。", "プラグイン設定", "設定 → Valenced → Plugins → Join Soundboard", "無視", "Nitroが必要", "Nitroなしでは標準サウンドのみ選択できます。", "プレビュー無音", "サウンドボードは音声設定でミュートされています。", "プレビュー失敗", "このサウンドを再生できませんでした。", "すべて", "タップで選択・長押しで試聴", "参加時のサウンド", "試聴", "OK"],
-  ko: ["음성 참여 시 재생", "채널을 옮길 때도 재생", "선택한 사운드 없음", "Discord 사운드", "즐겨찾기", "최근", "Nitro 사운드", "일시정지: Nitro 필요", "지연", "사운드 검색", "서버 사운드는 Nitro가 필요해요", "사운드가 없어요. ↻를 눌러 주세요.", "검색 결과가 없어요.", "Nitro가 없어 \"{name}\"이(가) 일시정지됐어요. Nitro를 구독하거나 기본 사운드를 선택하세요.", "플러그인 설정", "설정 → Valenced → Plugins → Join Soundboard", "무시", "Nitro 필요", "Nitro 없이는 기본 사운드만 선택할 수 있어요.", "미리듣기 음소거", "오디오 설정에서 사운드보드가 음소거되어 있어요.", "미리듣기 실패", "이 사운드를 재생하지 못했어요.", "전체", "눌러서 선택 · 길게 눌러 듣기", "참여 사운드", "듣기", "확인"],
-  zh: ["加入语音时播放", "切换频道时也播放", "未选择声音", "Discord 声音", "收藏", "最近", "Nitro 声音", "已暂停：需要 Nitro", "延迟", "查找声音", "服务器声音需要 Nitro", "暂无声音，点按 ↻ 重试。", "没有匹配的声音。", "你已没有 Nitro，「{name}」已暂停。请开通 Nitro 或选择默认声音。", "插件设置", "设置 → Valenced → Plugins → Join Soundboard", "忽略", "需要 Nitro", "没有 Nitro 时只能选择默认声音。", "试听已静音", "声音板已在音频设置中静音。", "无法试听", "Discord 无法在本地播放此声音。", "全部", "点按选择 · 长按试听", "加入时的声音", "试听", "知道了"],
+  en: ["No sound selected", "Discord sounds", "Favorites", "Recent", "Nitro sounds", "Paused: Nitro required", "Delay", "Find the perfect sound", "Server sounds require Nitro", "No sounds loaded. Tap ↻ to retry.", "No matching sounds.", "You no longer have Nitro, so \"{name}\" is paused. Get Nitro again or pick a default Discord sound.", "Plugin settings", "Go to: Settings → Valenced → Plugins → Join Soundboard", "Ignore", "Nitro required", "Without Nitro, only default Discord sounds can be selected.", "Preview muted", "Soundboard audio is muted in Discord's audio settings.", "Preview failed", "Discord could not play this sound locally.", "All", "Tap to select · hold to preview", "Join sound", "Listen", "Got it"],
+  fr: ["Aucun son choisi", "Les sons Discord", "Favoris", "Récents", "Sons Nitro", "En pause : Nitro requis", "Délai", "Trouve le son parfait", "Les sons de serveurs nécessitent Nitro", "Aucun son chargé. Touche ↻ pour réessayer.", "Aucun son trouvé.", "Tu n'as plus Nitro : « {name} » est en pause. Reprends Nitro ou choisis un son Discord de base.", "Paramètres du plugin", "Ouvre : Paramètres → Valenced → Plugins → Join Soundboard", "Ignorer", "Nitro requis", "Sans Nitro, seuls les sons Discord de base peuvent être choisis.", "Aperçu muet", "Le soundboard est coupé dans les paramètres audio de Discord.", "Aperçu impossible", "Discord n'a pas pu lire ce son localement.", "Tout", "Touche pour choisir · maintiens pour écouter", "Son joué à l'arrivée", "Écouter", "Compris"],
+  es: ["Ningún sonido elegido", "Sonidos de Discord", "Favoritos", "Recientes", "Sonidos Nitro", "En pausa: requiere Nitro", "Retraso", "Encuentra el sonido perfecto", "Los sonidos de servidores requieren Nitro", "No hay sonidos cargados. Toca ↻ para reintentar.", "No se encontraron sonidos.", "Ya no tienes Nitro: «{name}» está en pausa. Recupera Nitro o elige un sonido de Discord.", "Ajustes del plugin", "Ve a: Ajustes → Valenced → Plugins → Join Soundboard", "Ignorar", "Requiere Nitro", "Sin Nitro solo puedes elegir los sonidos básicos de Discord.", "Vista previa silenciada", "El soundboard está silenciado en los ajustes de audio de Discord.", "No se puede escuchar", "Discord no pudo reproducir este sonido localmente.", "Todo", "Toca para elegir · mantén para escuchar", "Sonido de entrada", "Escuchar", "Entendido"],
+  de: ["Kein Sound ausgewählt", "Discord-Sounds", "Favoriten", "Zuletzt", "Nitro-Sounds", "Pausiert: Nitro erforderlich", "Verzögerung", "Finde den perfekten Sound", "Server-Sounds erfordern Nitro", "Keine Sounds geladen. Tippe auf ↻.", "Keine Sounds gefunden.", "Du hast kein Nitro mehr: „{name}“ ist pausiert. Hole Nitro oder wähle einen Discord-Sound.", "Plugin-Einstellungen", "Öffne: Einstellungen → Valenced → Plugins → Join Soundboard", "Ignorieren", "Nitro erforderlich", "Ohne Nitro sind nur die Standard-Sounds wählbar.", "Vorschau stumm", "Das Soundboard ist in den Audioeinstellungen stummgeschaltet.", "Vorschau nicht möglich", "Discord konnte diesen Sound nicht lokal abspielen.", "Alle", "Tippen zum Wählen · halten zum Anhören", "Beitritts-Sound", "Anhören", "Verstanden"],
+  it: ["Nessun suono scelto", "Suoni di Discord", "Preferiti", "Recenti", "Suoni Nitro", "In pausa: serve Nitro", "Ritardo", "Trova il suono perfetto", "I suoni dei server richiedono Nitro", "Nessun suono caricato. Tocca ↻ per riprovare.", "Nessun suono trovato.", "Non hai più Nitro: «{name}» è in pausa. Riattiva Nitro o scegli un suono di Discord.", "Impostazioni del plugin", "Vai su: Impostazioni → Valenced → Plugins → Join Soundboard", "Ignora", "Serve Nitro", "Senza Nitro puoi scegliere solo i suoni base di Discord.", "Anteprima muta", "La soundboard è disattivata nelle impostazioni audio.", "Anteprima non riuscita", "Discord non ha potuto riprodurre il suono in locale.", "Tutti", "Tocca per scegliere · tieni premuto per ascoltare", "Suono d'ingresso", "Ascolta", "Ho capito"],
+  pt: ["Nenhum som escolhido", "Sons do Discord", "Favoritos", "Recentes", "Sons Nitro", "Pausado: requer Nitro", "Atraso", "Encontre o som perfeito", "Sons de servidores requerem Nitro", "Nenhum som carregado. Toque em ↻.", "Nenhum som encontrado.", "Você não tem mais Nitro: «{name}» está pausado. Assine Nitro ou escolha um som do Discord.", "Configurações do plugin", "Abra: Configurações → Valenced → Plugins → Join Soundboard", "Ignorar", "Requer Nitro", "Sem Nitro, só os sons básicos do Discord podem ser escolhidos.", "Prévia sem som", "O soundboard está silenciado nas configurações de áudio.", "Falha na prévia", "O Discord não conseguiu tocar este som localmente.", "Tudo", "Toque para escolher · segure para ouvir", "Som de entrada", "Ouvir", "Entendi"],
+  nl: ["Geen geluid gekozen", "Discord-geluiden", "Favorieten", "Recent", "Nitro-geluiden", "Gepauzeerd: Nitro vereist", "Vertraging", "Vind het perfecte geluid", "Servergeluiden vereisen Nitro", "Geen geluiden geladen. Tik op ↻.", "Geen geluiden gevonden.", "Je hebt geen Nitro meer: ‘{name}’ is gepauzeerd. Neem Nitro of kies een Discord-geluid.", "Plugin-instellingen", "Ga naar: Instellingen → Valenced → Plugins → Join Soundboard", "Negeren", "Nitro vereist", "Zonder Nitro kun je alleen standaardgeluiden kiezen.", "Voorbeeld gedempt", "Het soundboard is gedempt in de audio-instellingen.", "Voorbeeld mislukt", "Discord kon dit geluid niet lokaal afspelen.", "Alles", "Tik om te kiezen · houd vast om te luisteren", "Geluid bij deelnemen", "Beluisteren", "Begrepen"],
+  pl: ["Nie wybrano dźwięku", "Dźwięki Discorda", "Ulubione", "Ostatnie", "Dźwięki Nitro", "Wstrzymane: wymagane Nitro", "Opóźnienie", "Znajdź idealny dźwięk", "Dźwięki serwerów wymagają Nitro", "Brak dźwięków. Dotknij ↻.", "Nie znaleziono dźwięków.", "Nie masz już Nitro: „{name}” jest wstrzymany. Kup Nitro lub wybierz dźwięk Discorda.", "Ustawienia wtyczki", "Otwórz: Ustawienia → Valenced → Plugins → Join Soundboard", "Ignoruj", "Wymagane Nitro", "Bez Nitro możesz wybrać tylko domyślne dźwięki.", "Podgląd wyciszony", "Soundboard jest wyciszony w ustawieniach dźwięku.", "Błąd podglądu", "Discord nie mógł odtworzyć dźwięku lokalnie.", "Wszystko", "Dotknij, aby wybrać · przytrzymaj, aby odsłuchać", "Dźwięk wejścia", "Odsłuchaj", "Rozumiem"],
+  ru: ["Звук не выбран", "Звуки Discord", "Избранное", "Недавние", "Звуки Nitro", "Пауза: нужен Nitro", "Задержка", "Найдите идеальный звук", "Звуки серверов требуют Nitro", "Звуки не загружены. Нажмите ↻.", "Звуки не найдены.", "Nitro больше нет: «{name}» приостановлен. Оформите Nitro или выберите звук Discord.", "Настройки плагина", "Откройте: Настройки → Valenced → Plugins → Join Soundboard", "Пропустить", "Нужен Nitro", "Без Nitro доступны только стандартные звуки Discord.", "Звук выключен", "Саундборд выключен в настройках звука Discord.", "Не удалось прослушать", "Discord не смог воспроизвести звук локально.", "Все", "Нажмите для выбора · удерживайте для прослушивания", "Звук при входе", "Прослушать", "Понятно"],
+  tr: ["Ses seçilmedi", "Discord sesleri", "Favoriler", "Son kullanılanlar", "Nitro sesleri", "Duraklatıldı: Nitro gerekli", "Gecikme", "Mükemmel sesi bul", "Sunucu sesleri Nitro gerektirir", "Ses yüklenmedi. ↻ simgesine dokun.", "Ses bulunamadı.", "Artık Nitro'n yok: \"{name}\" duraklatıldı. Nitro al veya bir Discord sesi seç.", "Eklenti ayarları", "Aç: Ayarlar → Valenced → Plugins → Join Soundboard", "Yoksay", "Nitro gerekli", "Nitro olmadan yalnızca varsayılan sesler seçilebilir.", "Önizleme sessiz", "Soundboard, Discord ses ayarlarında kapalı.", "Önizleme başarısız", "Discord bu sesi yerel olarak çalamadı.", "Tümü", "Seçmek için dokun · dinlemek için basılı tut", "Katılma sesi", "Dinle", "Anladım"],
+  ja: ["サウンド未選択", "Discordのサウンド", "お気に入り", "最近", "Nitroサウンド", "停止中：Nitroが必要", "遅延", "サウンドを検索", "サーバーのサウンドにはNitroが必要", "サウンドがありません。↻で再試行。", "見つかりません。", "Nitroがないため「{name}」は停止中です。Nitroに加入するか標準サウンドを選んでください。", "プラグイン設定", "設定 → Valenced → Plugins → Join Soundboard", "無視", "Nitroが必要", "Nitroなしでは標準サウンドのみ選択できます。", "プレビュー無音", "サウンドボードは音声設定でミュートされています。", "プレビュー失敗", "このサウンドを再生できませんでした。", "すべて", "タップで選択・長押しで試聴", "参加時のサウンド", "試聴", "OK"],
+  ko: ["선택한 사운드 없음", "Discord 사운드", "즐겨찾기", "최근", "Nitro 사운드", "일시정지: Nitro 필요", "지연", "사운드 검색", "서버 사운드는 Nitro가 필요해요", "사운드가 없어요. ↻를 눌러 주세요.", "검색 결과가 없어요.", "Nitro가 없어 \"{name}\"이(가) 일시정지됐어요. Nitro를 구독하거나 기본 사운드를 선택하세요.", "플러그인 설정", "설정 → Valenced → Plugins → Join Soundboard", "무시", "Nitro 필요", "Nitro 없이는 기본 사운드만 선택할 수 있어요.", "미리듣기 음소거", "오디오 설정에서 사운드보드가 음소거되어 있어요.", "미리듣기 실패", "이 사운드를 재생하지 못했어요.", "전체", "눌러서 선택 · 길게 눌러 듣기", "참여 사운드", "듣기", "확인"],
+  zh: ["未选择声音", "Discord 声音", "收藏", "最近", "Nitro 声音", "已暂停：需要 Nitro", "延迟", "查找声音", "服务器声音需要 Nitro", "暂无声音，点按 ↻ 重试。", "没有匹配的声音。", "你已没有 Nitro，「{name}」已暂停。请开通 Nitro 或选择默认声音。", "插件设置", "设置 → Valenced → Plugins → Join Soundboard", "忽略", "需要 Nitro", "没有 Nitro 时只能选择默认声音。", "试听已静音", "声音板已在音频设置中静音。", "无法试听", "Discord 无法在本地播放此声音。", "全部", "点按选择 · 长按试听", "加入时的声音", "试听", "知道了"],
 };
 
 let S = {};
@@ -208,7 +207,6 @@ const normalizeConfig = (raw) => {
       ? Math.round(src.delayMs)
       : DEFAULT_CFG.delayMs;
   return {
-    enabled: src.enabled !== false,
     sound,
     delayMs,
     nitroBlocked: Boolean(src.nitroBlocked),
@@ -334,10 +332,6 @@ const clearPlayTimer = () => {
 };
 
 const sendSoundToChannel = (channelId) => {
-  if (!cfg.enabled) {
-    diag.lastSkip = "disabled";
-    return;
-  }
   if (!cfg.sound) {
     diag.lastSkip = "no-sound";
     return;
@@ -429,7 +423,7 @@ const sendSoundToChannel = (channelId) => {
 
 const schedulePlay = (channelId) => {
   clearPlayTimer();
-  if (!cfg.enabled || !cfg.sound) return;
+  if (!cfg.sound) return;
   const delay = Math.max(0, cfg.delayMs || 0);
   if (delay === 0) {
     sendSoundToChannel(channelId);
@@ -858,36 +852,6 @@ function SoundEmoji({ emojiId, emojiName, size = 18 }) {
   );
 }
 
-function TogglePill({ value, onToggle }) {
-  const React = valenced.react.React;
-  const h = React.createElement;
-  const { Pressable, View } = valenced.react.ReactNative;
-  return h(
-    Pressable,
-    {
-      onPress: () => onToggle(!value),
-      hitSlop: 8,
-      style: {
-        width: 44,
-        height: 24,
-        borderRadius: 12,
-        backgroundColor: value ? COLORS.green : "#4E5058",
-        justifyContent: "center",
-        paddingHorizontal: 3,
-        alignItems: value ? "flex-end" : "flex-start",
-      },
-    },
-    h(View, {
-      style: {
-        width: 18,
-        height: 18,
-        borderRadius: 9,
-        backgroundColor: "#FFFFFF",
-      },
-    })
-  );
-}
-
 // ---------- Settings UI ----------
 
 function SoundCardView({ sound, selected, playing, locked, columns, actions }) {
@@ -1073,7 +1037,6 @@ function Settings({ api }) {
       },
       text
     );
-  const separator = h(View, { style: { height: 1, marginLeft: 16, backgroundColor: COLORS.cardBorder } });
 
   const roundButton = (key, onPress, child, bg) =>
     h(
@@ -1330,22 +1293,6 @@ function Settings({ api }) {
     h(
       View,
       { style: card },
-      h(
-        Pressable,
-        {
-          onPress: () => updateCfg({ enabled: !current.enabled }),
-          android_ripple: ripple,
-          style: { flexDirection: "row", alignItems: "center", padding: 16 },
-        },
-        h(
-          View,
-          { style: { flex: 1, paddingRight: 12 } },
-          h(Text, { style: { color: COLORS.textPrimary, fontSize: 16, fontWeight: "600" } }, S.enabledLabel),
-          h(Text, { style: { color: COLORS.textMuted, fontSize: 13, marginTop: 2 } }, S.enabledSub)
-        ),
-        h(TogglePill, { value: current.enabled, onToggle: (v) => updateCfg({ enabled: v }) })
-      ),
-      separator,
       h(
         View,
         { style: { flexDirection: "row", alignItems: "center", padding: 16 } },
