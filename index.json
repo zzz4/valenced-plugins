@@ -28,6 +28,30 @@
       },
       "icon": "GameControllerIcon"
     },
+    "zeno.join-soundboard": {
+      "name": "Join Soundboard",
+      "description": "Automatically plays a chosen soundboard sound when you join or switch voice channels.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.join-soundboard@1.0.0.zip",
+          "sha256": "0ee7b850d0eb33844260d32c1ff15f0b25714c57e906907cdd35a26e78e806eb",
+          "size": 9475,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "SoundboardIcon"
+    },
     "zeno.quick-messages": {
       "name": "QuickMessages",
       "description": "Quick message shortcuts docked in the chat input bar with customizable icon position, optional instant send, and sticker support.",
