@@ -92,6 +92,28 @@ const safeGet = (fn) => {
   try { return fn(); } catch { return undefined; }
 };
 
+const resetPreviewCache = () => {
+  try {
+    const m10878 = safeGet(() => valenced.modules.metro.getInitializedModuleExports(10878));
+    const cache = m10878?.messagePreviewASTCache;
+    if (cache && typeof cache.reset === "function") {
+      cache.reset();
+    }
+  } catch {}
+};
+
+const reloadDiscord = () => {
+  try {
+    resetPreviewCache();
+    const fn = safeGet(() => valenced.modules.native.app.reloadApp);
+    if (typeof fn === "function") {
+      fn();
+    }
+  } catch (e) {
+    diag.lastErr = "reload: " + String(e?.message || e);
+  }
+};
+
 const normalizeConfig = (raw) => {
   if (!raw || raw.schemaVersion !== SCHEMA_VERSION) {
     return {
@@ -209,6 +231,8 @@ function startPlugin() {
   globalThis.__zenoRawMd = diag;
 
   const status = applyPatches();
+  resetPreviewCache();
+
   if (!status.hasDmd || !status.hasSmd) {
     retryTimer = setInterval(() => {
       diag.retries++;
@@ -228,6 +252,7 @@ function stopPlugin() {
   }
   ruleBackups = [];
   diag.patchedCount = 0;
+  resetPreviewCache();
   if (globalThis.__zenoRawMd === diag) {
     delete globalThis.__zenoRawMd;
   }
@@ -236,8 +261,8 @@ function stopPlugin() {
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { ScrollView, View, Text } = valenced.react.ReactNative;
-  const { TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
+  const { ScrollView, View, Text, Pressable } = valenced.react.ReactNative;
+  const { TableRowGroup, TableSwitchRow, TableRow } = valenced.discord.design.Design;
 
   api.jsonStorage.use();
   const current = normalizeConfig(api.jsonStorage.cache);
@@ -251,17 +276,44 @@ function Settings({ api }) {
   }, []);
 
   const save = (nextDisabled) => {
+    const next = {
+      schemaVersion: SCHEMA_VERSION,
+      disabled: nextDisabled,
+    };
+    cfg = next;
+    resetPreviewCache();
     try {
-      api.jsonStorage.set({
-        schemaVersion: SCHEMA_VERSION,
-        disabled: nextDisabled,
-      });
+      const res = api.jsonStorage.set(next);
+      if (res && typeof res.catch === "function") res.catch(() => {});
     } catch {}
   };
 
   return h(
     ScrollView,
     { contentContainerStyle: { paddingBottom: 24 } },
+    h(
+      TableRowGroup,
+      { title: "Refresh" },
+      TableRow
+        ? h(TableRow, {
+            label: "Reload Discord",
+            subLabel: "Updates already-open chats immediately (or just switch channels)",
+            onPress: reloadDiscord,
+          })
+        : h(
+            Pressable,
+            {
+              onPress: reloadDiscord,
+              style: { paddingHorizontal: 16, paddingVertical: 14 },
+            },
+            h(Text, { style: { color: "#DBDEE1", fontSize: 16, fontWeight: "600" } }, "Reload Discord"),
+            h(
+              Text,
+              { style: { color: "#B5BAC1", fontSize: 13, marginTop: 2 } },
+              "Updates already-open chats immediately (or just switch channels)"
+            )
+          )
+    ),
     SECTIONS.map((section) =>
       h(
         TableRowGroup,
@@ -312,7 +364,7 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 exports.default = plugin({
   jsonStorage: { load: true, default: DEFAULT_CFG },
   SettingsComponent: Settings,
-  start({ cleanup, jsonStorage }) {
+  start({ cleanup, plugin: self, jsonStorage }) {
     const safeSave = (val) => {
       try {
         const res = jsonStorage.set(val);
@@ -326,6 +378,7 @@ exports.default = plugin({
       try {
         const raw = loaded !== undefined ? loaded : jsonStorage?.cache;
         cfg = normalizeConfig(raw);
+        resetPreviewCache();
         if (raw && raw.schemaVersion !== SCHEMA_VERSION) {
           safeSave(cfg);
         }
@@ -337,6 +390,13 @@ exports.default = plugin({
     apply();
     startPlugin();
     cleanup(stopPlugin);
+
+    if (self?.startedLate) {
+      try { self.requireReload(); } catch (e) {}
+    }
+    cleanup(() => {
+      try { self?.requireReload?.(); } catch (e) {}
+    });
 
     try {
       const unsub = jsonStorage?.subscribe?.(() => apply());
