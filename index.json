@@ -33,13 +33,13 @@
       "description": "Hides the promoted quest banner that pops up over your profile.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
-        "0.1.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.hide-quest-ads@0.1.0.zip",
-          "sha256": "21c33e2d5e937dedc516167e0ee7599be4a2a86773409349e733e5456d5e6a83",
-          "size": 1874,
+        "0.1.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.hide-quest-ads@0.1.1.zip",
+          "sha256": "d763a16d3de64879a7074d7b18a6dae88ab3db9762f852b620a7ce8784f4664f",
+          "size": 1676,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

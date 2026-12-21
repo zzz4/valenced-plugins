@@ -42,33 +42,8 @@ const scan = () => {
   }
 };
 
-const report = () =>
-  JSON.stringify({
-    ...diag,
-    dockState: safe(() => found.QuestDockStore?.getState?.()) ?? null,
-  });
-
-function Settings() {
-  const React = valenced.react.React;
-  const { View, Text, Pressable, Share } = valenced.react.ReactNative;
-  const h = React.createElement;
-  return h(
-    View,
-    { style: { padding: 16 } },
-    h(
-      Pressable,
-      {
-        onPress: () => Share.share({ message: report() }),
-        style: { backgroundColor: "#5865F2", borderRadius: 12, padding: 14, alignItems: "center" },
-      },
-      h(Text, { style: { color: "#FFFFFF", fontWeight: "600" } }, "Share debug info")
-    )
-  );
-}
-
 exports.default = plugin({
-  SettingsComponent: Settings,
-  start({ cleanup }) {
+  start({ cleanup, plugin: self }) {
     const unpatches = [];
     const done = new Set();
     let timer = null;
@@ -99,9 +74,15 @@ exports.default = plugin({
       if (diag.missing.length && ++tries < 20) timer = setTimeout(apply, 3000);
     };
 
+    globalThis.__zenoHideQuestAds = diag;
     apply();
 
+    // Enabled while Discord is already running: a restart is needed to drop cached ads.
+    if (self.startedLate) self.requireReload();
+
     cleanup(() => {
+      self.requireReload();
+      delete globalThis.__zenoHideQuestAds;
       if (timer !== null) clearTimeout(timer);
       unpatches.splice(0).forEach((unpatch) => safe(unpatch));
       diag.patched = [];
