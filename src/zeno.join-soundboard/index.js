@@ -55,6 +55,9 @@ const isFrench = () => {
 
 const S = isFrench()
   ? {
+      tabAll: "Tout",
+      hint: "Touche pour choisir · maintiens pour écouter",
+      selectedTitle: "Son joué à l'arrivée",
       enabledLabel: "Jouer à l'arrivée en vocal",
       enabledSub: "Aussi au changement de salon",
       noSound: "Aucun son choisi",
@@ -67,7 +70,7 @@ const S = isFrench()
       searchPlaceholder: "Trouve le son parfait",
       unavailable: "Indisponible",
       nitroFooter: "Fais du bruit avec Nitro — sons de serveurs verrouillés",
-      emptyDefault: "Aucun son chargé. Appuie sur ↻ pour rafraîchir.",
+      emptyDefault: "Aucun son chargé. Touche ↻ pour réessayer.",
       emptySearch: "Aucun son trouvé.",
       nitroLostTitle: "Join Soundboard",
       nitroLostBody: (name) =>
@@ -89,6 +92,9 @@ const S = isFrench()
       refreshBtn: "Rafraîchir",
     }
   : {
+      tabAll: "All",
+      hint: "Tap to select · hold to preview",
+      selectedTitle: "Join sound",
       enabledLabel: "Play on voice join",
       enabledSub: "Also when switching channels",
       noSound: "No sound selected",
@@ -133,6 +139,7 @@ let playTimer = null;
 let pendingChannelId = null;
 let lastJoinedChannelId = null;
 let lastPreviewSoundId = null;
+let restDefaults = [];
 
 const diag = {
   hasNitro: null,
@@ -363,7 +370,7 @@ const resolveLiveSound = (soundMeta) => {
   if (!soundMeta) return null;
   const store = unwrapMod(MOD.SOUNDBOARD_STORE);
   const live = safeGet(() => store?.getSoundById?.(soundMeta.soundId));
-  return live || soundMeta;
+  return live || Object.assign({ available: true }, soundMeta);
 };
 
 const clearPlayTimer = () => {
@@ -540,6 +547,28 @@ const fetchSounds = () => {
   }
 };
 
+// The store doesn't always hold the default sounds: ask the API for them directly.
+const fetchDefaultSounds = async (onDone) => {
+  try {
+    const rest = getMod(MOD.REST);
+    const http = typeof rest?.HTTP?.get === "function" ? rest.HTTP : rest;
+    const res = await http?.get?.({ url: "/soundboard-default-sounds", rejectWithError: true });
+    if (!Array.isArray(res?.body)) return;
+    restDefaults = res.body.map((x) => ({
+      soundId: String(x.sound_id),
+      name: x.name,
+      guildId: getDefaultGuildId(),
+      emojiId: x.emoji_id,
+      emojiName: x.emoji_name,
+      volume: x.volume,
+      available: x.available !== false,
+    }));
+    onDone?.();
+  } catch (e) {
+    diag.lastErr = "defaults: " + String(e?.body?.message || e?.message || e);
+  }
+};
+
 const stopPreview = () => {
   if (!lastPreviewSoundId) return;
   try {
@@ -650,6 +679,9 @@ const collectSounds = () => {
   if (Array.isArray(rawDefaults)) {
     for (const s of rawDefaults) register(s, defaultGid, false);
   }
+
+  // Duplicates are ignored by register(), so this only fills the gaps.
+  for (const s of restDefaults) register(s, defaultGid, false);
 
   const rawPremium = safeGet(() => store?.getPremiumSounds?.());
   if (Array.isArray(rawPremium)) {
@@ -965,58 +997,46 @@ function Settings({ api }) {
   const [rev, setRev] = React.useState(0);
   const [query, setQuery] = React.useState("");
   const [collapsed, setCollapsed] = React.useState({});
-  const [activeRail, setActiveRail] = React.useState("__defaults");
+  const [tab, setTab] = React.useState("__all");
   const [playingId, setPlayingId] = React.useState(null);
-
-  const rightScrollRef = React.useRef(null);
-  const sectionOffsetsRef = React.useRef({});
-  const scrollTimerRef = React.useRef(null);
   const playingTimerRef = React.useRef(null);
 
+  const bump = React.useCallback(() => setRev((x) => x + 1), []);
+  const refresh = () => {
+    fetchSounds();
+    fetchDefaultSounds(bump);
+    bump();
+  };
+
   React.useEffect(() => {
-    const bump = () => setRev((x) => x + 1);
     const store = unwrapMod(MOD.SOUNDBOARD_STORE);
     const flux = unwrapMod(MOD.FLUX);
+    const events = ["SOUNDBOARD_FETCH_DEFAULT_SOUNDS_SUCCESS", "SOUNDBOARD_SOUNDS_RECEIVED"];
 
     try { store?.addChangeListener?.(bump); } catch {}
-    try {
-      flux?.subscribe?.("SOUNDBOARD_FETCH_DEFAULT_SOUNDS_SUCCESS", bump);
-      flux?.subscribe?.("SOUNDBOARD_SOUNDS_RECEIVED", bump);
-    } catch {}
+    try { events.forEach((e) => flux?.subscribe?.(e, bump)); } catch {}
 
     fetchSounds();
+    fetchDefaultSounds(bump);
 
     return () => {
       stopPreview();
-      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
       if (playingTimerRef.current) clearTimeout(playingTimerRef.current);
       try { store?.removeChangeListener?.(bump); } catch {}
-      try {
-        flux?.unsubscribe?.("SOUNDBOARD_FETCH_DEFAULT_SOUNDS_SUCCESS", bump);
-        flux?.unsubscribe?.("SOUNDBOARD_SOUNDS_RECEIVED", bump);
-      } catch {}
+      try { events.forEach((e) => flux?.unsubscribe?.(e, bump)); } catch {}
     };
   }, []);
 
   const hasNitro = Boolean(hasNitroForSoundboard(getCurrentUser()));
   const catalog = React.useMemo(() => collectSounds(), [rev]);
   const q = query.trim().toLowerCase();
+  const matches = (sound) =>
+    !q ||
+    sound.name.toLowerCase().includes(q) ||
+    sound.guildName.toLowerCase().includes(q);
 
-  const matches = (sound) => {
-    if (!q) return true;
-    return (
-      sound.name.toLowerCase().includes(q) ||
-      (sound.guildName && sound.guildName.toLowerCase().includes(q))
-    );
-  };
-
-  const filteredFavorites = q ? [] : catalog.favorites;
-  const filteredRecent = q ? [] : catalog.recent;
-  const filteredDefaults = catalog.defaults.filter(matches);
-  const filteredNitro = catalog.nitroPacks.filter(matches);
-  const filteredServers = catalog.servers
-    .map((g) => Object.assign({}, g, { sounds: q ? g.sounds.filter(matches) : g.sounds }))
-    .filter((g) => g.sounds.length > 0);
+  const winW = safeGet(() => Dimensions?.get?.("window")?.width) || 390;
+  const columns = winW >= 370 ? 3 : 2;
 
   const updateCfg = (patch) => {
     const next = normalizeConfig(Object.assign({}, current, patch));
@@ -1040,113 +1060,96 @@ function Settings({ api }) {
   };
 
   const selectSound = (sound) => {
-    const locked = !hasNitro && soundRequiresNitro(sound);
-    if (locked) {
+    if (!hasNitro && soundRequiresNitro(sound)) {
       Alert?.alert?.(S.nitroLockedAlertTitle, S.nitroLockedAlertBody);
       return;
     }
     if (!sound.available) return;
-    updateCfg({
-      sound: {
-        soundId: sound.soundId,
-        name: sound.name,
-        guildId: sound.guildId,
-        guildName: sound.guildName,
-        emojiId: sound.emojiId,
-        emojiName: sound.emojiName,
-        volume: sound.volume,
-        isNitroPack: sound.isNitroPack,
-      },
-      nitroBlocked: false,
-    });
+    const { available, ...meta } = sound;
+    updateCfg({ sound: meta, nitroBlocked: false });
+    triggerPreview(sound);
   };
 
-  const toggleSection = (key) => {
-    setCollapsed((prev) => Object.assign({}, prev, { [key]: !prev[key] }));
+  const ripple = { color: "rgba(255,255,255,0.10)" };
+  const card = {
+    marginHorizontal: 12,
+    marginBottom: 16,
+    borderRadius: 16,
+    backgroundColor: COLORS.cardBg,
+    overflow: "hidden",
   };
-
-  const jumpToSection = (key) => {
-    setActiveRail(key);
-    setCollapsed((prev) => (prev[key] ? Object.assign({}, prev, { [key]: false }) : prev));
-    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
-    scrollTimerRef.current = setTimeout(() => {
-      const y = sectionOffsetsRef.current[key] ?? 0;
-      rightScrollRef.current?.scrollTo?.({ y: Math.max(0, y - 4), animated: true });
-    }, 35);
-  };
-
-  const winH = safeGet(() => Dimensions?.get?.("window")?.height) || 780;
-  const pickerHeight = Math.min(Math.max(Math.round(winH - 280), 420), 680);
-
-  const renderSoundCard = (sound, cardKey) => {
-    const isSelected = current.sound?.soundId === sound.soundId;
-    const isPlaying = playingId === sound.soundId;
-    const lockedByNitro = !hasNitro && soundRequiresNitro(sound);
-    const unavailable = !sound.available;
-    const dimmed = lockedByNitro || unavailable;
-
-    return h(
-      Pressable,
+  const label = (text) =>
+    h(
+      Text,
       {
-        key: cardKey,
-        onPress: () => selectSound(sound),
         style: {
-          width: "48.6%",
-          minHeight: 46,
-          marginBottom: 7,
-          borderRadius: 8,
-          backgroundColor: isSelected ? COLORS.blurpleSoft : COLORS.cardBg,
-          borderWidth: 1,
-          borderColor: isSelected ? COLORS.blurple : COLORS.cardBorder,
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: 6,
-          paddingVertical: 6,
-          position: "relative",
-          overflow: "hidden",
+          color: COLORS.textSecondary,
+          fontSize: 13,
+          fontWeight: "600",
+          marginHorizontal: 16,
+          marginBottom: 8,
         },
       },
-      !unavailable &&
-        h(
-          Pressable,
-          {
-            onPress: (e) => {
-              e?.stopPropagation?.();
-              triggerPreview(sound);
-            },
-            hitSlop: 6,
-            style: {
-              width: 22,
-              height: 28,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 6,
-              marginRight: 3,
-              backgroundColor: isPlaying ? "rgba(88, 101, 242, 0.25)" : "transparent",
-            },
-          },
-          h(WaveIcon, {
-            scale: 0.9,
-            color: isPlaying ? COLORS.blurple : dimmed ? COLORS.textMuted : COLORS.textSecondary,
-          })
-        ),
+      text
+    );
+  const separator = h(View, { style: { height: 1, marginLeft: 16, backgroundColor: COLORS.cardBorder } });
+
+  const roundButton = (key, onPress, child, bg) =>
+    h(
+      Pressable,
+      {
+        key,
+        onPress,
+        hitSlop: 6,
+        android_ripple: ripple,
+        style: ({ pressed }) => ({
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          marginLeft: 8,
+          overflow: "hidden",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: bg || "#3F4147",
+          opacity: pressed ? 0.7 : 1,
+        }),
+      },
+      child
+    );
+
+  const renderSound = (sound, key) => {
+    const selected = current.sound?.soundId === sound.soundId;
+    const playing = playingId === sound.soundId;
+    const locked = !hasNitro && soundRequiresNitro(sound);
+    return h(
+      View,
+      { key, style: { width: `${100 / columns}%`, padding: 4 } },
       h(
-        View,
+        Pressable,
         {
-          style: {
-            flex: 1,
+          onPress: () => selectSound(sound),
+          onLongPress: () => sound.available && triggerPreview(sound),
+          delayLongPress: 250,
+          android_ripple: ripple,
+          style: ({ pressed }) => ({
+            height: 52,
+            borderRadius: 12,
+            overflow: "hidden",
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
-            opacity: dimmed ? 0.52 : 1,
-            paddingRight: lockedByNitro || isSelected ? 10 : 2,
-          },
+            paddingHorizontal: 8,
+            borderWidth: 2,
+            borderColor: selected ? COLORS.blurple : "transparent",
+            backgroundColor: selected || playing ? COLORS.blurpleSoft : COLORS.cardBg,
+            opacity: locked || !sound.available ? 0.45 : pressed ? 0.7 : 1,
+          }),
         },
         (sound.emojiId || sound.emojiName) &&
           h(
             View,
-            { style: { marginRight: 5 } },
-            h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 17 })
+            { style: { marginRight: 6 } },
+            h(SoundEmoji, { emojiId: sound.emojiId, emojiName: sound.emojiName, size: 18 })
           ),
         h(
           Text,
@@ -1154,658 +1157,326 @@ function Settings({ api }) {
             numberOfLines: 2,
             style: {
               color: COLORS.textPrimary,
-              fontSize: 12,
-              fontWeight: isSelected ? "700" : "600",
+              fontSize: 13,
+              fontWeight: "600",
               flexShrink: 1,
               textAlign: "center",
             },
           },
           sound.name
-        )
-      ),
-      lockedByNitro &&
+        ),
+        locked &&
+          h(
+            View,
+            { style: { position: "absolute", top: 4, right: 4 } },
+            h(LockIcon, { size: 9, color: "#FFFFFF" })
+          )
+      )
+    );
+  };
+
+  // Every section available, in Discord's order. Locked ones go last.
+  const sections = [
+    { key: "__favs", title: S.favoritesTitle, sounds: catalog.favorites, icon: "★" },
+    { key: "__recent", title: S.recentTitle, sounds: catalog.recent, icon: "◷" },
+    { key: "__defaults", title: S.discordDefault, sounds: catalog.defaults, discord: true },
+    { key: "__nitro", title: S.nitroPack, sounds: catalog.nitroPacks, icon: "N", locked: !hasNitro },
+    ...catalog.servers.map((g) => ({
+      key: g.guildId,
+      title: g.guildName,
+      sounds: g.sounds,
+      guild: g,
+      locked: !hasNitro,
+    })),
+  ].filter((x) => x.sounds.length || x.key === "__defaults");
+
+  const activeTab = sections.some((x) => x.key === tab) ? tab : "__all";
+
+  // A search always covers everything, without duplicating favorites/recent.
+  const visible = sections
+    .filter((x) =>
+      q ? x.key !== "__favs" && x.key !== "__recent" : activeTab === "__all" || x.key === activeTab
+    )
+    .map((x) => Object.assign({}, x, { sounds: x.sounds.filter(matches) }))
+    .filter((x) => x.sounds.length || (!q && x.key === "__defaults"));
+
+  const sectionIcon = (x, size) => {
+    if (x.discord) return h(DiscordBadge, { size });
+    if (x.guild) return h(ServerAvatar, { iconUrl: x.guild.iconUrl, initials: x.guild.initials, size });
+    return h(
+      Text,
+      { style: { color: COLORS.textPrimary, fontSize: Math.round(size * 0.65), fontWeight: "700" } },
+      x.icon
+    );
+  };
+
+  const renderTab = (x) => {
+    const active = !q && activeTab === x.key;
+    return h(
+      Pressable,
+      {
+        key: `tab:${x.key}`,
+        onPress: () => {
+          setQuery("");
+          setTab(x.key);
+        },
+        accessibilityLabel: x.title,
+        android_ripple: ripple,
+        style: {
+          width: 44,
+          height: 44,
+          marginRight: 8,
+          borderRadius: 14,
+          borderWidth: 2,
+          borderColor: active ? COLORS.blurple : "transparent",
+          backgroundColor: COLORS.cardBg,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+      },
+      x.key === "__all"
+        ? h(Text, { style: { color: COLORS.textPrimary, fontSize: 12, fontWeight: "700" } }, x.title)
+        : sectionIcon(x, 30),
+      x.locked &&
         h(
           View,
-          {
-            style: {
-              position: "absolute",
-              right: 4,
-              top: 4,
-              width: 16,
-              height: 16,
-              borderRadius: 8,
-              backgroundColor: "rgba(17, 18, 20, 0.85)",
-              alignItems: "center",
-              justifyContent: "center",
-            },
-          },
-          h(LockIcon, { size: 8, color: "#FFFFFF" })
-        ),
-      !lockedByNitro &&
-        isSelected &&
-        h(
-          Text,
-          {
-            style: {
-              position: "absolute",
-              right: 5,
-              top: 3,
-              color: COLORS.blurple,
-              fontSize: 11,
-              fontWeight: "900",
-            },
-          },
-          "✓"
+          { style: { position: "absolute", right: 1, bottom: 1 } },
+          h(LockIcon, { size: 9, color: "#FFFFFF" })
         )
     );
   };
 
-  const renderSection = (key, title, headerIconNode, sounds, sectionPrefix, emptyMsg) => {
-    if (!sounds.length && !emptyMsg) return null;
-    const isOpen = Boolean(q) || !collapsed[key];
-
+  const renderSection = (x) => {
+    const open = Boolean(q) || activeTab !== "__all" || !collapsed[x.key];
     return h(
       View,
-      {
-        key,
-        onLayout: (e) => {
-          sectionOffsetsRef.current[key] = e?.nativeEvent?.layout?.y ?? 0;
-        },
-        style: { marginBottom: 12 },
-      },
+      { key: x.key, style: { marginBottom: 12 } },
       h(
         Pressable,
         {
-          onPress: () => toggleSection(key),
-          style: {
-            flexDirection: "row",
-            alignItems: "center",
-            paddingVertical: 6,
-            marginBottom: 4,
-          },
+          onPress: () => setCollapsed((prev) => Object.assign({}, prev, { [x.key]: !prev[x.key] })),
+          style: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 6 },
         },
-        headerIconNode,
+        sectionIcon(x, 20),
         h(
           Text,
           {
             numberOfLines: 1,
             style: {
-              color: key === "__defaults" ? "#9EB4FF" : COLORS.textSecondary,
-              fontSize: 13,
+              color: COLORS.textSecondary,
+              fontSize: 14,
               fontWeight: "700",
-              marginLeft: 7,
+              marginLeft: 8,
               flexShrink: 1,
             },
           },
-          title
+          x.title
         ),
-        h(
-          Text,
-          { style: { color: COLORS.textMuted, fontSize: 13, marginLeft: 5, fontWeight: "700" } },
-          isOpen ? "⌄" : "›"
-        )
+        h(Text, { style: { color: COLORS.textMuted, fontSize: 14, marginLeft: 6 } }, open ? "⌄" : "›")
       ),
-      isOpen &&
-        (sounds.length
+      open &&
+        (x.sounds.length
           ? h(
               View,
-              {
-                style: {
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  justifyContent: "space-between",
-                },
-              },
-              sounds.map((s) => renderSoundCard(s, `${sectionPrefix}:${s.soundId}`))
+              { style: { flexDirection: "row", flexWrap: "wrap" } },
+              x.sounds.map((s) => renderSound(s, `${x.key}:${s.soundId}`))
             )
           : h(
               Text,
-              { style: { color: COLORS.textMuted, fontSize: 12, paddingVertical: 8 } },
-              emptyMsg
+              { style: { color: COLORS.textMuted, fontSize: 13, padding: 4 } },
+              S.emptyDefault
             ))
     );
   };
 
-  const railItems = [];
-  if (!q && filteredFavorites.length > 0) {
-    railItems.push({ key: "__favs", kind: "star", locked: false });
-  }
-  if (!q && filteredRecent.length > 0) {
-    railItems.push({ key: "__recent", kind: "clock", locked: false });
-  }
-  railItems.push({ key: "__defaults", kind: "discord", locked: false });
-  if (filteredNitro.length > 0) {
-    railItems.push({ key: "__nitro", kind: "nitro", locked: !hasNitro });
-  }
-  for (const g of filteredServers) {
-    railItems.push({
-      key: g.guildId,
-      kind: "server",
-      guild: g,
-      locked: !hasNitro,
-    });
-  }
-
-  const hasLockedSections = filteredNitro.length > 0 || filteredServers.length > 0;
+  const selected = current.sound;
 
   return h(
     ScrollView,
-    { nestedScrollEnabled: true, contentContainerStyle: { paddingBottom: 28, paddingTop: 6 } },
+    {
+      keyboardShouldPersistTaps: "handled",
+      contentContainerStyle: { paddingTop: 12, paddingBottom: 32 },
+    },
     current.nitroBlocked &&
-      current.sound &&
+      selected &&
       h(
         View,
         {
-          style: {
-            marginHorizontal: 12,
-            marginBottom: 8,
-            padding: 10,
-            borderRadius: 12,
+          style: Object.assign({}, card, {
+            padding: 14,
             backgroundColor: COLORS.amberBg,
             borderWidth: 1,
             borderColor: COLORS.amberBorder,
-          },
+          }),
         },
-        h(
-          Text,
-          { style: { color: COLORS.amber, fontSize: 13, fontWeight: "700", marginBottom: 3 } },
-          S.pausedNoNitro
-        ),
-        h(
-          Text,
-          { style: { color: COLORS.textPrimary, fontSize: 12, lineHeight: 17 } },
-          S.nitroLostBody(current.sound.name)
-        )
+        h(Text, { style: { color: COLORS.amber, fontSize: 14, fontWeight: "700", marginBottom: 4 } }, S.pausedNoNitro),
+        h(Text, { style: { color: COLORS.textPrimary, fontSize: 13, lineHeight: 18 } }, S.nitroLostBody(selected.name))
       ),
-    // Compact plugin controls bar
+
+    // Settings rows
     h(
       View,
-      {
-        style: {
-          marginHorizontal: 12,
-          marginBottom: 10,
-          padding: 12,
-          borderRadius: 14,
-          backgroundColor: COLORS.panelBg,
-          borderWidth: 1,
-          borderColor: COLORS.divider,
-        },
-      },
+      { style: card },
       h(
-        View,
-        { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" } },
-        h(
-          View,
-          { style: { flex: 1, paddingRight: 10 } },
-          h(Text, { style: { color: COLORS.textPrimary, fontSize: 14, fontWeight: "700" } }, S.enabledLabel),
-          h(Text, { style: { color: COLORS.textMuted, fontSize: 12, marginTop: 1 } }, S.enabledSub)
-        ),
-        h(TogglePill, {
-          value: current.enabled,
-          onToggle: (val) => updateCfg({ enabled: val }),
-        })
-      ),
-      h(
-        View,
+        Pressable,
         {
-          style: {
-            flexDirection: "row",
-            alignItems: "center",
-            marginTop: 10,
-            paddingTop: 10,
-            borderTopWidth: 1,
-            borderTopColor: COLORS.divider,
-          },
+          onPress: () => updateCfg({ enabled: !current.enabled }),
+          android_ripple: ripple,
+          style: { flexDirection: "row", alignItems: "center", padding: 16 },
         },
         h(
           View,
-          { style: { flex: 1, flexDirection: "row", alignItems: "center", marginRight: 8 } },
-          current.sound && (current.sound.emojiId || current.sound.emojiName)
-            ? h(
-                View,
-                { style: { marginRight: 6 } },
-                h(SoundEmoji, {
-                  emojiId: current.sound.emojiId,
-                  emojiName: current.sound.emojiName,
-                  size: 18,
-                })
-              )
-            : null,
+          { style: { flex: 1, paddingRight: 12 } },
+          h(Text, { style: { color: COLORS.textPrimary, fontSize: 16, fontWeight: "600" } }, S.enabledLabel),
+          h(Text, { style: { color: COLORS.textMuted, fontSize: 13, marginTop: 2 } }, S.enabledSub)
+        ),
+        h(TogglePill, { value: current.enabled, onToggle: (v) => updateCfg({ enabled: v }) })
+      ),
+      separator,
+      h(
+        View,
+        { style: { flexDirection: "row", alignItems: "center", padding: 16 } },
+        selected && (selected.emojiId || selected.emojiName)
+          ? h(
+              View,
+              { style: { marginRight: 12 } },
+              h(SoundEmoji, { emojiId: selected.emojiId, emojiName: selected.emojiName, size: 28 })
+            )
+          : null,
+        h(
+          View,
+          { style: { flex: 1 } },
+          h(Text, { style: { color: COLORS.textMuted, fontSize: 12 } }, S.selectedTitle),
           h(
             Text,
             {
               numberOfLines: 1,
               style: {
-                color: current.sound ? COLORS.textPrimary : COLORS.textMuted,
-                fontSize: 13,
-                fontWeight: current.sound ? "700" : "500",
-                flexShrink: 1,
+                color: selected ? COLORS.textPrimary : COLORS.textMuted,
+                fontSize: 16,
+                fontWeight: "600",
+                marginTop: 2,
               },
             },
-            current.sound ? current.sound.name : S.noSound
+            selected ? selected.name : S.noSound
           )
         ),
-        current.sound &&
-          h(
-            Pressable,
-            {
-              onPress: () => triggerPreview(current.sound),
-              style: {
-                paddingHorizontal: 9,
-                paddingVertical: 5,
-                borderRadius: 8,
-                backgroundColor: COLORS.cardBg,
-                marginRight: 6,
-                flexDirection: "row",
-                alignItems: "center",
-              },
-            },
-            h(WaveIcon, { scale: 0.78, color: COLORS.textPrimary })
+        selected &&
+          roundButton(
+            "play",
+            () => triggerPreview(selected),
+            h(WaveIcon, { color: "#FFFFFF" }),
+            COLORS.blurple
           ),
-        current.sound &&
-          h(
-            Pressable,
-            {
-              onPress: () => {
-                stopPreview();
-                updateCfg({ sound: null, nitroBlocked: false });
-              },
-              style: {
-                paddingHorizontal: 9,
-                paddingVertical: 4,
-                borderRadius: 8,
-                backgroundColor: COLORS.cardBg,
-              },
+        selected &&
+          roundButton(
+            "clear",
+            () => {
+              stopPreview();
+              updateCfg({ sound: null, nitroBlocked: false });
             },
-            h(Text, { style: { color: COLORS.textSecondary, fontSize: 13, fontWeight: "700" } }, "×")
+            h(Text, { style: { color: COLORS.textPrimary, fontSize: 18 } }, "✕")
           )
-      ),
-      h(
-        ScrollView,
-        {
-          horizontal: true,
-          showsHorizontalScrollIndicator: false,
-          contentContainerStyle: { alignItems: "center", marginTop: 10 },
-        },
-        h(
-          Text,
-          { style: { color: COLORS.textMuted, fontSize: 12, fontWeight: "700", marginRight: 8 } },
-          S.delayLabel
-        ),
-        DELAY_OPTIONS.map((ms) => {
-          const active = current.delayMs === ms;
-          return h(
-            Pressable,
-            {
-              key: String(ms),
-              onPress: () => updateCfg({ delayMs: ms }),
-              style: {
-                paddingHorizontal: 9,
-                paddingVertical: 4,
-                borderRadius: 8,
-                marginRight: 6,
-                backgroundColor: active ? COLORS.blurple : COLORS.cardBg,
-              },
-            },
-            h(
-              Text,
-              { style: { color: active ? "#FFFFFF" : COLORS.textSecondary, fontSize: 11, fontWeight: "700" } },
-              `${ms} ms`
-            )
-          );
-        })
       )
     ),
-    // Discord-style Soundboard Picker
+
+    // Delay, as a segmented control
+    label(S.delayLabel),
     h(
       View,
-      {
-        style: {
-          marginHorizontal: 12,
-          borderRadius: 16,
-          backgroundColor: COLORS.bgDeep,
-          borderWidth: 1,
-          borderColor: COLORS.divider,
-          overflow: "hidden",
-          height: pickerHeight,
-        },
-      },
-      // Search Header
+      { style: Object.assign({}, card, { flexDirection: "row", padding: 4 }) },
+      DELAY_OPTIONS.map((ms) => {
+        const active = current.delayMs === ms;
+        return h(
+          Pressable,
+          {
+            key: String(ms),
+            onPress: () => updateCfg({ delayMs: ms }),
+            style: {
+              flex: 1,
+              height: 36,
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: active ? COLORS.blurple : "transparent",
+            },
+          },
+          h(
+            Text,
+            { style: { color: active ? "#FFFFFF" : COLORS.textSecondary, fontSize: 13, fontWeight: "600" } },
+            `${ms / 1000} s`
+          )
+        );
+      })
+    ),
+
+    // Soundboard: same page scroll, no nested vertical list
+    label(S.hint),
+    h(
+      View,
+      { style: { flexDirection: "row", alignItems: "center", marginHorizontal: 12, marginBottom: 12 } },
       h(
         View,
         {
           style: {
+            flex: 1,
+            height: 44,
             flexDirection: "row",
             alignItems: "center",
-            paddingHorizontal: 10,
-            paddingVertical: 10,
-            backgroundColor: COLORS.panelBg,
-            borderBottomWidth: 1,
-            borderBottomColor: COLORS.divider,
+            paddingHorizontal: 14,
+            borderRadius: 22,
+            backgroundColor: COLORS.cardBg,
           },
         },
-        h(
-          View,
-          {
-            style: {
-              flex: 1,
-              flexDirection: "row",
-              alignItems: "center",
-              backgroundColor: COLORS.inputBg,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: COLORS.divider,
-              paddingHorizontal: 10,
-              height: 36,
-            },
-          },
-          h(SearchIcon, { color: COLORS.textMuted, size: 14 }),
-          h(TextInput, {
-            value: query,
-            onChangeText: setQuery,
-            placeholder: S.searchPlaceholder,
-            placeholderTextColor: COLORS.textMuted,
-            underlineColorAndroid: "transparent",
-            style: {
-              flex: 1,
-              color: COLORS.textPrimary,
-              fontSize: 13,
-              marginLeft: 8,
-              paddingVertical: 0,
-            },
-          }),
-          q
-            ? h(
-                Pressable,
-                { onPress: () => setQuery(""), hitSlop: 8 },
-                h(Text, { style: { color: COLORS.textMuted, fontSize: 16, fontWeight: "700" } }, "×")
-              )
-            : null
-        ),
-        h(
-          Pressable,
-          {
-            onPress: () => {
-              fetchSounds();
-              setRev((x) => x + 1);
-            },
-            hitSlop: 8,
-            style: {
-              width: 34,
-              height: 34,
-              marginLeft: 8,
-              borderRadius: 8,
-              backgroundColor: COLORS.cardBg,
-              alignItems: "center",
-              justifyContent: "center",
-            },
-          },
-          h(Text, { style: { color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" } }, "↻")
-        )
-      ),
-      // Split Body: Left Icon Rail + Right Grid
-      h(
-        View,
-        { style: { flex: 1, flexDirection: "row" } },
-        // Left Rail
-        h(
-          ScrollView,
-          {
-            nestedScrollEnabled: true,
-            showsVerticalScrollIndicator: false,
-            style: {
-              width: 52,
-              backgroundColor: COLORS.railBg,
-              borderRightWidth: 1,
-              borderRightColor: COLORS.divider,
-            },
-            contentContainerStyle: { alignItems: "center", paddingVertical: 8 },
-          },
-          railItems.map((item) => {
-            const isActive = activeRail === item.key;
-            let iconNode = null;
-            if (item.kind === "star") {
-              iconNode = h(
-                View,
-                {
-                  style: {
-                    width: 34,
-                    height: 34,
-                    borderRadius: isActive ? 10 : 17,
-                    backgroundColor: isActive ? COLORS.blurple : COLORS.cardBg,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                },
-                h(Text, { style: { color: COLORS.textPrimary, fontSize: 16 } }, "★")
-              );
-            } else if (item.kind === "clock") {
-              iconNode = h(
-                View,
-                {
-                  style: {
-                    width: 34,
-                    height: 34,
-                    borderRadius: isActive ? 10 : 17,
-                    backgroundColor: isActive ? COLORS.blurple : COLORS.cardBg,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                },
-                h(Text, { style: { color: COLORS.textPrimary, fontSize: 15, fontWeight: "700" } }, "◷")
-              );
-            } else if (item.kind === "discord") {
-              iconNode = h(DiscordBadge, { size: 34, bg: COLORS.blurple });
-            } else if (item.kind === "nitro") {
-              iconNode = h(
-                View,
-                {
-                  style: {
-                    width: 34,
-                    height: 34,
-                    borderRadius: 17,
-                    backgroundColor: "#3D2B56",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                },
-                h(Text, { style: { color: "#FF73FA", fontSize: 15, fontWeight: "800" } }, "N")
-              );
-            } else {
-              iconNode = h(ServerAvatar, {
-                iconUrl: item.guild.iconUrl,
-                initials: item.guild.initials,
-                size: 34,
-              });
-            }
-
-            return h(
+        h(SearchIcon, { size: 15 }),
+        h(TextInput, {
+          value: query,
+          onChangeText: setQuery,
+          placeholder: S.searchPlaceholder,
+          placeholderTextColor: COLORS.textMuted,
+          underlineColorAndroid: "transparent",
+          style: { flex: 1, color: COLORS.textPrimary, fontSize: 15, marginLeft: 10, paddingVertical: 0 },
+        }),
+        q
+          ? h(
               Pressable,
-              {
-                key: `rail:${item.key}`,
-                onPress: () => jumpToSection(item.key),
-                style: {
-                  width: 52,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: 8,
-                  position: "relative",
-                },
-              },
-              isActive &&
-                h(View, {
-                  style: {
-                    position: "absolute",
-                    left: 0,
-                    width: 3,
-                    height: 22,
-                    borderTopRightRadius: 3,
-                    borderBottomRightRadius: 3,
-                    backgroundColor: COLORS.textPrimary,
-                  },
-                }),
-              h(
-                View,
-                { style: { position: "relative" } },
-                iconNode,
-                item.locked &&
-                  h(
-                    View,
-                    {
-                      style: {
-                        position: "absolute",
-                        right: -2,
-                        bottom: -2,
-                        width: 15,
-                        height: 15,
-                        borderRadius: 7.5,
-                        backgroundColor: "#FFFFFF",
-                        borderWidth: 1.5,
-                        borderColor: COLORS.railBg,
-                        alignItems: "center",
-                        justifyContent: "center",
-                      },
-                    },
-                    h(LockIcon, { size: 7, color: "#1E1F22" })
-                  )
-              )
-            );
-          })
-        ),
-        // Right Sound Grid
-        h(
-          ScrollView,
-          {
-            ref: rightScrollRef,
-            nestedScrollEnabled: true,
-            style: { flex: 1, backgroundColor: COLORS.panelBg },
-            contentContainerStyle: { paddingHorizontal: 10, paddingTop: 8, paddingBottom: 18 },
-          },
-          !q &&
-            filteredFavorites.length > 0 &&
-            renderSection(
-              "__favs",
-              S.favoritesTitle,
-              h(Text, { style: { color: "#F0B232", fontSize: 15 } }, "★"),
-              filteredFavorites,
-              "fav"
-            ),
-          !q &&
-            filteredRecent.length > 0 &&
-            renderSection(
-              "__recent",
-              S.recentTitle,
-              h(Text, { style: { color: COLORS.textSecondary, fontSize: 14, fontWeight: "700" } }, "◷"),
-              filteredRecent,
-              "rec"
-            ),
-          renderSection(
-            "__defaults",
-            S.discordDefault,
-            h(DiscordBadge, { size: 18, bg: COLORS.blurple }),
-            filteredDefaults,
-            "def",
-            q ? null : S.emptyDefault
-          ),
-          !hasNitro &&
-            hasLockedSections &&
-            h(
-              View,
-              {
-                style: {
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginTop: 2,
-                  marginBottom: 10,
-                },
-              },
-              h(View, { style: { flex: 1, height: 1, backgroundColor: COLORS.divider } }),
-              h(
-                View,
-                {
-                  style: {
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: COLORS.cardBg,
-                    borderWidth: 1,
-                    borderColor: COLORS.divider,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginHorizontal: 8,
-                  },
-                },
-                h(LockIcon, { size: 11, color: "#FFFFFF" })
-              ),
-              h(View, { style: { flex: 1, height: 1, backgroundColor: COLORS.divider } })
-            ),
-          filteredNitro.length > 0 &&
-            renderSection(
-              "__nitro",
-              S.nitroPack,
-              h(
-                View,
-                {
-                  style: {
-                    width: 18,
-                    height: 18,
-                    borderRadius: 9,
-                    backgroundColor: "#3D2B56",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                },
-                h(Text, { style: { color: "#FF73FA", fontSize: 10, fontWeight: "800" } }, "N")
-              ),
-              filteredNitro,
-              "nitro"
-            ),
-          filteredServers.map((g) =>
-            renderSection(
-              g.guildId,
-              g.guildName,
-              h(ServerAvatar, { iconUrl: g.iconUrl, initials: g.initials, size: 18 }),
-              g.sounds,
-              g.guildId
+              { onPress: () => setQuery(""), hitSlop: 10 },
+              h(Text, { style: { color: COLORS.textMuted, fontSize: 16 } }, "✕")
             )
-          ),
-          q &&
-            !filteredDefaults.length &&
-            !filteredNitro.length &&
-            !filteredServers.length &&
-            h(
-              Text,
-              { style: { color: COLORS.textMuted, fontSize: 13, textAlign: "center", marginTop: 28 } },
-              S.emptySearch
-            )
-        )
+          : null
       ),
-      !hasNitro &&
-        h(
-          View,
-          {
-            style: {
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              backgroundColor: COLORS.railBg,
-              borderTopWidth: 1,
-              borderTopColor: COLORS.divider,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-            },
-          },
-          h(LockIcon, { size: 10, color: COLORS.textSecondary }),
-          h(
-            Text,
-            {
-              numberOfLines: 1,
-              style: { color: COLORS.textSecondary, fontSize: 11, fontWeight: "600", marginLeft: 6 },
-            },
-            S.nitroFooter
-          )
-        )
-    )
+      roundButton(
+        "refresh",
+        refresh,
+        h(Text, { style: { color: COLORS.textPrimary, fontSize: 20 } }, "↻"),
+        COLORS.cardBg
+      )
+    ),
+    h(
+      ScrollView,
+      {
+        horizontal: true,
+        showsHorizontalScrollIndicator: false,
+        keyboardShouldPersistTaps: "handled",
+        style: { marginBottom: 8 },
+        contentContainerStyle: { paddingHorizontal: 12 },
+      },
+      [{ key: "__all", title: S.tabAll }, ...sections].map(renderTab)
+    ),
+    h(
+      View,
+      { style: { paddingHorizontal: 8 } },
+      visible.map(renderSection),
+      q && !visible.length
+        ? h(Text, { style: { color: COLORS.textMuted, textAlign: "center", marginTop: 24 } }, S.emptySearch)
+        : null
+    ),
+    !hasNitro &&
+      h(
+        Text,
+        { style: { color: COLORS.textMuted, fontSize: 12, textAlign: "center", marginTop: 8 } },
+        S.nitroFooter
+      )
   );
 }
 
