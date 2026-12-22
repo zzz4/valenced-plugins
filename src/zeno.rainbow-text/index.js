@@ -4,7 +4,7 @@ const PALETTES = ["rainbow", "pastel", "cold"];
 const DEFAULT_CFG = { mode: "wave", palette: "rainbow", speed: 1, spread: 0.08, block: 4, reverse: false };
 const RANGES = { speed: [0.2, 3, 0.1], spread: [0.02, 0.25, 0.01], block: [1, 12, 1] };
 const MAX_CHUNKS = 80; // colored pieces per message, keeps the chat fluid
-const TICK_MS = 200; // how often the chat is redrawn
+const TICK_MS = 80; // same rate as the settings preview; // how often the chat is redrawn
 const MAX_MESSAGES = 8; // newest messages of the open channel that move
 const CYCLE_MS = 3000; // one full rainbow at speed 1
 const MARK = "\u200b"; // invisible character toggled to make Discord redraw a message
@@ -326,6 +326,14 @@ function Settings({ api }) {
   const [conf, setConf] = React.useState(() => normalizeConfig(api.jsonStorage.cache));
   const [phase, setPhase] = React.useState(0);
   const confRef = React.useRef(conf);
+  const initialRef = React.useRef(JSON.stringify(conf));
+
+  React.useEffect(
+    () => () => {
+      if (JSON.stringify(confRef.current) !== initialRef.current) safeGet(() => api.plugin.requireReload());
+    },
+    []
+  );
 
   React.useEffect(() => {
     const timer = setInterval(
@@ -420,7 +428,8 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 exports.default = plugin({
   jsonStorage: { load: true, default: DEFAULT_CFG },
   SettingsComponent: Settings,
-  start({ cleanup, jsonStorage }) {
+  start({ cleanup, jsonStorage, plugin }) {
+    if (plugin?.startedLate) plugin.requireReload();
     const apply = (value) => {
       cfg = normalizeConfig(value !== undefined ? value : jsonStorage?.cache);
     };
@@ -430,6 +439,9 @@ exports.default = plugin({
       res?.then?.(apply)?.catch?.(() => {});
     });
     cleanup(startEngine());
+  },
+  stop({ plugin }) {
+    plugin?.requireReload();
   },
 });
 
