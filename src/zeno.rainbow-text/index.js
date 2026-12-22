@@ -101,12 +101,17 @@ const hueAt = (c, phase, i) => {
 
 // The chat only takes one text color per message. To color inside a message, the
 // text is split into "mention" nodes, the only ones with their own color.
-const colorContent = (content, phase) => {
+const colorContent = (message, phase) => {
+  const content = message.content;
   const length = content.reduce((n, p) => n + (p?.type === "text" ? String(p.content).length : 0), 0);
   const min = cfg.mode === "blocks" ? cfg.block : 1;
   const size = Math.max(min, Math.ceil(length / MAX_CHUNKS));
   let index = 0;
-  return content.flatMap((part) => {
+  const walk = (parts) => parts.flatMap((part) => {
+    // bold, italic, underline, strikethrough: color the text inside
+    if (["strong", "em", "u", "s"].includes(part?.type) && Array.isArray(part.content)) {
+      return [Object.assign({}, part, { content: walk(part.content) })];
+    }
     if (part?.type !== "text" || typeof part.content !== "string") return [part];
     const chars = Array.from(part.content);
     const out = [];
@@ -116,11 +121,25 @@ const colorContent = (content, phase) => {
         out.push({ type: "text", content: text });
         continue;
       }
-      const color = argb(colorRgb(hueAt(cfg, phase, index++), cfg.palette));
-      out.push({ type: "mention", roleColor: color, content: [{ type: "text", content: text }] });
+      const rgb = colorRgb(hueAt(cfg, phase, index++), cfg.palette);
+      const color = argb(rgb) & 0xffffff;
+      // every field of a real role mention is needed, or the color is ignored
+      out.push({
+        type: "mention",
+        channelId: message.channelId,
+        guildId: message.guildId || "0",
+        roleId: "0",
+        roleName: text,
+        roleColor: color,
+        roleColors: null,
+        color,
+        colorString: "#" + color.toString(16).padStart(6, "0"),
+        content: [{ type: "text", content: text }],
+      });
     }
     return out;
   });
+  return walk(content);
 };
 
 // ---------- Engine ----------
@@ -146,7 +165,7 @@ const startEngine = () => {
             const color = argb(colorRgb(hueAt(cfg, phase, r.index ?? i), cfg.palette));
             const next = Object.assign({}, msg, { textColor: color });
             if ((cfg.mode === "gradient" || cfg.mode === "blocks") && Array.isArray(msg.content)) {
-              next.content = colorContent(msg.content, phase);
+              next.content = colorContent(msg, phase);
             }
             return Object.assign({}, r, { message: next });
           });
@@ -362,7 +381,7 @@ function Settings({ api }) {
         )
       )
     ),
-    chips(MODES.map((m, i) => chip(m, modeNames[i] + (i > 2 ? " β" : ""), conf.mode === m, { mode: m }))),
+    chips(MODES.map((m, i) => chip(m, modeNames[i], conf.mode === m, { mode: m }))),
     chips([
       ...PALETTES.map((p, i) => chip(p, paletteNames[i], conf.palette === p, { palette: p })),
       chip("reverse", "⇄ " + reverseLabel, conf.reverse, { reverse: !conf.reverse }),
