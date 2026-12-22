@@ -18,6 +18,17 @@
 
   const STRINGS = {
     "en": {
+        "liveTitle": "Live (time known)",
+        "deeper": "Search further",
+        "quick": "Quick",
+        "here": "This chat",
+        "full": "Full",
+        "quickSub": "Chats active in the last 24 h, 25 messages each",
+        "hereSub": "The open chat only, up to 500 messages",
+        "fullSub": "All chats and threads, {n} messages each",
+        "emojiPh": "Specific emoji (optional)",
+        "launch": "Start search",
+        "isNew": "New",
         "recent": "Recent people",
         "more": "Show all ({n})",
         "less": "Show less",
@@ -35,7 +46,7 @@
         "keep": "Keep after restart",
         "keepSub": "Saves history on this phone",
         "history": "History length",
-        "depth": "Search depth",
+        "depth": "Messages per chat (Full mode)",
         "depthSub": "Messages checked per channel. Fewer is faster.",
         "clear": "Clear history",
         "clearTitle": "Clear history?",
@@ -60,6 +71,17 @@
         "dmLabel": "DM"
     },
     "fr": {
+        "liveTitle": "En direct (heure connue)",
+        "deeper": "Chercher plus loin",
+        "quick": "Rapide",
+        "here": "Ce salon",
+        "full": "Complet",
+        "quickSub": "Salons actifs depuis 24 h, 25 messages chacun",
+        "hereSub": "Le salon ouvert seulement, jusqu'à 500 messages",
+        "fullSub": "Tous les salons et fils, {n} messages chacun",
+        "emojiPh": "Emoji précis (optionnel)",
+        "launch": "Lancer la recherche",
+        "isNew": "Nouveau",
         "recent": "Personnes récentes",
         "more": "Voir tout ({n})",
         "less": "Réduire",
@@ -77,7 +99,7 @@
         "keep": "Garder après redémarrage",
         "keepSub": "Sauvegarde l'historique sur ce téléphone",
         "history": "Durée de l'historique",
-        "depth": "Profondeur de recherche",
+        "depth": "Messages par salon (mode Complet)",
         "depthSub": "Messages vérifiés par salon. Moins = plus rapide.",
         "clear": "Effacer l'historique",
         "clearTitle": "Effacer l'historique ?",
@@ -860,6 +882,9 @@
     let apiRequests = 0
     let aborted = false
     let error = null
+    let truncated = false
+    let newest = null
+    let oldest = null
     const hits = []
 
     const report = function () {
@@ -886,6 +911,8 @@
         for (let bi = 0; bi < batch.length; bi++) {
           const m = batch[bi]
           scannedMessages++
+          if (!newest) newest = m.id
+          oldest = m.id
           report()
           const msgTs = m.timestamp ? Date.parse(m.timestamp) : null
           if (cutoff && msgTs && msgTs < cutoff) break outer
@@ -906,7 +933,10 @@
               let foundTarget = false
 
               while (true) {
-                if (o.maxRequests && apiRequests >= o.maxRequests) break outer
+                if (o.maxRequests && apiRequests >= o.maxRequests) {
+                  truncated = true
+                  break outer
+                }
                 const rQuery = after
                   ? { limit: targetUser ? 1 : 100, type: rxType, after: after }
                   : { limit: 100, type: rxType }
@@ -996,6 +1026,7 @@
       apiRequests: apiRequests,
       hitsCount: hits.length,
       hits: hits,
+      range: !error && !aborted && !truncated && !state.abortScan && newest ? { newest: newest, oldest: oldest } : null,
     }
     state.lastScan = result
     if (state.config.persistHistory) scheduleSave(targetV)
@@ -1076,14 +1107,21 @@
   async function scanServer(v, opts) {
     if (state.scanning || state.serverScanning) return { ok: false, error: t(v, 'errRunning') }
     ensureDeps(v)
-    const list = opts.guildId
-      ? searchableChannels(opts.guildId)
-      : [{ id: opts.channelId }]
-    const out = { done: 0, total: 0, requests: 0, skipped: 0, threads: 0, threadErrors: 0, limited: false, hits: [], error: null }
+    const mode = opts.guildId ? opts.mode || 'quick' : 'here'
+    const list = mode === 'here' ? [{ id: opts.channelId }] : searchableChannels(opts.guildId)
+    // quick mode: only chats with a message in the last 24 h
+    const recent = function (lastId) {
+      if (mode !== 'quick') return true
+      return Number(lastId) / 4194304 + 1420070400000 > Date.now() - 86400000
+    }
+    const depth = mode === 'here' ? 500 : mode === 'quick' ? 25 : state.config.serverDepth
+    const out = { done: 0, total: 0, requests: 0, skipped: 0, threads: 0, threadErrors: 0, limited: false, hits: [], ranges: {}, error: null }
     const budget = 1500
     // forum and media channels hold no messages themselves, only posts
-    const queue = list.filter(function (c) { return c.type !== 15 && c.type !== 16 })
-    const parents = opts.guildId
+    const queue = list.filter(function (c) {
+      return c.type !== 15 && c.type !== 16 && (mode === 'here' || recent(c.lastMessageId))
+    })
+    const parents = mode !== 'here'
       ? list.filter(function (c) { return [0, 5, 15, 16].indexOf(c.type) !== -1 })
       : []
     out.total = queue.length + parents.length
@@ -1106,12 +1144,13 @@
         try {
           out.requests++
           const threads = await listThreads(v, parent.id)
-          threads.forEach(function (th) {
+          const wanted = threads.filter(function (th) { return recent(th.last_message_id) })
+          wanted.forEach(function (th) {
             state.threadNames.set(th.id, '#' + th.name)
             queue.push({ id: th.id })
           })
-          out.threads += threads.length
-          out.total += threads.length
+          out.threads += wanted.length
+          out.total += wanted.length
           out.done++
         } catch (e) {
           out.threadErrors++
@@ -1125,15 +1164,20 @@
     // step 2: scan channels and threads
     const worker = async function () {
       while (next < queue.length && !stopped()) {
-        const res = await scanChannel(v, {
+        const channelId = queue[next].id
+        const pending = scanChannel(v, {
           fromServer: true,
-          channelId: queue[next++].id,
+          channelId: queue[next].id,
           guildId: opts.guildId,
+          emoji: opts.emoji,
           userId: opts.userId,
-          maxMessages: state.config.serverDepth,
+          maxMessages: depth,
           delayMs: 150,
-          maxRequests: Math.ceil((budget - out.requests) / 4),
+          maxRequests: mode === 'here' ? budget : Math.ceil((budget - out.requests) / 4),
         })
+        next++
+        const res = await pending
+        if (res.range) out.ranges[channelId] = res.range
         out.requests += res.apiRequests || 0
         out.hits = out.hits.concat(res.hits || [])
         if (res.ok) out.done++
@@ -1188,20 +1232,35 @@
   }
 
   // --- Saved searches: they keep running and stay visible after the panel closes ---
-  function mergeHits(a, b) {
+  function newerOrSame(a, b) {
+    return a.length > b.length || (a.length === b.length && a >= b)
+  }
+
+  function mergeHits(old, fresh, covered, emoji) {
     const map = new Map()
-    a.concat(b).forEach(function (h) { map.set(h.messageId + h.emoji, h) })
+    old.forEach(function (h) { map.set(h.messageId + h.emoji, Object.assign({}, h, { isNew: false })) })
+    fresh.forEach(function (h) {
+      const key = h.messageId + h.emoji
+      const known = map.get(key)
+      const range = covered[h.channelId + '|'] || covered[h.channelId + '|' + emoji]
+      const isNew = !known && Boolean(range) &&
+        newerOrSame(h.messageId, range.oldest) && newerOrSame(range.newest, h.messageId)
+      map.set(key, Object.assign({}, h, { isNew: isNew }))
+    })
     return Array.from(map.values())
-      .sort(function (x, y) { return String(y.msgAt).localeCompare(String(x.msgAt)) })
-      .slice(0, 60)
+      .sort(function (x, y) { return Number(y.isNew) - Number(x.isNew) || String(y.msgAt).localeCompare(String(x.msgAt)) })
+      .slice(0, 200)
   }
 
   async function startSearch(v, target) {
     if (state.serverScanning || state.scanning) return
     const id = target.userId
-    const old = (state.searches[id] && state.searches[id].hits) || []
+    const prev = state.searches[id] || {}
+    const old = prev.hits || []
+    const covered = prev.covered || {}
+    const emoji = String(target.emoji || '').trim()
     delete state.searches[id]
-    const entry = (state.searches[id] = { busy: true, done: 0, total: 0, hits: old, at: Date.now() })
+    const entry = (state.searches[id] = { busy: true, done: 0, total: 0, hits: old, covered: covered, at: Date.now() })
     // keep the 10 most recent people
     Object.keys(state.searches)
       .sort(function (a, b) { return state.searches[b].at - state.searches[a].at })
@@ -1211,8 +1270,11 @@
     const update = function (res) {
       Object.assign(entry, {
         done: res.done, total: res.total, limited: res.limited, error: res.error,
-        hits: mergeHits(old, res.hits || []),
+        hits: mergeHits(old, res.hits || [], covered, emoji),
       })
+      const next = Object.assign({}, covered)
+      Object.keys(res.ranges || {}).forEach(function (cid) { next[cid + '|' + emoji] = res.ranges[cid] })
+      entry.covered = next
       if (state.config.persistHistory) scheduleSave(v)
       notifyUI()
     }
@@ -1352,7 +1414,10 @@
               text(guild.name, 13, c.text, '600')
             ),
             text(o.sub, 12, c.muted)
-          )
+          ),
+          o.isNew
+            ? h(RN.View, { style: { backgroundColor: 'rgba(35,165,90,0.25)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 } }, text(t(runtimeV, 'isNew'), 11, '#3ba55d', '700'))
+            : null
         )
       },
     }
@@ -1368,6 +1433,9 @@
     const h = React.createElement
     const ui = uiKit(v)
     const mins = React.useState(1440)
+    const all = React.useState(false)
+    const mode = React.useState(props.guildId ? 'quick' : 'here')
+    const emoji = React.useState('')
     const tick = React.useState(0)
 
     React.useEffect(function () {
@@ -1388,7 +1456,7 @@
     const busy = Boolean(found && found.busy)
     const search = function () {
       if (busy) return stopScan()
-      startSearch(v, { guildId: props.guildId, channelId: props.channelId, userId: props.userId })
+      startSearch(v, { guildId: props.guildId, channelId: props.channelId, userId: props.userId, mode: mode[0], emoji: emoji[0].trim() })
     }
     const name = resolveUsername(props.userId, props.name)
     if (name === props.userId) askName(v, props.userId)
@@ -1404,13 +1472,29 @@
         { style: { padding: 16, gap: 12 } },
         ui.title(t(v, 'sheetTitle', { user: name }), t(v, 'sheetSub')),
         ui.mention(name, function () { hide(); openProfile(v, props.userId) }),
+        ui.label(t(v, 'liveTitle')),
         ui.segmented(WINDOWS, mins[0], mins[1]),
         live.length
-          ? live.map(function (ev, i) {
+          ? live.slice(0, all[0] ? 30 : 3).map(function (ev, i) {
               return ui.reaction('live' + i, { emoji: ev.emoji, link: ev.link, sub: ev.channel + ', ' + ev.at, onPress: open(ev.link) })
             })
           : ui.card(ui.note(t(v, 'empty'))),
-        ui.button('search', t(v, busy ? 'stop' : props.guildId ? 'search' : 'searchChat'), busy ? ui.c.danger : ui.c.brand, search),
+        live.length > 3
+          ? ui.button('more', t(v, all[0] ? 'less' : 'more', { n: live.length }), ui.c.card, function () { all[1](!all[0]) })
+          : null,
+        ui.label(t(v, 'deeper')),
+        props.guildId
+          ? ui.segmented([['quick', t(v, 'quick')], ['here', t(v, 'here')], ['full', t(v, 'full')]], mode[0], mode[1])
+          : null,
+        ui.note(t(v, mode[0] + 'Sub', { n: state.config.serverDepth })),
+        h(RN.TextInput, {
+          value: emoji[0],
+          onChangeText: emoji[1],
+          placeholder: t(v, 'emojiPh'),
+          placeholderTextColor: ui.c.muted,
+          style: { color: ui.c.text, backgroundColor: ui.c.track, borderRadius: 12, padding: 12 },
+        }),
+        ui.button('search', t(v, busy ? 'stop' : 'launch'), busy ? ui.c.danger : ui.c.brand, search),
         !busy && state.serverScanning ? ui.note(t(v, 'errRunning')) : null,
         busy
           ? h(
@@ -1425,7 +1509,7 @@
         found
           ? found.hits.slice(0, 30).map(function (hit, i) {
               const date = hit.msgAt ? new Date(hit.msgAt).toLocaleString() : '?'
-              return ui.reaction('hit' + i, { emoji: hit.emoji, link: hit.link, sub: hit.channel + ', ' + t(v, 'sentAt', { date: date }), onPress: open(hit.link) })
+              return ui.reaction('hit' + i, { emoji: hit.emoji, link: hit.link, sub: hit.channel + ', ' + t(v, 'sentAt', { date: date }), isNew: hit.isNew, onPress: open(hit.link) })
             })
           : null,
         found && !busy && !found.hits.length ? ui.note(t(v, 'noHits')) : null
@@ -1757,7 +1841,7 @@
           globalThis.__rxPluginStop = stopPlugin
           globalThis.__rxPlugin = {
             debug: async function () {
-              const out = { version: '1.5.0', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
+              const out = { version: '1.6.0', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
               try {
                 const guildId = state.deps.SelectedGuildStore.getGuildId()
                 const list = searchableChannels(guildId)
