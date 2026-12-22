@@ -1486,7 +1486,7 @@ const HIT_PRESETS = [
   { label: "Normal", hitW: 46, hitPad: 4 },
   { label: "Large", hitW: 66, hitPad: 16 },
 ];
-const LIMITS = { hitW: [10, 86, 4], hitPad: [0, 40, 4] };
+const LIMITS = { hitW: [10, 86, 1], hitPad: [0, 40, 1] };
 const ACCENT = "#5865F2";
 const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
