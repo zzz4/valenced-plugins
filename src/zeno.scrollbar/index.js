@@ -48,7 +48,7 @@ function startPlugin() {
   alive = true;
   const seen = new Set();
   const events = {};
-  const hitSlop = () => ({ top: CFG.hitPad, bottom: CFG.hitPad, left: 8, right: 8 });
+  const hitSlop = () => ({ top: CFG.hitPad, bottom: CFG.hitPad, left: CFG.hitW < 22 ? 0 : 8, right: 8 });
   const GUILD_SLOP = { top: 2, bottom: 2, left: 0, right: 0 };
 
   let actions = null;
@@ -1480,6 +1480,16 @@ function onUnload() {
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
 const HIT_DEFAULTS = { hitW: 46, hitPad: 4 };
+const HIT_PRESETS = [
+  { label: "Tiny", hitW: 10, hitPad: 0 },
+  { label: "Small", hitW: 26, hitPad: 0 },
+  { label: "Normal", hitW: 46, hitPad: 4 },
+  { label: "Large", hitW: 66, hitPad: 16 },
+];
+const LIMITS = { hitW: [10, 86, 4], hitPad: [0, 40, 4] };
+const ACCENT = "#5865F2";
+const MUTED = "#949BA4";
+const CARD = "rgba(128,128,128,0.12)";
 
 function Settings({ api }) {
   const React = valenced.react.React;
@@ -1490,32 +1500,62 @@ function Settings({ api }) {
   const cache = api.jsonStorage.cache || {};
   const hitW = cache.hitW || HIT_DEFAULTS.hitW;
   const hitPad = typeof cache.hitPad === "number" ? cache.hitPad : HIT_DEFAULTS.hitPad;
+  const slopLeft = hitW < 22 ? 0 : 8;
   const thumbH = 56;
+  const mid = 90;
 
-  const button = (label, onPress) => h(Pressable, {
-    onPress,
-    style: { backgroundColor: "#5865F2", borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8, marginLeft: 8 },
-  }, h(Text, { style: { color: "#FFFFFF", fontWeight: "700", fontSize: 16 } }, label));
+  const title = (text) => h(Text, {
+    style: { color: MUTED, fontSize: 14, fontWeight: "700", marginTop: 24, marginBottom: 8, marginLeft: 4 },
+  }, text);
 
-  const stepper = (label, key, value, step, min, max) => h(View, {
-    style: { flexDirection: "row", alignItems: "center", marginTop: 12 },
+  // Fake chat messages behind the bar, to judge how much room the touch area takes.
+  const line = (key, top, width) => h(View, {
+    key,
+    style: { position: "absolute", left: 16, top, flexDirection: "row", alignItems: "center" },
   },
-    h(Text, { style: { flex: 1, color: "#B5BAC1", fontSize: 15 } }, label + ": " + value),
-    button("−", () => api.jsonStorage.set({ [key]: Math.max(min, value - step) })),
-    button("+", () => api.jsonStorage.set({ [key]: Math.min(max, value + step) })));
+    h(View, { style: { width: 28, height: 28, borderRadius: 14, backgroundColor: CARD } }),
+    h(View, { style: { width, height: 10, borderRadius: 5, marginLeft: 10, backgroundColor: CARD } }));
 
-  // The red area is what reacts to the finger, the grey pill is the visible bar.
-  const preview = h(View, {
-    style: { height: 180, borderRadius: 12, backgroundColor: "#1E1F22", overflow: "hidden" },
-  },
+  const preview = h(View, { style: { height: 180, borderRadius: 16, backgroundColor: CARD, overflow: "hidden" } },
+    line("a", 20, 170),
+    line("b", 76, 210),
+    line("c", 132, 130),
     h(View, {
-      style: { position: "absolute", right: 0, top: 90 - thumbH / 2 - hitPad, width: hitW + 8, height: thumbH + hitPad * 2, backgroundColor: "rgba(237,66,69,0.35)", borderWidth: 1, borderColor: "#ED4245" },
+      style: { position: "absolute", right: 0, top: mid - thumbH / 2 - hitPad, width: hitW + slopLeft, height: thumbH + hitPad * 2, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, backgroundColor: "rgba(88,101,242,0.28)", borderWidth: 1, borderColor: ACCENT },
     }),
-    h(View, {
-      style: { position: "absolute", right: 3, top: 90 - thumbH / 2, width: 8, height: thumbH, borderRadius: 4, backgroundColor: "#E5E7EB" },
+    h(View, { style: { position: "absolute", right: 3, top: mid - thumbH / 2, width: 8, height: thumbH, borderRadius: 4, backgroundColor: MUTED } }));
+
+  const presets = h(View, { style: { flexDirection: "row", marginTop: 12, padding: 4, borderRadius: 16, backgroundColor: CARD } },
+    HIT_PRESETS.map((p) => {
+      const on = p.hitW === hitW && p.hitPad === hitPad;
+      return h(Pressable, {
+        key: p.label,
+        onPress: () => api.jsonStorage.set({ hitW: p.hitW, hitPad: p.hitPad }),
+        style: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12, backgroundColor: on ? ACCENT : "transparent" },
+      }, h(Text, { style: { color: on ? "#FFFFFF" : MUTED, fontWeight: "700", fontSize: 13 } }, p.label));
     }));
 
-  return h(ScrollView, { contentContainerStyle: { padding: 16 } },
+  const round = (label, disabled, onPress) => h(Pressable, {
+    onPress,
+    disabled,
+    style: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: CARD, opacity: disabled ? 0.35 : 1 },
+  }, h(Text, { style: { color: MUTED, fontSize: 22, fontWeight: "700" } }, label));
+
+  const slider = (label, key, value) => {
+    const [min, max, step] = LIMITS[key];
+    const set = (next) => api.jsonStorage.set({ [key]: Math.max(min, Math.min(max, next)) });
+    return h(View, { style: { marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: CARD } },
+      h(View, { style: { flexDirection: "row", justifyContent: "space-between", marginBottom: 10 } },
+        h(Text, { style: { color: MUTED, fontSize: 15, fontWeight: "600" } }, label),
+        h(Text, { style: { color: ACCENT, fontSize: 15, fontWeight: "800" } }, String(value))),
+      h(View, { style: { flexDirection: "row", alignItems: "center" } },
+        round("−", value <= min, () => set(value - step)),
+        h(View, { style: { flex: 1, height: 6, borderRadius: 3, marginHorizontal: 12, backgroundColor: CARD, overflow: "hidden" } },
+          h(View, { style: { width: `${Math.round(((value - min) / (max - min)) * 100)}%`, height: 6, backgroundColor: ACCENT } })),
+        round("+", value >= max, () => set(value + step))));
+  };
+
+  return h(ScrollView, { contentContainerStyle: { padding: 16, paddingBottom: 48 } },
     h(TableRowGroup, { title: "Chat" },
       h(TableSwitchRow, {
         label: "Smooth scroll",
@@ -1523,13 +1563,15 @@ function Settings({ api }) {
         value: Boolean(cache.smoothScroll),
         onValueChange: (value) => api.jsonStorage.set({ smoothScroll: value }),
       })),
-    h(View, { style: { marginTop: 24 } },
-      h(Text, { style: { color: "#B5BAC1", fontSize: 14, fontWeight: "700", marginBottom: 8 } }, "Touch area"),
-      preview,
-      stepper("Width", "hitW", hitW, 4, 22, 86),
-      stepper("Extra height", "hitPad", hitPad, 4, 0, 40),
-      h(View, { style: { flexDirection: "row", justifyContent: "flex-end", marginTop: 12 } },
-        button("Reset", () => api.jsonStorage.set(HIT_DEFAULTS)))));
+    title("Touch area"),
+    preview,
+    presets,
+    slider("Width", "hitW", hitW),
+    slider("Extra height", "hitPad", hitPad),
+    h(Pressable, {
+      onPress: () => api.jsonStorage.set(HIT_DEFAULTS),
+      style: { marginTop: 16, alignItems: "center", paddingVertical: 12 },
+    }, h(Text, { style: { color: ACCENT, fontWeight: "700", fontSize: 14 } }, "Reset to default")));
 }
 
 exports.default = plugin({
