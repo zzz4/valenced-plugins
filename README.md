@@ -99,13 +99,6 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 </details>
 
-<details>
-<summary><b>Hide Quest Ads</b></summary>
-
-- Hides the promoted quest banner that pops up above your profile.
-
-</details>
-
 ---
 
 <div align="center">
