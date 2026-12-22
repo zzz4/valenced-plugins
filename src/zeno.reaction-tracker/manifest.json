@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "zeno.reaction-tracker",
+  "name": "Reaction Tracker",
+  "description": "Shows what someone recently reacted with: hold one of their messages.",
+  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
+  "icon": "ClockIcon",
+  "version": "1.1.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    },
+    "dev.tralwdwd.action-sheet-patcher": {
+      "version": ">=1.0.0"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}

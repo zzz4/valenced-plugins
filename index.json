@@ -100,6 +100,33 @@
       },
       "icon": "TextIcon"
     },
+    "zeno.reaction-tracker": {
+      "name": "Reaction Tracker",
+      "description": "Shows what someone recently reacted with: hold one of their messages.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.1.0"
+      },
+      "versions": {
+        "1.1.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reaction-tracker@1.1.0.zip",
+          "sha256": "3ece6c295c32bf55e831d903a3fcf882eb998b6d27c875651691cb56fc7e099c",
+          "size": 16330,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            },
+            "dev.tralwdwd.action-sheet-patcher": {
+              "version": ">=1.0.0"
+            }
+          }
+        }
+      },
+      "icon": "ClockIcon"
+    },
     "zeno.reply-ping-highlight": {
       "name": "Always Ping Replies",
       "description": "Treats every reply to your messages as a ping: mention highlight, red badge on the channel and server, persistent lightweight inbox entry with jump-to-message, even when the sender toggled ping off.",
