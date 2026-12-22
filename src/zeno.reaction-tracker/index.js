@@ -18,6 +18,9 @@
 
   const STRINGS = {
     "en": {
+        "person": "See someone's reactions",
+        "phId": "Paste a user ID",
+        "open": "Show reactions",
         "title": "Reaction Tracker",
         "status_on": "Active",
         "status_off": "Paused",
@@ -53,6 +56,9 @@
         "dmLabel": "DM"
     },
     "fr": {
+        "person": "Voir les réactions de quelqu'un",
+        "phId": "Colle un ID utilisateur",
+        "open": "Voir ses réactions",
         "title": "Reaction Tracker",
         "status_on": "Actif",
         "status_off": "En pause",
@@ -1093,6 +1099,8 @@
     const parts = link.split('/channels/')[1].split('/')
     const channelId = parts[1]
     const messageId = parts[2]
+    // close Settings if it is covering the chat
+    safeGet(function () { findModule(v, ['popAll', 'pushModal']).popAll() })
     try {
       const router = findModule(v, ['transitionToChannel', 'transitionToThread'])
       const messages = findModule(v, ['jumpToMessage'])
@@ -1437,6 +1445,17 @@
   }
 
   // --- Settings ---
+  function openUser(v, userId) {
+    ensureDeps(v)
+    const deps = state.deps
+    v.discord.actions.ActionSheetActionCreators.openLazy(Promise.resolve({ default: UserReactionsSheet }), 'ReactionTrackerSheet', {
+      userId: userId,
+      name: resolveUsername(userId),
+      guildId: safeGet(function () { return deps.SelectedGuildStore.getGuildId() }),
+      channelId: safeGet(function () { return deps.SelectedChannelStore.getChannelId() }),
+    })
+  }
+
   function SettingsView(props) {
     const v = getV(props && props.api) || runtimeV
     const React = v && v.react && v.react.React
@@ -1447,6 +1466,7 @@
     const h = React.createElement
     const ui = uiKit(v)
     const tick = React.useState(0)
+    const id = React.useState('')
 
     React.useEffect(function () {
       const rerender = function () { tick[1](function (n) { return n + 1 }) }
@@ -1488,10 +1508,33 @@
       ])
     }
 
+    // latest reaction of each recently seen person
+    const people = new Map()
+    findEvents({ limit: 200 }, v).forEach(function (ev) {
+      if (!people.has(ev.userId) && people.size < 8) people.set(ev.userId, ev)
+    })
+
     return h(
       RN.ScrollView,
       { style: { flex: 1 }, contentContainerStyle: { padding: 16, gap: 12 } },
       ui.title(t(v, state.subscribed && state.config.trackLive ? 'status_on' : 'status_off'), t(v, 'seen', { n: state.events.length })),
+      ui.label(t(v, 'person')),
+      ui.card(
+        h(RN.TextInput, {
+          value: id[0],
+          onChangeText: id[1],
+          keyboardType: 'numeric',
+          placeholder: t(v, 'phId'),
+          placeholderTextColor: ui.c.muted,
+          style: { color: ui.c.text, backgroundColor: ui.c.track, borderRadius: 12, padding: 12 },
+        }),
+        ui.button('open', t(v, 'open'), ui.c.brand, function () {
+          if (/^\d{15,22}$/.test(id[0].trim())) openUser(v, id[0].trim())
+        })
+      ),
+      Array.from(people.values()).map(function (ev) {
+        return ui.reaction(ev.userId, ev.emoji, ev.user, ev.channel + ', ' + ev.at, function () { openUser(v, ev.userId) })
+      }),
       ui.label(t(v, 'general')),
       ui.card(toggle('trackLive', 'live', 'liveSub'), toggle('persistHistory', 'keep', 'keepSub')),
       ui.label(t(v, 'history')),
