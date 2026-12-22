@@ -13,106 +13,81 @@
     maxEvents: 3000,
     scanDelayMs: 350,
     defaultMaxMessages: 200,
+    serverDepth: 50,
   }
 
   const STRINGS = {
-    en: {
-      sheetTitle: "{user}'s reactions",
-      sheetNone: "Nothing seen in this period. Only reactions received while Discord was running show up here.",
-      searchServer: "Search this server",
-      searchChat: "Search this chat",
-      searchHint: "Checks the last 50 messages of each text and voice chat (not threads or forums). Shows when the message was sent, not when they reacted.",
-      searchProgress: "{done}/{total} chats checked, {skipped} skipped, {hits} found",
-      sentAt: "message sent {date}",
-      statusLine: 'Status: {status} • {buffered} buffered • +{adds} ({deduped} deduped)',
-      statusLive: 'live',
-      statusOffline: 'offline',
-      sectionSettings: 'Settings',
-      optLive: 'Live tracking',
-      optLiveSub: 'Log reactions in real time via FluxDispatcher',
-      optPersist: 'Persist history',
-      optPersistSub: 'Save last {max} events in state.json across restarts',
-      clearBtn: 'Clear buffer & last scan',
-      clearTitle: 'Clear history?',
-      clearBody: 'This will erase buffered events, counters and the last scan results.',
-      clearConfirm: 'Clear',
-      cancelBtn: 'Cancel',
-      sectionScan: 'Retroactive channel scan',
-      scanMeta: 'Active channel: {channel} • Cached users: {cached}',
-      phUserId: 'User ID (optional if emoji set)',
-      phEmoji: 'Emoji (🔥, :name:, <:name:id> or ID)',
-      phChannelId: 'Channel ID (blank = active channel)',
-      phMaxMsgs: 'Max messages (default 200)',
-      startScan: 'Start scan',
-      stopScan: 'Stop scan',
-      scanProgress: '{scanned}/{total} msgs • {req} req • {hits} hit(s)',
-      scanSummary: 'Last scan ({channel}): {hits} hit(s) in {scanned} msgs / {req} req',
-      scanAborted: ' (aborted)',
-      errNoRest: 'RestAPI not found.',
-      errRunning: 'A scan is already running.',
-      errNoChannel: 'Open a channel or enter a channel ID.',
-      errNoFilter: 'Enter at least a user ID or an emoji.',
-      errScanFailed: 'Scan failed.',
-      hitUsers: '{count} user(s)',
-      hitSub: '{channel} • msg {date} (tap = open, hold = copy)',
-      sectionLive: 'Recent live reactions ({count})',
-      phFilterUser: 'Filter User ID',
-      phFilterEmoji: 'Filter Emoji',
-      phFilterMins: 'Last N minutes (blank = all)',
-      noEvents: 'No matching events yet.',
-      onAuthorMsg: 'on {author}\'s msg',
-      dmLabel: 'DM',
-      noneLabel: 'none',
+    "en": {
+        "title": "Reaction Tracker",
+        "status_on": "Active",
+        "status_off": "Paused",
+        "seen": "{n} reactions in memory",
+        "general": "General",
+        "live": "Live tracking",
+        "liveSub": "Record reactions while Discord runs",
+        "keep": "Keep after restart",
+        "keepSub": "Saves history on this phone",
+        "history": "History length",
+        "depth": "Search depth",
+        "depthSub": "Messages checked per channel. Fewer is faster.",
+        "clear": "Clear history",
+        "clearTitle": "Clear history?",
+        "clearBody": "All recorded reactions will be erased.",
+        "clearConfirm": "Clear",
+        "cancelBtn": "Cancel",
+        "sheetTitle": "{user}'s reactions",
+        "sheetSub": "Hold any message to check its author",
+        "empty": "No reaction seen in this period",
+        "search": "Search this server",
+        "searchChat": "Search this chat",
+        "stop": "Stop",
+        "progress": "{done} of {total} channels, {hits} found",
+        "older": "Older reactions found",
+        "sentAt": "message from {date}",
+        "noHits": "Nothing found",
+        "jumpFail": "Can't jump. Link copied.",
+        "errRunning": "A search is already running.",
+        "errNoRest": "RestAPI not found.",
+        "errNoChannel": "No channel.",
+        "errNoFilter": "Nothing to search for.",
+        "dmLabel": "DM"
     },
-    fr: {
-      sheetTitle: "Réactions de {user}",
-      sheetNone: "Rien vu sur cette période. Seules les réactions reçues pendant que Discord tournait apparaissent ici.",
-      searchServer: "Chercher dans ce serveur",
-      searchChat: "Chercher dans ce salon",
-      searchHint: "Vérifie les 50 derniers messages de chaque salon textuel et vocal (pas les fils ni les forums). Affiche la date du message, pas celle de la réaction.",
-      searchProgress: "{done}/{total} salons vérifiés, {skipped} ignorés, {hits} trouvé(s)",
-      sentAt: "message envoyé le {date}",
-      statusLine: 'Statut : {status} • {buffered} en mémoire • +{adds} ({deduped} doublons ignorés)',
-      statusLive: 'actif',
-      statusOffline: 'hors ligne',
-      sectionSettings: 'Paramètres',
-      optLive: 'Suivi en direct',
-      optLiveSub: 'Enregistre les réactions en temps réel via FluxDispatcher',
-      optPersist: 'Persister l\'historique',
-      optPersistSub: 'Sauvegarde les {max} derniers events dans state.json',
-      clearBtn: 'Vider le buffer et le dernier scan',
-      clearTitle: 'Vider l\'historique ?',
-      clearBody: 'Les events en mémoire, les compteurs et le dernier scan seront effacés.',
-      clearConfirm: 'Vider',
-      cancelBtn: 'Annuler',
-      sectionScan: 'Scan rétroactif de salon',
-      scanMeta: 'Salon actif : {channel} • Users en cache : {cached}',
-      phUserId: 'ID utilisateur (optionnel si emoji rempli)',
-      phEmoji: 'Emoji (🔥, :nom:, <:nom:id> ou ID)',
-      phChannelId: 'ID salon (vide = salon actif)',
-      phMaxMsgs: 'Max messages (défaut 200)',
-      startScan: 'Lancer le scan',
-      stopScan: 'Arrêter le scan',
-      scanProgress: '{scanned}/{total} msgs • {req} req • {hits} résultat(s)',
-      scanSummary: 'Dernier scan ({channel}) : {hits} résultat(s) sur {scanned} msgs / {req} req',
-      scanAborted: ' (interrompu)',
-      errNoRest: 'RestAPI introuvable.',
-      errRunning: 'Un scan est déjà en cours.',
-      errNoChannel: 'Ouvre un salon ou renseigne un ID de salon.',
-      errNoFilter: 'Renseigne au moins un ID utilisateur ou un emoji.',
-      errScanFailed: 'Échec du scan.',
-      hitUsers: '{count} user(s)',
-      hitSub: '{channel} • msg {date} (tap = ouvrir, appui long = copier)',
-      sectionLive: 'Réactions récentes ({count})',
-      phFilterUser: 'Filtrer par ID user',
-      phFilterEmoji: 'Filtrer par emoji',
-      phFilterMins: 'Dernières N minutes (vide = tout)',
-      noEvents: 'Aucun event correspondant pour le moment.',
-      onAuthorMsg: 'sur le msg de {author}',
-      dmLabel: 'DM',
-      noneLabel: 'aucun',
-    },
-  }
+    "fr": {
+        "title": "Reaction Tracker",
+        "status_on": "Actif",
+        "status_off": "En pause",
+        "seen": "{n} réactions en mémoire",
+        "general": "Général",
+        "live": "Suivi en direct",
+        "liveSub": "Enregistre les réactions tant que Discord tourne",
+        "keep": "Garder après redémarrage",
+        "keepSub": "Sauvegarde l'historique sur ce téléphone",
+        "history": "Durée de l'historique",
+        "depth": "Profondeur de recherche",
+        "depthSub": "Messages vérifiés par salon. Moins = plus rapide.",
+        "clear": "Effacer l'historique",
+        "clearTitle": "Effacer l'historique ?",
+        "clearBody": "Toutes les réactions enregistrées seront supprimées.",
+        "clearConfirm": "Effacer",
+        "cancelBtn": "Annuler",
+        "sheetTitle": "Réactions de {user}",
+        "sheetSub": "Maintiens un message pour voir les réactions de son auteur",
+        "empty": "Aucune réaction vue sur cette période",
+        "search": "Chercher dans ce serveur",
+        "searchChat": "Chercher dans ce salon",
+        "stop": "Arrêter",
+        "progress": "{done} salons sur {total}, {hits} trouvé(s)",
+        "older": "Réactions plus anciennes trouvées",
+        "sentAt": "message du {date}",
+        "noHits": "Rien trouvé",
+        "jumpFail": "Saut impossible. Lien copié.",
+        "errRunning": "Une recherche est déjà en cours.",
+        "errNoRest": "RestAPI introuvable.",
+        "errNoChannel": "Aucun salon.",
+        "errNoFilter": "Rien à chercher.",
+        "dmLabel": "MP"
+    }
+}
 
   let runtimeV = null
   let fallbackStorage = null
@@ -130,6 +105,7 @@
     scanning: false,
     serverScanning: false,
     cancelServer: false,
+    pauseUntil: 0,
     unpatchSheet: null,
     abortScan: false,
     lastScan: null,
@@ -789,6 +765,8 @@
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (state.abortScan) throw { aborted: true }
       if (delayMs > 0) await sleep(delayMs)
+      // a rate limit pauses every parallel worker
+      while (state.pauseUntil > Date.now() && !state.abortScan) await sleep(250)
       try {
         const res = await deps.RestAPI.get({ url: url, query: query })
         if (Array.isArray(res)) return res
@@ -810,7 +788,7 @@
               : Number.isFinite(hdrRa) && hdrRa > 0
               ? Math.ceil(hdrRa * 1000) + 150
               : 1500 * (attempt + 1)
-          await sleep(waitMs)
+          state.pauseUntil = Date.now() + waitMs
           continue
         }
         if (status === 429 || status === 401 || status === 403 || status === 404) {
@@ -823,12 +801,19 @@
   }
 
   // --- Scanner rétroactif ---
+  // user ID minus one: "after" it, the first reactor is that user if they reacted
+  function previousId(id) {
+    return String(id).replace(/([1-9])(0*)$/, function (m, d, zeros) {
+      return String(d - 1) + zeros.replace(/0/g, '9')
+    })
+  }
+
   async function scanChannel(v, opts) {
     const targetV = v || runtimeV
     const o = opts || {}
     const deps = ensureDeps(targetV)
     if (!deps.RestAPI) return { ok: false, error: t(targetV, 'errNoRest') }
-    if (state.scanning || (state.serverScanning && !o.fromServer)) return { ok: false, error: t(targetV, 'errRunning') }
+    if (!o.fromServer && (state.scanning || state.serverScanning)) return { ok: false, error: t(targetV, 'errRunning') }
 
     const targetChannel = String(o.channelId || '').trim() ||
       safeGet(function () { return deps.SelectedChannelStore && deps.SelectedChannelStore.getChannelId() })
@@ -896,14 +881,14 @@
 
             for (let ti = 0; ti < types.length; ti++) {
               const rxType = types[ti]
-              let after = null
+              let after = targetUser ? previousId(targetUser) : null
               const collected = []
               let foundTarget = false
 
               while (true) {
                 if (o.maxRequests && apiRequests >= o.maxRequests) break outer
                 const rQuery = after
-                  ? { limit: 100, type: rxType, after: after }
+                  ? { limit: targetUser ? 1 : 100, type: rxType, after: after }
                   : { limit: 100, type: rxType }
                 apiRequests++
                 report()
@@ -1062,50 +1047,157 @@
       ? searchableChannels(opts.guildId)
       : [{ id: opts.channelId }]
     const out = { done: 0, total: list.length, requests: 0, skipped: 0, hits: [], error: null }
-    const budget = 400
+    const budget = 600
+    let next = 0
     state.serverScanning = true
     state.cancelServer = false
-    try {
-      for (let i = 0; i < list.length; i++) {
-        if (state.cancelServer || !state.serverScanning || out.requests >= budget) break
+
+    const worker = async function () {
+      while (next < list.length && !state.cancelServer && !out.error && out.requests < budget) {
         const res = await scanChannel(v, {
           fromServer: true,
-          channelId: list[i].id,
+          channelId: list[next++].id,
           userId: opts.userId,
-          maxMessages: 50,
-          delayMs: 600,
-          maxRequests: budget - out.requests,
+          maxMessages: state.config.serverDepth,
+          delayMs: 150,
+          maxRequests: Math.ceil((budget - out.requests) / 4),
         })
         out.requests += res.apiRequests || 0
         out.hits = out.hits.concat(res.hits || [])
         if (res.ok) out.done++
         else out.skipped++
+        // still rate limited after retries: stop
+        if (res.error && res.error.indexOf('HTTP 429') === 0) out.error = res.error
         if (isFn(opts.onProgress)) opts.onProgress(Object.assign({}, out))
-        // Discord is rate limiting: stop instead of pushing on
-        if (res.error && res.error.indexOf('HTTP 429') === 0) {
-          out.error = res.error
-          break
-        }
       }
+    }
+
+    try {
+      await Promise.all([worker(), worker(), worker(), worker()])
     } finally {
       state.serverScanning = false
     }
     return out
   }
 
-  // --- Message long-press entry ---
-  const WINDOWS = [[15, '15 min'], [60, '1 h'], [360, '6 h']]
-
-  function shortEmoji(s) {
-    return String(s).replace(/<a?(:[^:]+:)\d+>/, '$1')
+  // --- In-app jump ---
+  function findModule(v, props) {
+    const finders = v.modules.finders
+    return safeGet(function () {
+      const mod = unwrap(finders.lookupModule(finders.filters.withProps.apply(null, props)))
+      return mod && isFn(mod[props[0]]) ? mod : mod && mod.default
+    })
   }
+
+  function jumpTo(v, link) {
+    const parts = link.split('/channels/')[1].split('/')
+    const channelId = parts[1]
+    const messageId = parts[2]
+    try {
+      const router = findModule(v, ['transitionToChannel', 'transitionToThread'])
+      const messages = findModule(v, ['jumpToMessage'])
+      if (router && messages) {
+        router.transitionToChannel(channelId)
+        messages.jumpToMessage({ channelId: channelId, messageId: messageId, flash: true, jumpType: 'ANIMATED' })
+        return
+      }
+      const navigation = findModule(v, ['transitionTo', 'replaceWith'])
+      if (navigation) return navigation.transitionTo('/channels/' + parts.join('/'))
+      throw new Error('no navigation module')
+    } catch (e) {
+      console.warn('[Reaction Tracker] jump failed', e)
+      copyText(v, link)
+      showDiscordAlert(v, 'Reaction Tracker', t(v, 'jumpFail'), [{ text: 'OK' }])
+    }
+  }
+
+  // --- UI kit ---
+  function uiKit(v) {
+    const RN = v.react.ReactNative
+    const h = v.react.React.createElement
+    const c = {
+      text: themeColor(v, ['TEXT_DEFAULT', 'TEXT_NORMAL'], '#f2f3f5'),
+      muted: themeColor(v, ['TEXT_MUTED'], '#949ba4'),
+      card: themeColor(v, ['BACKGROUND_SECONDARY', 'BACKGROUND_SURFACE_HIGH'], '#2b2d31'),
+      track: themeColor(v, ['BACKGROUND_TERTIARY', 'INPUT_BACKGROUND'], '#1e1f22'),
+      brand: themeColor(v, ['BUTTON_FILLED_BRAND_BACKGROUND', 'BRAND_500'], '#5865f2'),
+      danger: themeColor(v, ['STATUS_DANGER'], '#da373c'),
+    }
+    const text = function (value, size, color, weight, key) {
+      return h(RN.Text, { key: key, style: { fontSize: size, color: color, fontWeight: weight || '400' } }, value)
+    }
+    return {
+      c: c,
+      title: function (value, sub) {
+        return h(RN.View, { style: { gap: 2 } }, text(value, 20, c.text, '700'), text(sub, 13, c.muted))
+      },
+      label: function (value) { return text(value, 13, c.muted, '600') },
+      note: function (value) { return text(value, 12, c.muted) },
+      card: function () {
+        const children = Array.prototype.slice.call(arguments)
+        return h.apply(null, [RN.View, { style: { backgroundColor: c.card, borderRadius: 16, padding: 14, gap: 12 } }].concat(children))
+      },
+      segmented: function (options, value, onChange) {
+        return h(
+          RN.View,
+          { style: { flexDirection: 'row', backgroundColor: c.track, borderRadius: 12, padding: 3 } },
+          options.map(function (o) {
+            const on = o[0] === value
+            return h(
+              RN.Pressable,
+              {
+                key: o[0],
+                onPress: function () { onChange(o[0]) },
+                style: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: on ? c.brand : 'transparent' },
+              },
+              text(o[1], 13, on ? '#ffffff' : c.muted, '600')
+            )
+          })
+        )
+      },
+      button: function (key, label, color, onPress) {
+        return h(
+          RN.Pressable,
+          {
+            key: key,
+            onPress: onPress,
+            style: function (s) {
+              return { alignItems: 'center', padding: 13, borderRadius: 14, backgroundColor: color, opacity: s && s.pressed ? 0.7 : 1 }
+            },
+          },
+          text(label, 15, '#ffffff', '600')
+        )
+      },
+      reaction: function (key, emoji, title, sub, onPress) {
+        const custom = String(emoji).match(/^<a?:([^:]+):(\d+)>$/)
+        const icon = custom && RN.Image
+          ? h(RN.Image, { source: { uri: 'https://cdn.discordapp.com/emojis/' + custom[2] + '.png?size=64' }, style: { width: 28, height: 28 } })
+          : text(custom ? ':' + custom[1] + ':' : emoji, custom ? 10 : 24, c.text)
+        return h(
+          RN.Pressable,
+          {
+            key: key,
+            onPress: onPress,
+            style: function (s) {
+              return { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card, opacity: s && s.pressed ? 0.7 : 1 }
+            },
+          },
+          h(RN.View, { style: { width: 44, height: 44, borderRadius: 12, backgroundColor: c.track, alignItems: 'center', justifyContent: 'center' } }, icon),
+          h(RN.View, { style: { flex: 1, gap: 2 } }, text(title, 15, c.text, '600'), text(sub, 12, c.muted))
+        )
+      },
+    }
+  }
+
+  // --- Message long-press entry ---
+  const WINDOWS = [[15, '15 min'], [60, '1 h'], [360, '6 h'], [1440, '24 h']]
 
   function UserReactionsSheet(props) {
     const v = runtimeV
     const React = v.react.React
     const RN = v.react.ReactNative
-    const Design = v.discord.design.Design
     const h = React.createElement
+    const ui = uiKit(v)
     const mins = React.useState(60)
     const result = React.useState(null)
     const busy = React.useState(false)
@@ -1116,101 +1208,68 @@
       state.uiListeners.add(rerender)
       return function () {
         state.uiListeners.delete(rerender)
-        // closing the panel cancels its search
         stopScan()
       }
     }, [])
 
-    const text = themeColor(v, ['TEXT_DEFAULT', 'TEXT_NORMAL'], '#f2f3f5')
-    const muted = themeColor(v, ['TEXT_MUTED'], '#949ba4')
-    const rowBg = themeColor(v, ['BACKGROUND_SECONDARY', 'BACKGROUND_SURFACE_HIGH'], '#2b2d31')
-    const brand = themeColor(v, ['BUTTON_FILLED_BRAND_BACKGROUND', 'BRAND_500'], '#5865f2')
-
-    const note = function (key, value) {
-      return h(RN.Text, { key: key, style: { color: muted, fontSize: 12 } }, value)
-    }
-    const row = function (key, title, sub, link) {
-      return h(
-        RN.Pressable,
-        {
-          key: key,
-          style: { backgroundColor: rowBg, borderRadius: 10, padding: 10 },
-          onPress: function () {
-            v.discord.actions.ActionSheetActionCreators.hideActionSheet()
-            openLink(v, link)
-          },
-        },
-        h(RN.Text, { style: { color: text, fontSize: 15, fontWeight: '600' } }, title),
-        note('sub', sub)
-      )
-    }
-    const button = function (key, label, active, onPress) {
-      return h(
-        RN.Pressable,
-        {
-          key: key,
-          onPress: onPress,
-          style: { flex: 1, alignItems: 'center', padding: 10, borderRadius: 10, backgroundColor: active ? brand : rowBg },
-        },
-        h(RN.Text, { style: { color: active ? '#ffffff' : text, fontWeight: '600' } }, label)
-      )
+    const open = function (link) {
+      return function () {
+        v.discord.actions.ActionSheetActionCreators.hideActionSheet()
+        jumpTo(v, link)
+      }
     }
 
     const search = async function () {
       if (busy[0]) return stopScan()
       busy[1](true)
+      result[1](null)
       try {
-        const res = await scanServer(v, {
+        result[1](await scanServer(v, {
           guildId: props.guildId,
           channelId: props.channelId,
           userId: props.userId,
           onProgress: result[1],
-        })
-        result[1](res)
+        }))
       } catch (e) {
-        result[1]({ error: String((e && e.message) || e), hits: [] })
+        result[1]({ done: 0, total: 0, hits: [], error: String((e && e.message) || e) })
       }
       busy[1](false)
     }
 
     const live = findEvents({ userId: props.userId, minutes: mins[0], limit: 30 }, v)
     const found = result[0]
+    const ratio = found && found.total ? (found.done + found.skipped) / found.total : 0
 
     return h(
-      Design.ActionSheet,
+      v.discord.design.Design.ActionSheet,
       null,
       h(
         RN.View,
-        { style: { padding: 16, gap: 8 } },
-        h(RN.Text, { style: { color: text, fontSize: 18, fontWeight: '700' } }, t(v, 'sheetTitle', { user: props.name })),
-        h(
-          RN.View,
-          { style: { flexDirection: 'row', gap: 8 } },
-          WINDOWS.map(function (w) {
-            return button(w[0], w[1], mins[0] === w[0], function () { mins[1](w[0]) })
-          })
-        ),
+        { style: { padding: 16, gap: 12 } },
+        ui.title(t(v, 'sheetTitle', { user: props.name }), t(v, 'sheetSub')),
+        ui.segmented(WINDOWS, mins[0], mins[1]),
         live.length
           ? live.map(function (ev, i) {
-              return row('live' + i, shortEmoji(ev.emoji), ev.at + ' • ' + ev.channel + ' (' + ev.guild + ')', ev.link)
+              return ui.reaction('live' + i, ev.emoji, ev.channel, ev.at + ', ' + ev.guild, open(ev.link))
             })
-          : note('none', t(v, 'sheetNone')),
-        h(
-          RN.View,
-          { style: { flexDirection: 'row' } },
-          button('search', t(v, busy[0] ? 'stopScan' : props.guildId ? 'searchServer' : 'searchChat'), true, search)
-        ),
-        note('hint', t(v, 'searchHint')),
-        found && found.total !== undefined
-          ? note('progress', t(v, 'searchProgress', { done: found.done, total: found.total, skipped: found.skipped, hits: found.hits.length }))
+          : ui.card(ui.note(t(v, 'empty'))),
+        ui.button('search', t(v, busy[0] ? 'stop' : props.guildId ? 'search' : 'searchChat'), busy[0] ? ui.c.danger : ui.c.brand, search),
+        busy[0]
+          ? h(
+              RN.View,
+              { style: { height: 6, borderRadius: 3, backgroundColor: ui.c.track, overflow: 'hidden' } },
+              h(RN.View, { style: { height: 6, width: Math.round(ratio * 100) + '%', backgroundColor: ui.c.brand } })
+            )
           : null,
-        found && found.error ? note('error', found.error) : null,
+        found ? ui.note(found.error || t(v, 'progress', { done: found.done, total: found.total, hits: found.hits.length })) : null,
+        found && found.hits.length ? ui.label(t(v, 'older')) : null,
         found
           ? found.hits.slice(0, 30).map(function (hit, i) {
               const date = hit.msgAt ? new Date(hit.msgAt).toLocaleString() : '?'
-              return row('hit' + i, shortEmoji(hit.emoji), hit.channel + ' • ' + t(v, 'sentAt', { date: date }), hit.link)
+              return ui.reaction('hit' + i, hit.emoji, hit.channel, t(v, 'sentAt', { date: date }), open(hit.link))
             })
-          : null
+          : null,
+        found && !busy[0] && !found.hits.length ? ui.note(t(v, 'noHits')) : null
       )
     )
   }
@@ -1377,461 +1436,70 @@
     notifyUI()
   }
 
-  // --- UI ---
+  // --- Settings ---
   function SettingsView(props) {
     const v = getV(props && props.api) || runtimeV
     const React = v && v.react && v.react.React
     const RN = v && v.react && v.react.ReactNative
-    if (!React || !RN || !RN.View || !RN.Text) return null
-
-    if (props && props.api && props.api.jsonStorage) {
-      fallbackStorage = props.api.jsonStorage
-    }
+    if (!React || !RN) return null
+    if (props && props.api && props.api.jsonStorage) fallbackStorage = props.api.jsonStorage
 
     const h = React.createElement
-    const lang = detectLang(v)
-
-    const tickState = React.useState(0)
-    const setTick = tickState[1]
-
-    const scanUserState = React.useState('')
-    const scanUserId = scanUserState[0]
-    const setScanUserId = scanUserState[1]
-
-    const scanEmojiState = React.useState('')
-    const scanEmoji = scanEmojiState[0]
-    const setScanEmoji = scanEmojiState[1]
-
-    const scanChannelState = React.useState('')
-    const scanChannelId = scanChannelState[0]
-    const setScanChannelId = scanChannelState[1]
-
-    const scanMaxState = React.useState(String(state.config.defaultMaxMessages))
-    const scanMaxMsgs = scanMaxState[0]
-    const setScanMaxMsgs = scanMaxState[1]
-
-    const progressState = React.useState(null)
-    const progress = progressState[0]
-    const setProgress = progressState[1]
-
-    const scanErrState = React.useState(null)
-    const scanErr = scanErrState[0]
-    const setScanErr = scanErrState[1]
-
-    const filterUserState = React.useState('')
-    const filterUserId = filterUserState[0]
-    const setFilterUserId = filterUserState[1]
-
-    const filterEmojiState = React.useState('')
-    const filterEmoji = filterEmojiState[0]
-    const setFilterEmoji = filterEmojiState[1]
-
-    const filterMinsState = React.useState('')
-    const filterMinutes = filterMinsState[0]
-    const setFilterMinutes = filterMinsState[1]
+    const ui = uiKit(v)
+    const tick = React.useState(0)
 
     React.useEffect(function () {
-      const rerender = function () {
-        setTick(function (n) { return n + 1 })
-      }
+      const rerender = function () { tick[1](function (n) { return n + 1 }) }
       state.uiListeners.add(rerender)
-      const timer = setInterval(rerender, 2000)
-      return function () {
-        state.uiListeners.delete(rerender)
-        clearInterval(timer)
-      }
+      return function () { state.uiListeners.delete(rerender) }
     }, [])
 
-    const colors = {
-      card: themeColor(v, ['CARD_PRIMARY_BG', 'BACKGROUND_SURFACE_HIGH', 'BACKGROUND_SECONDARY'], '#1e1f22'),
-      input: themeColor(v, ['INPUT_BACKGROUND', 'BACKGROUND_TERTIARY', 'BACKGROUND_SECONDARY_ALT'], '#111214'),
-      rowBg: themeColor(v, ['BACKGROUND_SECONDARY', 'BACKGROUND_SURFACE_HIGH'], '#2b2d31'),
-      border: themeColor(v, ['BORDER_SUBTLE', 'BACKGROUND_MODIFIER_ACCENT'], 'rgba(255,255,255,0.08)'),
-      text: themeColor(v, ['TEXT_DEFAULT', 'TEXT_NORMAL', 'HEADER_PRIMARY'], '#f2f3f5'),
-      muted: themeColor(v, ['TEXT_MUTED', 'CHANNEL_ICON'], '#949ba4'),
-      brand: themeColor(v, ['BUTTON_FILLED_BRAND_BACKGROUND', 'BRAND_500'], '#5865f2'),
-      danger: themeColor(v, ['BUTTON_DANGER_BACKGROUND', 'STATUS_DANGER'], '#da373c'),
-    }
-
-    const styles = RN.StyleSheet.create({
-      container: { flex: 1 },
-      content: { padding: 16, gap: 16 },
-      statusText: { color: colors.muted, fontSize: 13 },
-      section: { gap: 8 },
-      sectionLabel: {
-        color: colors.muted,
-        fontSize: 12,
-        fontWeight: '700',
-        letterSpacing: 0.4,
-        marginLeft: 4,
-      },
-      card: {
-        backgroundColor: colors.card,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-      },
-      cardPad: {
-        backgroundColor: colors.card,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: 14,
-        gap: 8,
-      },
-      row: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        gap: 10,
-      },
-      rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
-      rowTextWrap: { flex: 1 },
-      rowTitle: { color: colors.text, fontSize: 14, fontWeight: '600' },
-      rowSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-      input: {
-        backgroundColor: colors.input,
-        color: colors.text,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: colors.border,
-        paddingHorizontal: 12,
-        paddingVertical: 9,
-        fontSize: 13,
-      },
-      button: {
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        borderRadius: 12,
-        alignItems: 'center',
-        backgroundColor: colors.brand,
-      },
-      buttonDanger: {
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        borderRadius: 12,
-        alignItems: 'center',
-        backgroundColor: colors.danger,
-      },
-      buttonText: { color: '#ffffff', fontSize: 14, fontWeight: '600' },
-      meta: { color: colors.muted, fontSize: 12 },
-      error: { color: colors.danger, fontSize: 12 },
-      item: {
-        backgroundColor: colors.rowBg,
-        borderRadius: 10,
-        padding: 10,
-      },
-      itemMain: { color: colors.text, fontSize: 13, fontWeight: '600' },
-      itemSub: { color: colors.muted, fontSize: 11, marginTop: 2 },
-      empty: { color: colors.muted, fontSize: 13, textAlign: 'center', paddingVertical: 10 },
-    })
-
-    const currentCid = safeGet(function () {
-      return state.deps.SelectedChannelStore && state.deps.SelectedChannelStore.getChannelId()
-    })
-    const currentLabel = currentCid ? channelLabel(currentCid) : t(v, 'noneLabel')
-
-    const makeToggleRow = function (key, label, subLabel, value, onChange, hasBorder) {
+    const toggle = function (key, title, sub) {
       return h(
         RN.View,
-        { key: key, style: [styles.row, hasBorder && styles.rowBorder] },
+        { style: { flexDirection: 'row', alignItems: 'center', gap: 12 } },
         h(
           RN.View,
-          { style: styles.rowTextWrap },
-          h(RN.Text, { style: styles.rowTitle }, label),
-          h(RN.Text, { style: styles.rowSub }, subLabel)
+          { style: { flex: 1, gap: 2 } },
+          h(RN.Text, { style: { color: ui.c.text, fontSize: 15, fontWeight: '600' } }, t(v, title)),
+          ui.note(t(v, sub))
         ),
-        RN.Switch ? h(RN.Switch, { value: value, onValueChange: onChange }) : null
+        h(RN.Switch, {
+          value: state.config[key],
+          onValueChange: function (value) {
+            const patch = {}
+            patch[key] = value
+            updateConfig(v, patch)
+          },
+        })
       )
     }
-
+    const choice = function (key, options) {
+      return ui.segmented(options, state.config[key], function (value) {
+        const patch = {}
+        patch[key] = value
+        updateConfig(v, patch)
+      })
+    }
     const confirmClear = function () {
       showDiscordAlert(v, t(v, 'clearTitle'), t(v, 'clearBody'), [
-        {
-          text: t(v, 'clearConfirm'),
-          variant: 'primary',
-          onPress: function () {
-            clearHistory(v)
-          },
-        },
-        { text: t(v, 'cancelBtn'), variant: 'secondary' },
+        { text: t(v, 'clearConfirm'), variant: 'primary', onPress: function () { clearHistory(v) } },
+        { text: t(v, 'cancelBtn') },
       ])
     }
 
-    const runScan = async function () {
-      setScanErr(null)
-      const targetMax = Math.max(1, Math.min(2000, Number(scanMaxMsgs) || state.config.defaultMaxMessages))
-      setProgress({ scannedMessages: 0, apiRequests: 0, hitsCount: 0, totalTarget: targetMax })
-      const res = await scanChannel(v, {
-        channelId: scanChannelId || undefined,
-        userId: scanUserId || undefined,
-        emoji: scanEmoji || undefined,
-        maxMessages: targetMax,
-        onProgress: function (p) {
-          setProgress(p)
-        },
-      })
-      if (!res.ok) setScanErr(res.error || t(v, 'errScanFailed'))
-    }
-
-    const liveItems = findEvents(
-      {
-        userId: filterUserId,
-        emoji: filterEmoji,
-        minutes: filterMinutes,
-        limit: 30,
-      },
-      v
-    )
-
-    const scanHitEls = state.lastScan
-      ? state.lastScan.hits.slice(0, 20).map(function (hit, idx) {
-          const dateStr = hit.msgAt
-            ? new Date(hit.msgAt).toLocaleString(lang === 'fr' ? 'fr-FR' : undefined)
-            : '?'
-          return h(
-            RN.Pressable,
-            {
-              key: hit.messageId + '-' + idx,
-              style: function (s) {
-                return [styles.item, s && s.pressed && { opacity: 0.7 }]
-              },
-              onPress: function () { openLink(v, hit.link) },
-              onLongPress: function () { copyText(v, hit.link) },
-            },
-            h(
-              RN.Text,
-              { style: styles.itemMain },
-              hit.emoji + (hit.kind === 'burst' ? ' ⚡' : '') + ' • ' +
-                (hit.user || t(v, 'hitUsers', { count: hit.count }))
-            ),
-            h(
-              RN.Text,
-              { style: styles.itemSub },
-              t(v, 'hitSub', { channel: hit.channel, date: dateStr })
-            )
-          )
-        })
-      : []
-
-    const liveEls = liveItems.length === 0
-      ? [h(RN.Text, { key: 'empty', style: styles.empty }, t(v, 'noEvents'))]
-      : liveItems.map(function (ev, idx) {
-          const prefix = ev.type === 'add' ? '[+]' : ev.type === 'remove' ? '[-]' : '[x]'
-          const authorPart = ev.messageAuthor
-            ? ' • ' + t(v, 'onAuthorMsg', { author: ev.messageAuthor })
-            : ''
-          return h(
-            RN.Pressable,
-            {
-              key: ev.ts + '-' + ev.type + '-' + idx,
-              style: function (s) {
-                return [styles.item, s && s.pressed && { opacity: 0.7 }]
-              },
-              onPress: function () { openLink(v, ev.link) },
-              onLongPress: function () { copyText(v, ev.link) },
-            },
-            h(
-              RN.Text,
-              { style: styles.itemMain },
-              prefix + ' ' + ev.emoji + (ev.burst ? ' ⚡' : '') + ' • ' + (ev.user || '*')
-            ),
-            h(
-              RN.Text,
-              { style: styles.itemSub },
-              ev.at + ' • ' + ev.channel + ' (' + ev.guild + ')' + authorPart
-            )
-          )
-        })
-
     return h(
       RN.ScrollView,
-      { style: styles.container, contentContainerStyle: styles.content },
-      // Status line
-      h(
-        RN.Text,
-        { key: 'status', style: styles.statusText },
-        t(v, 'statusLine', {
-          status: state.subscribed ? t(v, 'statusLive') : t(v, 'statusOffline'),
-          buffered: state.events.length,
-          adds: state.counts.add,
-          deduped: state.counts.deduped,
-        })
-      ),
-
-      // Settings section
-      h(
-        RN.View,
-        { key: 'settings', style: styles.section },
-        h(RN.Text, { style: styles.sectionLabel }, t(v, 'sectionSettings').toUpperCase()),
-        h(
-          RN.View,
-          { style: styles.card },
-          makeToggleRow(
-            'live',
-            t(v, 'optLive'),
-            t(v, 'optLiveSub'),
-            state.config.trackLive,
-            function (val) { updateConfig(v, { trackLive: Boolean(val) }) },
-            false
-          ),
-          makeToggleRow(
-            'persist',
-            t(v, 'optPersist'),
-            t(v, 'optPersistSub', { max: MAX_PERSISTED_EVENTS }),
-            state.config.persistHistory,
-            function (val) { updateConfig(v, { persistHistory: Boolean(val) }) },
-            true
-          ),
-          h(
-            RN.Pressable,
-            {
-              key: 'clear',
-              style: function (s) {
-                return [styles.row, styles.rowBorder, s && s.pressed && { opacity: 0.7 }]
-              },
-              onPress: confirmClear,
-            },
-            h(RN.Text, { style: [styles.rowTitle, { color: colors.danger }] }, t(v, 'clearBtn'))
-          )
-        )
-      ),
-
-      // Retroactive scan section
-      h(
-        RN.View,
-        { key: 'scan', style: styles.section },
-        h(RN.Text, { style: styles.sectionLabel }, t(v, 'sectionScan').toUpperCase()),
-        h(
-          RN.View,
-          { style: styles.cardPad },
-          h(
-            RN.Text,
-            { style: styles.meta },
-            t(v, 'scanMeta', { channel: currentLabel, cached: state.userCache.size })
-          ),
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: scanUserId,
-                onChangeText: setScanUserId,
-                placeholder: t(v, 'phUserId'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: scanEmoji,
-                onChangeText: setScanEmoji,
-                placeholder: t(v, 'phEmoji'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: scanChannelId,
-                onChangeText: setScanChannelId,
-                placeholder: t(v, 'phChannelId'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: scanMaxMsgs,
-                onChangeText: setScanMaxMsgs,
-                keyboardType: 'numeric',
-                placeholder: t(v, 'phMaxMsgs'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          h(
-            RN.Pressable,
-            {
-              style: function (s) {
-                return [state.scanning ? styles.buttonDanger : styles.button, s && s.pressed && { opacity: 0.7 }]
-              },
-              onPress: state.scanning ? stopScan : runScan,
-            },
-            h(RN.Text, { style: styles.buttonText }, state.scanning ? t(v, 'stopScan') : t(v, 'startScan'))
-          ),
-          progress
-            ? h(
-                RN.Text,
-                { style: styles.meta },
-                t(v, 'scanProgress', {
-                  scanned: progress.scannedMessages,
-                  total: progress.totalTarget,
-                  req: progress.apiRequests,
-                  hits: progress.hitsCount,
-                })
-              )
-            : null,
-          scanErr ? h(RN.Text, { style: styles.error }, scanErr) : null,
-          state.lastScan
-            ? h(
-                RN.Text,
-                { style: styles.meta },
-                t(v, 'scanSummary', {
-                  channel: state.lastScan.channel,
-                  hits: state.lastScan.hitsCount,
-                  scanned: state.lastScan.scannedMessages,
-                  req: state.lastScan.apiRequests,
-                }) + (state.lastScan.aborted ? t(v, 'scanAborted') : '')
-              )
-            : null,
-          scanHitEls
-        )
-      ),
-
-      // Recent live events section
-      h(
-        RN.View,
-        { key: 'live', style: styles.section },
-        h(
-          RN.Text,
-          { style: styles.sectionLabel },
-          t(v, 'sectionLive', { count: liveItems.length }).toUpperCase()
-        ),
-        h(
-          RN.View,
-          { style: styles.cardPad },
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: filterUserId,
-                onChangeText: setFilterUserId,
-                placeholder: t(v, 'phFilterUser'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: filterEmoji,
-                onChangeText: setFilterEmoji,
-                placeholder: t(v, 'phFilterEmoji'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          RN.TextInput
-            ? h(RN.TextInput, {
-                style: styles.input,
-                value: filterMinutes,
-                onChangeText: setFilterMinutes,
-                keyboardType: 'numeric',
-                placeholder: t(v, 'phFilterMins'),
-                placeholderTextColor: colors.muted,
-              })
-            : null,
-          liveEls
-        )
-      )
+      { style: { flex: 1 }, contentContainerStyle: { padding: 16, gap: 12 } },
+      ui.title(t(v, state.subscribed && state.config.trackLive ? 'status_on' : 'status_off'), t(v, 'seen', { n: state.events.length })),
+      ui.label(t(v, 'general')),
+      ui.card(toggle('trackLive', 'live', 'liveSub'), toggle('persistHistory', 'keep', 'keepSub')),
+      ui.label(t(v, 'history')),
+      choice('retentionHours', [[1, '1 h'], [6, '6 h'], [24, '24 h']]),
+      ui.label(t(v, 'depth')),
+      choice('serverDepth', [[25, '25'], [50, '50'], [100, '100']]),
+      ui.note(t(v, 'depthSub')),
+      ui.button('clear', t(v, 'clear'), ui.c.danger, confirmClear)
     )
   }
 
