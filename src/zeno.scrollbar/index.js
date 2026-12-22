@@ -1497,7 +1497,7 @@ const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
 // Debug report: records which lists get rendered for 20s, then copies the result.
-const VERSION = "1.2.23";
+const VERSION = "1.2.24";
 const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
 const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
 
@@ -1535,6 +1535,17 @@ function copyText(text) {
   return false;
 }
 
+function copyReport() {
+  const ok = copyText(DBG.report);
+  dbgSet(ok ? "copied" : "manual");
+  try {
+    valenced.react.ReactNative.Alert.alert(
+      ok ? "Report copied" : "Copy failed",
+      ok ? "The report is in your clipboard. Paste it in your message."
+         : "Open the plugin settings, then select and copy the report text.");
+  } catch (e) {}
+}
+
 function startRecording() {
   if (DBG.stop) return;
   const R = valenced.react.ReactJSXRuntime, RN = valenced.react.ReactNative;
@@ -1569,7 +1580,7 @@ function startRecording() {
     unpatch();
     data.error = String(e);
     DBG.report = JSON.stringify(data);
-    dbgSet(copyText(DBG.report) ? "copied" : "manual");
+    copyReport();
     return;
   }
   DBG.stop = unpatch;
@@ -1577,7 +1588,7 @@ function startRecording() {
     unpatch();
     try { data.state = JSON.parse(globalThis.__zenoSB.etat()); } catch (e) {}
     DBG.report = JSON.stringify(data);
-    dbgSet(copyText(DBG.report) ? "copied" : "manual");
+    copyReport();
   }, 20000);
   dbgSet("recording");
 }
@@ -1602,7 +1613,7 @@ function DebugSection() {
 
   const help = {
     idle: "Creates a report to help fix the scrollbar.",
-    recording: "Recording (20s). Close Settings completely, scroll a list, reopen Settings, scroll, open Plugins, scroll.",
+    recording: "Recording (20s). Close Settings completely, scroll a DM, reopen Settings, scroll, open Plugins, scroll.",
     copied: "Report copied. Paste it in your message.",
     manual: "Automatic copy failed. Select all the text below and copy it.",
   }[DBG.status];
@@ -1625,7 +1636,7 @@ function DebugSection() {
           button("Start report", () => { setPopup(false); startRecording(); }),
           h(Pressable, { onPress: () => setPopup(false), style: { marginTop: 8, alignItems: "center", paddingVertical: 12 } },
             h(Text, { style: { color: "#DBDEE1", fontWeight: "700", fontSize: 14 } }, "Cancel"))))),
-    DBG.report && DBG.status !== "recording" ? button("Copy last report again", () => dbgSet(copyText(DBG.report) ? "copied" : "manual")) : null,
+    DBG.report && DBG.status !== "recording" ? button("Copy last report again", copyReport) : null,
     DBG.status === "manual" ? h(TextInput, {
       value: DBG.report,
       multiline: true,
