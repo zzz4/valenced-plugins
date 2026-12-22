@@ -1155,7 +1155,7 @@
     const channelId = parts[1]
     const messageId = parts[2]
     // close Settings if it is covering the chat
-    safeGet(function () { findModule(v, ['popAll', 'pushModal']).popAll() })
+    safeGet(function () { findModule(v, ['popAllModals', 'pushModal']).popAllModals() })
     try {
       const router = findModule(v, ['transitionToChannel', 'transitionToThread'])
       const messages = findModule(v, ['jumpToMessage'])
@@ -1647,7 +1647,7 @@
           globalThis.__rxPluginStop = stopPlugin
           globalThis.__rxPlugin = {
             debug: async function () {
-              const out = { version: '1.4.0', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
+              const out = { version: '1.4.1', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
               try {
                 const guildId = state.deps.SelectedGuildStore.getGuildId()
                 const list = searchableChannels(guildId)
@@ -1656,7 +1656,7 @@
                 out.modules = {
                   router: Boolean(findModule(v, ['transitionToChannel', 'transitionToThread'])),
                   jump: Boolean(findModule(v, ['jumpToMessage'])),
-                  popAll: Boolean(findModule(v, ['popAll', 'pushModal'])),
+                  popAll: Boolean(findModule(v, ['popAllModals', 'pushModal'])),
                 }
                 const parent = list.find(function (c) { return c.id === state.deps.SelectedChannelStore.getChannelId() }) ||
                   list.find(function (c) { return c.type === 0 || c.type === 15 })
