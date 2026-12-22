@@ -113,6 +113,28 @@ const colorContent = (message, phase) => {
       return [Object.assign({}, part, { content: walk(part.content) })];
     }
     if (part?.type !== "text" || typeof part.content !== "string") return [part];
+    if (cfg.mode === "gradient") {
+      if (!part.content.replace(/[\s\u200b]/g, "")) return [part];
+      // the three colors rotate with time, which makes the gradient flow
+      const move = cfg.reverse ? phase : -phase;
+      const [primaryColor, secondaryColor, tertiaryColor] = [0, 1, 2].map(
+        (k) => argb(colorRgb(move + k / 3, cfg.palette)) & 0xffffff
+      );
+      return [
+        {
+          type: "mention",
+          channelId: message.channelId,
+          guildId: message.guildId || "0",
+          roleId: "0",
+          roleName: part.content,
+          roleColor: primaryColor,
+          roleColors: { primaryColor, secondaryColor, tertiaryColor },
+          color: primaryColor,
+          colorString: "#" + primaryColor.toString(16).padStart(6, "0"),
+          content: [{ type: "text", content: part.content }],
+        },
+      ];
+    }
     const chars = Array.from(part.content);
     const out = [];
     for (let k = 0; k < chars.length; k += size) {
@@ -329,7 +351,7 @@ function Settings({ api }) {
   const letters = Array.from(sample);
   const perLetter = conf.mode === "gradient" || conf.mode === "blocks";
   const pieceOf = (i) => (conf.mode === "blocks" ? Math.floor(i / conf.block) : conf.mode === "gradient" ? i : 0);
-  const color = (i) => `rgb(${colorRgb(hueAt(conf, phase, i), conf.palette).join(",")})`;
+  const color = (i) => `rgb(${colorRgb(hueAt(conf.mode === "gradient" ? Object.assign({}, conf, { spread: 1 / 12 }) : conf, phase, i), conf.palette).join(",")})`;
 
   const chip = (key, label, selected, patch) =>
     h(
@@ -387,7 +409,7 @@ function Settings({ api }) {
       chip("reverse", "⇄ " + reverseLabel, conf.reverse, { reverse: !conf.reverse }),
     ]),
     slider("speed", speedLabel, `×${conf.speed.toFixed(1)}`),
-    ["wave", "steps", "gradient"].includes(conf.mode) ? slider("spread", spreadLabel, `${Math.round(conf.spread * 100)}%`) : null,
+    ["wave", "steps"].includes(conf.mode) ? slider("spread", spreadLabel, `${Math.round(conf.spread * 100)}%`) : null,
     conf.mode === "blocks" ? slider("block", blockLabel, String(conf.block)) : null,
     h(Text, { style: { color: "#949BA4", fontSize: 13, textAlign: "center", marginTop: 12 } }, note)
   );

@@ -81,13 +81,13 @@
       "description": "Animated rainbow text for chat messages, with adjustable speed. Only visible to you.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
-        "1.0.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.rainbow-text@1.0.2.zip",
-          "sha256": "26bd51d37e9c9a53d23aca7704d363c1183931e95cea0440db230cdc2c7ef273",
-          "size": 7463,
+        "1.0.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.rainbow-text@1.0.3.zip",
+          "sha256": "e4060a69ebb21509010b11fee1cb557968a49834a1f4304401defd43a4c1dedb",
+          "size": 7667,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -98,7 +98,7 @@
           }
         }
       },
-      "icon": "PaintPaletteIcon"
+      "icon": "InRainbowsIcon"
     },
     "zeno.raw-markdown": {
       "name": "Raw Markdown",

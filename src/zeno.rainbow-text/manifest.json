@@ -4,8 +4,8 @@
   "name": "Rainbow Text",
   "description": "Animated rainbow text for chat messages, with adjustable speed. Only visible to you.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
-  "icon": "PaintPaletteIcon",
-  "version": "1.0.2",
+  "icon": "InRainbowsIcon",
+  "version": "1.0.3",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
