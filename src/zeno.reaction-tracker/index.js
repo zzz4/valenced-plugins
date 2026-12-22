@@ -1247,6 +1247,101 @@
     )
   }
 
+  // Own hook on the message menu: no patcher library, no Valenced patcher
+  function hookMessageSheet(v) {
+    const sheets = v.discord.actions && v.discord.actions.ActionSheetActionCreators
+    if (!sheets || !isFn(sheets.openLazy)) throw new Error('openLazy not found')
+    const Row = v.discord.design.Design.ActionSheetRow
+    const original = sheets.openLazy
+    const restores = []
+    const patched = new WeakSet()
+    const wrappedTypes = new WeakMap()
+    let active = true
+    let current = null
+
+    // the array holding the menu's row groups
+    function findGroups(node, depth) {
+      if (!node || depth > 12) return null
+      if (Array.isArray(node)) {
+        const isGroup = node.some(function (n) {
+          return n && n.type && (n.type === Row.Group || n.type.name === 'ActionSheetRowGroup')
+        })
+        if (isGroup) return node
+        for (let i = 0; i < node.length; i++) {
+          const hit = findGroups(node[i], depth + 1)
+          if (hit) return hit
+        }
+        return null
+      }
+      return node.props ? findGroups(node.props.children, depth + 1) : null
+    }
+
+    function inject(tree) {
+      try {
+        const groups = active && current && findGroups(tree, 0)
+        if (groups) addSheetRow(v, groups, current)
+        return Boolean(groups)
+      } catch (e) {
+        console.warn('[Reaction Tracker] menu entry failed', e)
+        return false
+      }
+    }
+
+    function wrapRender(render) {
+      return function () {
+        const tree = render.apply(this, arguments)
+        // rows can be one component deeper
+        if (!inject(tree) && tree && isFn(tree.type)) {
+          let inner = wrappedTypes.get(tree.type)
+          if (!inner) {
+            const type = tree.type
+            inner = function () {
+              const out = type.apply(this, arguments)
+              inject(out)
+              return out
+            }
+            wrappedTypes.set(type, inner)
+          }
+          return Object.assign({}, tree, { type: inner })
+        }
+        return tree
+      }
+    }
+
+    function patchModule(mod) {
+      const memo = mod && mod.default && typeof mod.default === 'object'
+      const parent = memo ? mod.default : mod
+      const key = memo ? 'type' : 'default'
+      if (!parent || !isFn(parent[key]) || patched.has(parent)) return
+      const before = parent[key]
+      const wrapper = wrapRender(before)
+      parent[key] = wrapper
+      patched.add(parent)
+      restores.push(function () {
+        if (parent[key] === wrapper) parent[key] = before
+      })
+    }
+
+    const hooked = function (sheet, key, props) {
+      if (active && key === 'MessageLongPressActionSheet') {
+        current = props
+        if (sheet && isFn(sheet.then)) {
+          sheet.then(patchModule).catch(function (e) {
+            console.warn('[Reaction Tracker] menu hook failed', e)
+          })
+        }
+      }
+      return original.apply(this, arguments)
+    }
+    sheets.openLazy = hooked
+
+    return function () {
+      active = false
+      restores.forEach(function (fn) { try { fn() } catch (e) {} })
+      if (sheets.openLazy === hooked) sheets.openLazy = original
+    }
+  }
+
   // --- Lifecycle ---
   function unsubscribeAll() {
     const fd = state.deps.FluxDispatcher
@@ -1775,17 +1870,10 @@
           state.subscribed = true
         }
 
-        const patcher = api && api.unscoped && api.unscoped.ActionSheetPatcher
-        if (patcher) {
-          state.unpatchSheet = patcher.registerActionSheetPatch('MessageLongPressActionSheet', function (groups, props) {
-            try {
-              addSheetRow(v, groups, props)
-            } catch (e) {
-              console.warn('[Reaction Tracker] menu entry failed', e)
-            }
-          })
-        } else {
-          console.warn('[Reaction Tracker] action sheet patcher library is missing')
+        try {
+          state.unpatchSheet = hookMessageSheet(v)
+        } catch (e) {
+          console.warn('[Reaction Tracker] could not hook the message menu', e)
         }
 
         if (typeof globalThis !== 'undefined') {
