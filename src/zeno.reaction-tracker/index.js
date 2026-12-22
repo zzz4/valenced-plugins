@@ -18,6 +18,9 @@
 
   const STRINGS = {
     "en": {
+        "recent": "Recent people",
+        "more": "Show all ({n})",
+        "less": "Show less",
         "limited": "Request limit reached: some chats were not checked.",
         "person": "See someone's reactions",
         "phId": "Paste a user ID",
@@ -57,6 +60,9 @@
         "dmLabel": "DM"
     },
     "fr": {
+        "recent": "Personnes récentes",
+        "more": "Voir tout ({n})",
+        "less": "Réduire",
         "limited": "Limite de requêtes atteinte : certains salons n'ont pas été vérifiés.",
         "person": "Voir les réactions de quelqu'un",
         "phId": "Colle un ID utilisateur",
@@ -115,6 +121,8 @@
     cancelServer: false,
     pauseUntil: 0,
     threadNames: new Map(),
+    searches: {},
+    namesAsked: new Set(),
     unpatchSheet: null,
     abortScan: false,
     lastScan: null,
@@ -315,6 +323,7 @@
         return {
           config: Object.assign({}, DEFAULT_CONFIG, isObj(parsed.config) ? parsed.config : {}),
           events: Array.isArray(parsed.events) ? parsed.events : [],
+          searches: isObj(parsed.searches) ? parsed.searches : {},
           users: isObj(parsed.users) ? parsed.users : {},
         }
       }
@@ -328,6 +337,7 @@
           return {
             config: Object.assign({}, DEFAULT_CONFIG, isObj(raw.config) ? raw.config : {}),
             events: Array.isArray(raw.events) ? raw.events : [],
+            searches: isObj(raw.searches) ? raw.searches : {},
             users: isObj(raw.users) ? raw.users : {},
           }
         }
@@ -341,6 +351,7 @@
     const payload = {
       config: Object.assign({}, state.config),
       events: state.config.persistHistory ? state.events.slice(-MAX_PERSISTED_EVENTS) : [],
+      searches: state.config.persistHistory ? state.searches : {},
       users: state.config.persistHistory
         ? Object.fromEntries(Array.from(state.userCache.entries()).slice(-500))
         : {},
@@ -1001,6 +1012,8 @@
     state.events = []
     state.recentKeys.clear()
     state.lastScan = null
+    stopScan()
+    state.searches = {}
     state.counts = { add: 0, addMany: 0, remove: 0, removeEmoji: 0, removeAll: 0, deduped: 0 }
     saveStateNow(v)
     notifyUI()
@@ -1174,6 +1187,75 @@
     }
   }
 
+  // --- Saved searches: they keep running and stay visible after the panel closes ---
+  function mergeHits(a, b) {
+    const map = new Map()
+    a.concat(b).forEach(function (h) { map.set(h.messageId + h.emoji, h) })
+    return Array.from(map.values())
+      .sort(function (x, y) { return String(y.msgAt).localeCompare(String(x.msgAt)) })
+      .slice(0, 60)
+  }
+
+  async function startSearch(v, target) {
+    if (state.serverScanning || state.scanning) return
+    const id = target.userId
+    const old = (state.searches[id] && state.searches[id].hits) || []
+    delete state.searches[id]
+    const entry = (state.searches[id] = { busy: true, done: 0, total: 0, hits: old, at: Date.now() })
+    // keep the 10 most recent people
+    Object.keys(state.searches)
+      .sort(function (a, b) { return state.searches[b].at - state.searches[a].at })
+      .slice(10)
+      .forEach(function (k) { delete state.searches[k] })
+
+    const update = function (res) {
+      Object.assign(entry, {
+        done: res.done, total: res.total, limited: res.limited, error: res.error,
+        hits: mergeHits(old, res.hits || []),
+      })
+      if (state.config.persistHistory) scheduleSave(v)
+      notifyUI()
+    }
+    notifyUI()
+    try {
+      update(await scanServer(v, Object.assign({ onProgress: update }, target)))
+    } catch (e) {
+      entry.error = String((e && e.message) || e)
+    }
+    entry.busy = false
+    saveStateNow(v)
+    notifyUI()
+  }
+
+  // --- Names, profiles, servers ---
+  function askName(v, userId) {
+    if (state.namesAsked.has(userId)) return
+    state.namesAsked.add(userId)
+    const actions = findModule(v, ['getUser', 'fetchProfile'])
+    if (!actions) return
+    Promise.resolve(actions.getUser(userId)).then(function (u) {
+      if (u && u.username) cacheUser(userId, u.username)
+      notifyUI()
+    }).catch(function () {})
+  }
+
+  function openProfile(v, userId) {
+    const profiles = findModule(v, ['showUserProfileActionSheet'])
+    if (!profiles) return console.warn('[Reaction Tracker] profile module not found')
+    const channelId = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
+    profiles.showUserProfileActionSheet({ userId: userId, channelId: channelId })
+  }
+
+  function guildInfo(link) {
+    const id = link.split('/channels/')[1].split('/')[0]
+    if (id === '@me') return { name: t(runtimeV, 'dmLabel') }
+    const g = safeGet(function () { return state.deps.GuildStore.getGuild(id) })
+    return {
+      name: (g && g.name) || id,
+      icon: g && g.icon ? 'https://cdn.discordapp.com/icons/' + id + '/' + g.icon + '.png?size=64' : null,
+    }
+  }
+
   // --- UI kit ---
   function uiKit(v) {
     const RN = v.react.ReactNative
@@ -1231,22 +1313,46 @@
           text(label, 15, '#ffffff', '600')
         )
       },
-      reaction: function (key, emoji, title, sub, onPress) {
-        const custom = String(emoji).match(/^<a?:([^:]+):(\d+)>$/)
+      mention: function (name, onPress) {
+        return h(
+          RN.Pressable,
+          {
+            key: 'mention',
+            onPress: onPress,
+            style: { alignSelf: 'flex-start', backgroundColor: 'rgba(88,101,242,0.3)', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 },
+          },
+          text('@' + name, 15, '#c9cdfb', '600')
+        )
+      },
+      // o: emoji, link, sub, onPress, and optionally user + onUser
+      reaction: function (key, o) {
+        const custom = String(o.emoji).match(/^<a?:([^:]+):(\d+)>$/)
         const icon = custom && RN.Image
           ? h(RN.Image, { source: { uri: 'https://cdn.discordapp.com/emojis/' + custom[2] + '.png?size=64' }, style: { width: 28, height: 28 } })
-          : text(custom ? ':' + custom[1] + ':' : emoji, custom ? 10 : 24, c.text)
+          : text(custom ? ':' + custom[1] + ':' : o.emoji, custom ? 10 : 24, c.text)
+        const guild = guildInfo(o.link)
         return h(
           RN.Pressable,
           {
             key: key,
-            onPress: onPress,
+            onPress: o.onPress,
             style: function (s) {
               return { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 14, backgroundColor: c.card, opacity: s && s.pressed ? 0.7 : 1 }
             },
           },
           h(RN.View, { style: { width: 44, height: 44, borderRadius: 12, backgroundColor: c.track, alignItems: 'center', justifyContent: 'center' } }, icon),
-          h(RN.View, { style: { flex: 1, gap: 2 } }, text(title, 15, c.text, '600'), text(sub, 12, c.muted))
+          h(
+            RN.View,
+            { style: { flex: 1, gap: 3 } },
+            o.user ? this.mention(o.user, o.onUser) : null,
+            h(
+              RN.View,
+              { style: { flexDirection: 'row', alignItems: 'center', gap: 5 } },
+              guild.icon && RN.Image ? h(RN.Image, { source: { uri: guild.icon }, style: { width: 16, height: 16, borderRadius: 5 } }) : null,
+              text(guild.name, 13, c.text, '600')
+            ),
+            text(o.sub, 12, c.muted)
+          )
         )
       },
     }
@@ -1261,47 +1367,34 @@
     const RN = v.react.ReactNative
     const h = React.createElement
     const ui = uiKit(v)
-    const mins = React.useState(60)
-    const result = React.useState(null)
-    const busy = React.useState(false)
+    const mins = React.useState(1440)
     const tick = React.useState(0)
 
     React.useEffect(function () {
       const rerender = function () { tick[1](function (n) { return n + 1 }) }
       state.uiListeners.add(rerender)
-      return function () {
-        state.uiListeners.delete(rerender)
-        stopScan()
-      }
+      return function () { state.uiListeners.delete(rerender) }
     }, [])
 
+    const hide = function () { v.discord.actions.ActionSheetActionCreators.hideActionSheet() }
     const open = function (link) {
       return function () {
-        v.discord.actions.ActionSheetActionCreators.hideActionSheet()
+        hide()
         jumpTo(v, link)
       }
     }
 
-    const search = async function () {
-      if (busy[0]) return stopScan()
-      busy[1](true)
-      result[1](null)
-      try {
-        result[1](await scanServer(v, {
-          guildId: props.guildId,
-          channelId: props.channelId,
-          userId: props.userId,
-          onProgress: result[1],
-        }))
-      } catch (e) {
-        result[1]({ done: 0, total: 0, hits: [], error: String((e && e.message) || e) })
-      }
-      busy[1](false)
+    const found = state.searches[props.userId]
+    const busy = Boolean(found && found.busy)
+    const search = function () {
+      if (busy) return stopScan()
+      startSearch(v, { guildId: props.guildId, channelId: props.channelId, userId: props.userId })
     }
+    const name = resolveUsername(props.userId, props.name)
+    if (name === props.userId) askName(v, props.userId)
 
     const live = findEvents({ userId: props.userId, minutes: mins[0], limit: 30 }, v)
-    const found = result[0]
-    const ratio = found && found.total ? (found.done + found.skipped) / found.total : 0
+    const ratio = found && found.total ? found.done / found.total : 0
 
     return h(
       v.discord.design.Design.ActionSheet,
@@ -1309,15 +1402,17 @@
       h(
         RN.View,
         { style: { padding: 16, gap: 12 } },
-        ui.title(t(v, 'sheetTitle', { user: props.name }), t(v, 'sheetSub')),
+        ui.title(t(v, 'sheetTitle', { user: name }), t(v, 'sheetSub')),
+        ui.mention(name, function () { hide(); openProfile(v, props.userId) }),
         ui.segmented(WINDOWS, mins[0], mins[1]),
         live.length
           ? live.map(function (ev, i) {
-              return ui.reaction('live' + i, ev.emoji, ev.channel, ev.at + ', ' + ev.guild, open(ev.link))
+              return ui.reaction('live' + i, { emoji: ev.emoji, link: ev.link, sub: ev.channel + ', ' + ev.at, onPress: open(ev.link) })
             })
           : ui.card(ui.note(t(v, 'empty'))),
-        ui.button('search', t(v, busy[0] ? 'stop' : props.guildId ? 'search' : 'searchChat'), busy[0] ? ui.c.danger : ui.c.brand, search),
-        busy[0]
+        ui.button('search', t(v, busy ? 'stop' : props.guildId ? 'search' : 'searchChat'), busy ? ui.c.danger : ui.c.brand, search),
+        !busy && state.serverScanning ? ui.note(t(v, 'errRunning')) : null,
+        busy
           ? h(
               RN.View,
               { style: { height: 6, borderRadius: 3, backgroundColor: ui.c.track, overflow: 'hidden' } },
@@ -1330,10 +1425,10 @@
         found
           ? found.hits.slice(0, 30).map(function (hit, i) {
               const date = hit.msgAt ? new Date(hit.msgAt).toLocaleString() : '?'
-              return ui.reaction('hit' + i, hit.emoji, hit.channel, t(v, 'sentAt', { date: date }), open(hit.link))
+              return ui.reaction('hit' + i, { emoji: hit.emoji, link: hit.link, sub: hit.channel + ', ' + t(v, 'sentAt', { date: date }), onPress: open(hit.link) })
             })
           : null,
-        found && !busy[0] && !found.hits.length ? ui.note(t(v, 'noHits')) : null
+        found && !busy && !found.hits.length ? ui.note(t(v, 'noHits')) : null
       )
     )
   }
@@ -1523,6 +1618,7 @@
     const ui = uiKit(v)
     const tick = React.useState(0)
     const id = React.useState('')
+    const all = React.useState(false)
 
     React.useEffect(function () {
       const rerender = function () { tick[1](function (n) { return n + 1 }) }
@@ -1567,13 +1663,21 @@
     // latest reaction of each recently seen person
     const people = new Map()
     findEvents({ limit: 200 }, v).forEach(function (ev) {
-      if (!people.has(ev.userId) && people.size < 8) people.set(ev.userId, ev)
+      if (!people.has(ev.userId) && people.size < 20) people.set(ev.userId, ev)
     })
 
     return h(
       RN.ScrollView,
       { style: { flex: 1 }, contentContainerStyle: { padding: 16, gap: 12 } },
       ui.title(t(v, state.subscribed && state.config.trackLive ? 'status_on' : 'status_off'), t(v, 'seen', { n: state.events.length })),
+      ui.label(t(v, 'general')),
+      ui.card(toggle('trackLive', 'live', 'liveSub'), toggle('persistHistory', 'keep', 'keepSub')),
+      ui.label(t(v, 'history')),
+      choice('retentionHours', [[1, '1 h'], [6, '6 h'], [24, '24 h']]),
+      ui.label(t(v, 'depth')),
+      choice('serverDepth', [[25, '25'], [50, '50'], [100, '100']]),
+      ui.note(t(v, 'depthSub')),
+      ui.button('clear', t(v, 'clear'), ui.c.danger, confirmClear),
       ui.label(t(v, 'person')),
       ui.card(
         h(RN.TextInput, {
@@ -1588,17 +1692,21 @@
           if (/^\d{15,22}$/.test(id[0].trim())) openUser(v, id[0].trim())
         })
       ),
-      Array.from(people.values()).map(function (ev) {
-        return ui.reaction(ev.userId, ev.emoji, ev.user, ev.channel + ', ' + ev.at, function () { openUser(v, ev.userId) })
+      ui.label(t(v, 'recent')),
+      Array.from(people.values()).slice(0, all[0] ? 20 : 3).map(function (ev) {
+        if (ev.user === ev.userId) askName(v, ev.userId)
+        return ui.reaction(ev.userId, {
+          emoji: ev.emoji,
+          link: ev.link,
+          user: ev.user,
+          sub: ev.channel + ', ' + ev.at,
+          onUser: function () { openProfile(v, ev.userId) },
+          onPress: function () { openUser(v, ev.userId) },
+        })
       }),
-      ui.label(t(v, 'general')),
-      ui.card(toggle('trackLive', 'live', 'liveSub'), toggle('persistHistory', 'keep', 'keepSub')),
-      ui.label(t(v, 'history')),
-      choice('retentionHours', [[1, '1 h'], [6, '6 h'], [24, '24 h']]),
-      ui.label(t(v, 'depth')),
-      choice('serverDepth', [[25, '25'], [50, '50'], [100, '100']]),
-      ui.note(t(v, 'depthSub')),
-      ui.button('clear', t(v, 'clear'), ui.c.danger, confirmClear)
+      people.size > 3
+        ? ui.button('more', t(v, all[0] ? 'less' : 'more', { n: people.size }), ui.c.card, function () { all[1](!all[0]) })
+        : null
     )
   }
 
@@ -1626,6 +1734,8 @@
               cacheUser(uid, loaded.users[uid])
             })
           }
+          state.searches = loaded.searches || {}
+          Object.values(state.searches).forEach(function (e) { e.busy = false })
           prune()
         }
 
@@ -1647,7 +1757,7 @@
           globalThis.__rxPluginStop = stopPlugin
           globalThis.__rxPlugin = {
             debug: async function () {
-              const out = { version: '1.4.1', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
+              const out = { version: '1.5.0', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
               try {
                 const guildId = state.deps.SelectedGuildStore.getGuildId()
                 const list = searchableChannels(guildId)
@@ -1655,6 +1765,8 @@
                 list.forEach(function (c) { out.channelsByType[c.type] = (out.channelsByType[c.type] || 0) + 1 })
                 out.modules = {
                   router: Boolean(findModule(v, ['transitionToChannel', 'transitionToThread'])),
+                  profile: Boolean(findModule(v, ['showUserProfileActionSheet'])),
+                  userFetch: Boolean(findModule(v, ['getUser', 'fetchProfile'])),
                   jump: Boolean(findModule(v, ['jumpToMessage'])),
                   popAll: Boolean(findModule(v, ['popAllModals', 'pushModal'])),
                 }
