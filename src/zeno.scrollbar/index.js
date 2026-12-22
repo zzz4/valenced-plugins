@@ -18,6 +18,7 @@ const CFG = {
   fadeDelay: 1400,
   minView: 140,
   chatBottom: 80,
+  chatTopGap: 14,
   guildTopPx: 135 + 72,
   guildBottomPx: 2286 + 72,
 };
@@ -1113,7 +1114,7 @@ function startPlugin() {
     }, []);
 
     const sbH = (RN.StatusBar && RN.StatusBar.currentHeight != null) ? RN.StatusBar.currentHeight : 40;
-    const topY = sbH + 64;
+    const topY = sbH + 64 + CFG.chatTopGap;
     const winH = RN.Dimensions.get("window").height;
     const baseBottom = bottom ? (bottom - 52) : (winH - 150);
     const H = Math.max(140, Math.round(baseBottom - 12 - topY));
