@@ -1496,6 +1496,145 @@ const ACCENT = "#5865F2";
 const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
+// Debug report: records which lists get rendered for 20s, then copies the result.
+const VERSION = "1.2.23";
+const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
+const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
+
+function discordInfo() {
+  const RN = valenced.react.ReactNative;
+  const out = { os: null, version: null, build: null };
+  try { out.os = RN.Platform.OS + " " + RN.Platform.Version; } catch (e) {}
+  for (const name of ["NativeClientInfoModule", "RTNClientInfoManager", "InfoDictionaryManager"]) {
+    try {
+      const m = RN.NativeModules[name] || RN.TurboModuleRegistry?.get(name);
+      if (!m) continue;
+      const c = m.getConstants ? m.getConstants() : m;
+      if (c && c.Version) { out.version = c.Version; out.build = c.Build; break; }
+    } catch (e) {}
+  }
+  return out;
+}
+
+function copyText(text) {
+  const RN = valenced.react.ReactNative;
+  const sources = [
+    () => RN.Clipboard,
+    () => RN.NativeModules.NativeClipboardModule || RN.TurboModuleRegistry?.get("NativeClipboardModule"),
+    () => {
+      const f = valenced.modules.finders;
+      for (const pair of f.lookupModules(f.filters.withProps("setString", "getString"))) return pair[0];
+    },
+  ];
+  for (const get of sources) {
+    try {
+      const c = get();
+      if (c && typeof c.setString === "function") { c.setString(text); return true; }
+    } catch (e) {}
+  }
+  return false;
+}
+
+function startRecording() {
+  if (DBG.stop) return;
+  const R = valenced.react.ReactJSXRuntime, RN = valenced.react.ReactNative;
+  const w = RN.Dimensions.get("window");
+  const data = {
+    zeno: VERSION,
+    discord: discordInfo(),
+    plugin: !!globalThis.__zenoSB,
+    screen: [Math.round(w.width), Math.round(w.height), w.scale],
+    lists: {},
+  };
+  let un = [], timer = null;
+  const unpatch = () => {
+    clearTimeout(timer);
+    un.forEach((u) => { try { u(); } catch (e) {} });
+    DBG.stop = null;
+  };
+  const spy = (args, original) => {
+    try {
+      const t = args[0], p = args[1];
+      const n = t === RN.ScrollView ? "RN.ScrollView" : t?.displayName || t?.name || t?.type?.name || t?.render?.name || "";
+      if (p && !p.horizontal && /scroll|list/i.test(n)) {
+        const k = [n, "onScroll=" + typeof p.onScroll, "enabled=" + p.scrollEnabled].join(" ");
+        data.lists[k] = (data.lists[k] || 0) + 1;
+      }
+    } catch (e) {}
+    return original.apply(R, args);
+  };
+  try {
+    for (const k of ["jsx", "jsxs"]) un.push(valenced.patcher.instead(R, k, spy));
+  } catch (e) {
+    unpatch();
+    data.error = String(e);
+    DBG.report = JSON.stringify(data);
+    dbgSet(copyText(DBG.report) ? "copied" : "manual");
+    return;
+  }
+  DBG.stop = unpatch;
+  timer = setTimeout(() => {
+    unpatch();
+    try { data.state = JSON.parse(globalThis.__zenoSB.etat()); } catch (e) {}
+    DBG.report = JSON.stringify(data);
+    dbgSet(copyText(DBG.report) ? "copied" : "manual");
+  }, 20000);
+  dbgSet("recording");
+}
+
+function DebugSection() {
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { View, Text, TextInput, Pressable, Modal } = valenced.react.ReactNative;
+  const [, refresh] = React.useReducer((x) => x + 1, 0);
+  const [popup, setPopup] = React.useState(false);
+  React.useEffect(() => {
+    DBG.listeners.add(refresh);
+    refresh();
+    return () => { DBG.listeners.delete(refresh); };
+  }, []);
+
+  const button = (label, onPress, disabled) => h(Pressable, {
+    onPress,
+    disabled,
+    style: { marginTop: 12, alignItems: "center", paddingVertical: 12, borderRadius: 12, backgroundColor: ACCENT, opacity: disabled ? 0.5 : 1 },
+  }, h(Text, { style: { color: "#FFFFFF", fontWeight: "700", fontSize: 14 } }, label));
+
+  const help = {
+    idle: "Creates a report to help fix the scrollbar.",
+    recording: "Recording (20s). Close Settings completely, scroll a list, reopen Settings, scroll, open Plugins, scroll.",
+    copied: "Report copied. Paste it in your message.",
+    manual: "Automatic copy failed. Select all the text below and copy it.",
+  }[DBG.status];
+
+  return h(View, { style: { marginTop: 24 } },
+    h(Text, { style: { color: MUTED, fontSize: 14, fontWeight: "700", marginBottom: 8, marginLeft: 4 } }, "Debug"),
+    h(Text, { style: { color: MUTED, fontSize: 13, marginLeft: 4 } }, help),
+    button(DBG.status === "recording" ? "Recording..." : "Record debug report (20s)", () => setPopup(true), DBG.status === "recording"),
+    h(Modal, { visible: popup, transparent: true, animationType: "fade", onRequestClose: () => setPopup(false) },
+      h(View, { style: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: "rgba(0,0,0,0.7)" } },
+        h(View, { style: { padding: 20, borderRadius: 20, backgroundColor: "#2B2D31" } },
+          h(Text, { style: { color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginBottom: 12 } }, "Debug report"),
+          h(Text, { style: { color: "#DBDEE1", fontSize: 15, lineHeight: 23 } },
+            "Read this first. After tapping Start report you have 20 seconds to:\n\n" +
+            "1. Close Settings completely\n" +
+            "2. Scroll a list\n" +
+            "3. Reopen Settings and scroll\n" +
+            "4. Open Plugins and scroll\n\n" +
+            "The report is then copied to your clipboard. Paste it in your message."),
+          button("Start report", () => { setPopup(false); startRecording(); }),
+          h(Pressable, { onPress: () => setPopup(false), style: { marginTop: 8, alignItems: "center", paddingVertical: 12 } },
+            h(Text, { style: { color: "#DBDEE1", fontWeight: "700", fontSize: 14 } }, "Cancel"))))),
+    DBG.report && DBG.status !== "recording" ? button("Copy last report again", () => dbgSet(copyText(DBG.report) ? "copied" : "manual")) : null,
+    DBG.status === "manual" ? h(TextInput, {
+      value: DBG.report,
+      multiline: true,
+      selectTextOnFocus: true,
+      showSoftInputOnFocus: false,
+      style: { marginTop: 12, maxHeight: 160, padding: 12, borderRadius: 12, color: MUTED, backgroundColor: CARD, fontSize: 12 },
+    }) : null);
+}
+
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
@@ -1576,7 +1715,8 @@ function Settings({ api }) {
     h(Pressable, {
       onPress: () => api.jsonStorage.set(HIT_DEFAULTS),
       style: { marginTop: 16, alignItems: "center", paddingVertical: 12 },
-    }, h(Text, { style: { color: ACCENT, fontWeight: "700", fontSize: 14 } }, "Reset to default")));
+    }, h(Text, { style: { color: ACCENT, fontWeight: "700", fontSize: 14 } }, "Reset to default")),
+    h(DebugSection, null));
 }
 
 exports.default = plugin({
@@ -1596,6 +1736,7 @@ exports.default = plugin({
     jsonStorage.get().then(apply).catch(() => {});
     startPlugin();
     cleanup(onUnload);
+    cleanup(() => { if (DBG.stop) DBG.stop(); DBG.status = "idle"; });
   },
 });
 
