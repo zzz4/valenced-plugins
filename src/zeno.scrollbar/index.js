@@ -19,6 +19,10 @@ const CFG = {
   minView: 140,
   chatBottom: 80,
   chatTopGap: 14,
+  hitW: 46,
+  hitPad: 4,
+  dmTop: 90,
+  dmBottom: 8,
   guildTopPx: 135 + 72,
   guildBottomPx: 2286 + 72,
 };
@@ -44,7 +48,7 @@ function startPlugin() {
   alive = true;
   const seen = new Set();
   const events = {};
-  const HIT_SLOP = { top: 4, bottom: 4, left: 8, right: 8 };
+  const hitSlop = () => ({ top: CFG.hitPad, bottom: CFG.hitPad, left: 8, right: 8 });
   const GUILD_SLOP = { top: 2, bottom: 2, left: 0, right: 0 };
 
   let actions = null;
@@ -247,7 +251,7 @@ function startPlugin() {
     return gestureLib;
   };
 
-  const useGrab = (t, panResponder, slop = HIT_SLOP) => {
+  const useGrab = (t, panResponder, slop = hitSlop()) => {
     const [lib] = React.useState(findGestures);
     const gesture = React.useMemo(() => {
       if (!lib) return null;
@@ -421,7 +425,7 @@ function startPlugin() {
     }, []);
 
     React.useEffect(() => () => clearTimeout(s.timer), []);
-    const grab = useGrab(api.touch, api.pan, s.guild ? GUILD_SLOP : HIT_SLOP);
+    const grab = useGrab(api.touch, api.pan, s.guild ? GUILD_SLOP : hitSlop());
 
     const list = orig.jsx.call(R, sv.type, Object.assign({}, props, api.handlers, {
       ref: setRef,
@@ -433,7 +437,7 @@ function startPlugin() {
     const bounds = showBar ? api.getBounds() : { top: 0, height: 0 };
     const guild = s.guild;
     const guildLeft = guild && CFG.guildSide === "left";
-    const w = guild ? 14 : 44;
+    const w = guild ? 14 : CFG.hitW;
     const bar = h(RN.View, {
       key: "zeno-bar",
       collapsable: false,
@@ -443,7 +447,7 @@ function startPlugin() {
         : { position: "absolute", right: 0, top: bounds.top, width: w, height: bounds.height, zIndex: guild ? 40 : 30, elevation: guild ? 40 : 30 },
     }, grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
       collapsable: false,
-      hitSlop: guild ? GUILD_SLOP : HIT_SLOP,
+      hitSlop: guild ? GUILD_SLOP : hitSlop(),
       style: {
         height: th, width: w,
         alignItems: guildLeft ? "flex-start" : "flex-end",
@@ -662,8 +666,8 @@ function startPlugin() {
     },
       grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
         collapsable: false,
-        hitSlop: HIT_SLOP,
-        style: { position: "absolute", right: 0, top: CFG.memberTop, height: th, width: 46, alignItems: "flex-end", justifyContent: "center", transform: [{ translateY: top }] },
+        hitSlop: hitSlop(),
+        style: { position: "absolute", right: 0, top: CFG.memberTop, height: th, width: CFG.hitW, alignItems: "flex-end", justifyContent: "center", transform: [{ translateY: top }] },
       }), barView(fade, grow, th, false))),
       bubble ? h(RN.Animated.View, {
         pointerEvents: "none",
@@ -688,6 +692,171 @@ function startPlugin() {
     dayCache = { l, n: l.length, firstId, lastId, days, table };
     return dayCache;
   };
+
+  // DM list: a FastestList, not a ScrollView. Position comes from a Reanimated shared value.
+  let dmPosition = null;
+
+  const sizeOf = (v, ...args) => {
+    try {
+      const n = typeof v === "function" ? v(...args) : v;
+      return typeof n === "number" && n > 0 ? n : 0;
+    } catch (e) { return 0; }
+  };
+
+  const dmLayout = (props) => {
+    const parts = [];
+    let off = (props.insetStart || 0) + sizeOf(props.listHeaderSize);
+    (props.sections || []).forEach((count, section) => {
+      if (!(count > 0)) return;
+      off += sizeOf(props.sectionHeaderSize, section);
+      const row = sizeOf(props.itemSize, section, 0) || 53;
+      parts.push({ section, count, start: off, row });
+      off += count * row;
+    });
+    return { parts, content: off + sizeOf(props.listFooterSize) + (props.insetEnd || 0) };
+  };
+
+  function DmHost(compProps) {
+    const List = compProps.List;
+    const listProps = Object.assign({}, compProps.listProps);
+    for (const k of Object.keys(compProps)) {
+      if (k !== "List" && k !== "listProps" && compProps[k] !== undefined) listProps[k] = compProps[k];
+    }
+    const latest = React.useRef(listProps);
+    latest.current = listProps;
+    const [view, setView] = React.useState(0);
+    const [drag, setDrag] = React.useState(false);
+    const top = React.useRef(new RN.Animated.Value(0)).current;
+    const fade = React.useRef(new RN.Animated.Value(CFG.idleOpacity)).current;
+    const grow = useGrow(drag);
+    const m = React.useRef({ view: 0, th: CFG.thumbMin, y: 0, start: 0, drag: false, awake: false, timer: null, handle: null, sent: null, raw: null, holdUntil: 0 }).current;
+    const log = (what, v) => {
+      const l = (globalThis.__zdmLog ||= []);
+      l.push(what + " " + (typeof v === "number" ? Math.round(v) : v));
+      if (l.length > 30) l.shift();
+    };
+
+    const bottomGap = CFG.dmBottom + (listProps.insetEnd || 0);
+    const topGap = CFG.dmTop + sizeOf(listProps.listHeaderSize);
+    const track = Math.max(0, view - topGap - bottomGap);
+    const content = dmLayout(listProps).content;
+    const scrollable = view > CFG.minView && content > view * 1.02;
+    const th = scrollable ? fitThumb(view / content, track) : CFG.thumbMin;
+    m.view = view;
+    m.th = th;
+
+    const api = React.useMemo(() => {
+      const animate = (v) => RN.Animated.timing(fade, { toValue: v, duration: 150, useNativeDriver: true }).start();
+      const wake = () => {
+        if (!m.awake) { m.awake = true; animate(1); }
+        clearTimeout(m.timer);
+        m.timer = setTimeout(() => { if (!m.drag) { m.awake = false; animate(CFG.idleOpacity); } }, CFG.fadeDelay);
+      };
+      const range = () => Math.max(1, m.view - CFG.dmTop - sizeOf(latest.current.listHeaderSize) - CFG.dmBottom - (latest.current.insetEnd || 0) - m.th);
+      const max = () => Math.max(1, dmLayout(latest.current).content - (m.view - CFG.dmTop));
+      const place = () => top.setValue(Math.round(clamp(m.y / max(), 0, 1) * range()));
+      const scrollTo = (frac) => {
+        const target = m.handle;
+        if (!target) return;
+        const { parts } = dmLayout(latest.current);
+        if (!parts.length) return;
+        const offset = frac * max();
+        const atEnd = frac >= 0.998;
+        let part = atEnd ? parts[parts.length - 1] : parts[0];
+        if (!atEnd) for (const p of parts) if (p.start <= offset) part = p;
+        const exact = (offset - part.start) / part.row;
+        const item = atEnd ? part.count - 1 : clamp(Math.ceil(exact), 0, part.count - 1);
+        const pad = atEnd ? 0 : Math.max(0, Math.round((item - exact) * part.row));
+        const key = frac <= 0.002 ? "top" : part.section + ":" + item + ":" + pad;
+        if (key === m.sent) return;
+        m.sent = key;
+        try {
+          if (key === "top") target.scrollToTop(false);
+          else target.scrollToLocation({ section: part.section, item, animated: false, paddingStart: pad });
+        } catch (e) {}
+      };
+      let frame = null, wanted = 0;
+      const queue = (frac) => {
+        wanted = frac;
+        if (frame !== null) return;
+        frame = requestAnimationFrame(() => { frame = null; scrollTo(wanted); });
+      };
+      const grant = () => {
+        m.drag = true; m.awake = true; m.sent = null;
+        m.start = clamp(m.y / max(), 0, 1) * range();
+        clearTimeout(m.timer);
+        setDrag(true); animate(1);
+      };
+      const move = (dy) => {
+        if (!m.drag) return;
+        const pos = clamp(m.start + dy, 0, range());
+        top.setValue(Math.round(pos));
+        m.y = (pos / range()) * max();
+        queue(pos / range());
+      };
+      const end = () => {
+        if (!m.drag) return;
+        m.drag = false;
+        try { m.raw = dmPosition && dmPosition.value; } catch (e) {}
+        m.holdUntil = Date.now() + 600;
+        log("relache", Math.round(m.y) + " / lu " + m.raw);
+        setDrag(false); wake();
+      };
+      const pan = RN.PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: grant,
+        onPanResponderMove: (_, g) => move(g.dy),
+        onPanResponderRelease: end,
+        onPanResponderTerminate: end,
+      });
+      return { wake, place, pan, touch: { grant, move, end } };
+    }, []);
+
+    React.useEffect(() => {
+      // Listeners on shared values only run on the UI thread, so poll from JS.
+      const poll = setInterval(() => {
+        if (!alive || m.drag) return;
+        let y = null;
+        try { y = dmPosition && dmPosition.value; } catch (e) {}
+        if (typeof y !== "number" || y === m.raw) return;
+        m.raw = y;
+        if (Date.now() < m.holdUntil) { log("ignore", y); return; }
+        log("suit", y);
+        m.y = y;
+        api.place();
+        api.wake();
+      }, 120);
+      return () => { clearInterval(poll); clearTimeout(m.timer); };
+    }, []);
+
+    React.useEffect(() => { if (!m.drag) api.place(); });
+
+    const grab = useGrab(api.touch, api.pan);
+    const setRef = React.useCallback((n) => {
+      m.handle = n;
+      const r = latest.current.ref;
+      if (typeof r === "function") r(n);
+      else if (r && typeof r === "object") r.current = n;
+    }, []);
+
+    const list = orig.jsx.call(R, List, Object.assign({}, listProps, { ref: setRef }), "zeno-dm");
+    const bar = h(RN.View, {
+      key: "zeno-dm-bar",
+      collapsable: false,
+      pointerEvents: "box-none",
+      style: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 30, elevation: 30 },
+      onLayout: (e) => setView(e.nativeEvent.layout.height),
+    }, scrollable ? grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
+      collapsable: false,
+      hitSlop: hitSlop(),
+      style: { position: "absolute", right: 0, top: topGap, height: th, width: CFG.hitW, alignItems: "flex-end", justifyContent: "center", transform: [{ translateY: top }] },
+    }), barView(fade, grow, th, false))) : null);
+    return h(React.Fragment, null, list, h(SafeBoundary, { key: "zeno-dm-safe" }, alive ? bar : null));
+  }
 
   const storeSig = () => {
     const c = Stores.SelectedChannelStore.getChannelId();
@@ -1142,8 +1311,8 @@ function startPlugin() {
       h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", right: 0, bottom: CFG.chatBottom, height: H, width: 220 } },
         grab.wrap(h(RN.Animated.View, Object.assign({}, grab.handlers, {
           collapsable: false,
-          hitSlop: HIT_SLOP,
-          style: { position: "absolute", right: 0, top: 0, height: th, width: 46, alignItems: "flex-end", justifyContent: "center", transform: translate },
+          hitSlop: hitSlop(),
+          style: { position: "absolute", right: 0, top: 0, height: th, width: CFG.hitW, alignItems: "flex-end", justifyContent: "center", transform: translate },
         }), barView(fade, grow, th, false))),
         date ? h(RN.Animated.View, {
           pointerEvents: "none",
@@ -1237,6 +1406,12 @@ function startPlugin() {
       return original.call(R, MemberHost, { List: t, listProps: p }, args[2]);
     }
 
+    if (p && info && info.name === "MessagesFastestList" && p.scrollPosition) dmPosition = p.scrollPosition;
+
+    if (p && p.listId === "dm-messages-list" && Array.isArray(p.sections) && info && info.name === "FastestList") {
+      return original.call(R, DmHost, { List: t, listProps: p }, args[2]);
+    }
+
     if (t === RN.ScrollView && p && !p.horizontal && p.scrollEnabled !== false &&
         (p.onScroll == null || typeof p.onScroll === "function")) {
       return original.call(R, Scrollable, { sv: { type: t, props: p } }, args[2]);
@@ -1304,30 +1479,71 @@ function onUnload() {
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
+const HIT_DEFAULTS = { hitW: 46, hitPad: 4 };
+
 function Settings({ api }) {
-  const h = valenced.react.React.createElement;
-  const { ScrollView } = valenced.react.ReactNative;
+  const React = valenced.react.React;
+  const h = React.createElement;
+  const { ScrollView, View, Text, Pressable } = valenced.react.ReactNative;
   const { TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
   api.jsonStorage.use();
-  const enabled = Boolean(api.jsonStorage.cache?.smoothScroll);
+  const cache = api.jsonStorage.cache || {};
+  const hitW = cache.hitW || HIT_DEFAULTS.hitW;
+  const hitPad = typeof cache.hitPad === "number" ? cache.hitPad : HIT_DEFAULTS.hitPad;
+  const thumbH = 56;
+
+  const button = (label, onPress) => h(Pressable, {
+    onPress,
+    style: { backgroundColor: "#5865F2", borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8, marginLeft: 8 },
+  }, h(Text, { style: { color: "#FFFFFF", fontWeight: "700", fontSize: 16 } }, label));
+
+  const stepper = (label, key, value, step, min, max) => h(View, {
+    style: { flexDirection: "row", alignItems: "center", marginTop: 12 },
+  },
+    h(Text, { style: { flex: 1, color: "#B5BAC1", fontSize: 15 } }, label + ": " + value),
+    button("−", () => api.jsonStorage.set({ [key]: Math.max(min, value - step) })),
+    button("+", () => api.jsonStorage.set({ [key]: Math.min(max, value + step) })));
+
+  // The red area is what reacts to the finger, the grey pill is the visible bar.
+  const preview = h(View, {
+    style: { height: 180, borderRadius: 12, backgroundColor: "#1E1F22", overflow: "hidden" },
+  },
+    h(View, {
+      style: { position: "absolute", right: 0, top: 90 - thumbH / 2 - hitPad, width: hitW + 8, height: thumbH + hitPad * 2, backgroundColor: "rgba(237,66,69,0.35)", borderWidth: 1, borderColor: "#ED4245" },
+    }),
+    h(View, {
+      style: { position: "absolute", right: 3, top: 90 - thumbH / 2, width: 8, height: thumbH, borderRadius: 4, backgroundColor: "#E5E7EB" },
+    }));
 
   return h(ScrollView, { contentContainerStyle: { padding: 16 } },
     h(TableRowGroup, { title: "Chat" },
       h(TableSwitchRow, {
         label: "Smooth scroll",
         subLabel: "Glide on slow drags. Turn off for the fastest, instant scrolling.",
-        value: enabled,
+        value: Boolean(cache.smoothScroll),
         onValueChange: (value) => api.jsonStorage.set({ smoothScroll: value }),
-      })));
+      })),
+    h(View, { style: { marginTop: 24 } },
+      h(Text, { style: { color: "#B5BAC1", fontSize: 14, fontWeight: "700", marginBottom: 8 } }, "Touch area"),
+      preview,
+      stepper("Width", "hitW", hitW, 4, 22, 86),
+      stepper("Extra height", "hitPad", hitPad, 4, 0, 40),
+      h(View, { style: { flexDirection: "row", justifyContent: "flex-end", marginTop: 12 } },
+        button("Reset", () => api.jsonStorage.set(HIT_DEFAULTS)))));
 }
 
 exports.default = plugin({
-  jsonStorage: { load: true, default: { smoothScroll: false } },
+  jsonStorage: { load: true, default: { smoothScroll: false, hitW: 46, hitPad: 4 } },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage, plugin: self }) {
     if (self.startedLate) self.requireReload();
     cleanup(() => { try { self.requireReload(); } catch (e) {} });
-    const apply = () => { CFG.animated = Boolean(jsonStorage.cache?.smoothScroll); };
+    const apply = () => {
+      const c = jsonStorage.cache || {};
+      CFG.animated = Boolean(c.smoothScroll);
+      CFG.hitW = c.hitW || HIT_DEFAULTS.hitW;
+      CFG.hitPad = typeof c.hitPad === "number" ? c.hitPad : HIT_DEFAULTS.hitPad;
+    };
     apply();
     cleanup(jsonStorage.subscribe(apply));
     jsonStorage.get().then(apply).catch(() => {});
