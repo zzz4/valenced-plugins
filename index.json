@@ -28,30 +28,6 @@
       },
       "icon": "GameControllerIcon"
     },
-    "zeno.hide-quest-ads": {
-      "name": "Hide Quest Ads",
-      "description": "Hides the promoted quest banner that pops up over your profile.",
-      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "0.1.1"
-      },
-      "versions": {
-        "0.1.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.hide-quest-ads@0.1.1.zip",
-          "sha256": "d763a16d3de64879a7074d7b18a6dae88ab3db9762f852b620a7ce8784f4664f",
-          "size": 1676,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "TrashIcon"
-    },
     "zeno.join-soundboard": {
       "name": "Join Soundboard",
       "description": "Automatically plays a chosen soundboard sound when you join or switch voice channels.",
