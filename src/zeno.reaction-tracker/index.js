@@ -18,6 +18,7 @@
 
   const STRINGS = {
     "en": {
+        "limited": "Request limit reached: some chats were not checked.",
         "person": "See someone's reactions",
         "phId": "Paste a user ID",
         "open": "Show reactions",
@@ -56,6 +57,7 @@
         "dmLabel": "DM"
     },
     "fr": {
+        "limited": "Limite de requêtes atteinte : certains salons n'ont pas été vérifiés.",
         "person": "Voir les réactions de quelqu'un",
         "phId": "Colle un ID utilisateur",
         "open": "Voir ses réactions",
@@ -112,6 +114,7 @@
     serverScanning: false,
     cancelServer: false,
     pauseUntil: 0,
+    threadNames: new Map(),
     unpatchSheet: null,
     abortScan: false,
     lastScan: null,
@@ -586,7 +589,7 @@
   function channelLabel(id) {
     if (!id) return '?'
     const c = channelObj(id)
-    return c && c.name ? '#' + c.name : String(id)
+    return c && c.name ? '#' + c.name : state.threadNames.get(String(id)) || String(id)
   }
 
   function guildLabel(id, v) {
@@ -834,7 +837,7 @@
     if (!targetUser && !targetEmoji) return { ok: false, error: t(targetV, 'errNoFilter') }
 
     const ch = channelObj(targetChannel)
-    const guildId = (ch && (ch.guild_id || ch.guildId)) || null
+    const guildId = o.guildId || (ch && (ch.guild_id || ch.guildId)) || null
     const cutoff = o.maxAgeMin ? Date.now() - Number(o.maxAgeMin) * 60000 : 0
 
     state.abortScan = false
@@ -1033,8 +1036,8 @@
     }) || safeGet(function () { return flux.getStore('PermissionStore') })
     return Object.values(map)
       .filter(function (c) {
-        // text, voice, announcement and stage chats
-        if ([0, 2, 5, 13].indexOf(c.type) === -1) return false
+        // text, voice, announcement, stage, forum and media channels
+        if ([0, 2, 5, 13, 15, 16].indexOf(c.type) === -1) return false
         // VIEW_CHANNEL + READ_MESSAGE_HISTORY
         return safeGet(function () { return Perms.can(BigInt(1024), c) && Perms.can(BigInt(65536), c) }, true)
       })
@@ -1046,23 +1049,73 @@
       })
   }
 
+  // active and archived threads / forum posts of one channel, most recent first
+  async function listThreads(v, parentId) {
+    const res = await apiGet(
+      v,
+      '/channels/' + parentId + '/threads/search',
+      { sort_by: 'last_message_time', sort_order: 'desc', limit: 25 },
+      { delayMs: 150, maxRetries: 2 }
+    )
+    return res && Array.isArray(res.threads) ? res.threads : []
+  }
+
   async function scanServer(v, opts) {
     if (state.scanning || state.serverScanning) return { ok: false, error: t(v, 'errRunning') }
     ensureDeps(v)
     const list = opts.guildId
       ? searchableChannels(opts.guildId)
       : [{ id: opts.channelId }]
-    const out = { done: 0, total: list.length, requests: 0, skipped: 0, hits: [], error: null }
-    const budget = 600
+    const out = { done: 0, total: 0, requests: 0, skipped: 0, threads: 0, threadErrors: 0, limited: false, hits: [], error: null }
+    const budget = 1500
+    // forum and media channels hold no messages themselves, only posts
+    const queue = list.filter(function (c) { return c.type !== 15 && c.type !== 16 })
+    const parents = opts.guildId
+      ? list.filter(function (c) { return [0, 5, 15, 16].indexOf(c.type) !== -1 })
+      : []
+    out.total = queue.length + parents.length
     let next = 0
+    let nextParent = 0
     state.serverScanning = true
     state.cancelServer = false
 
+    const stopped = function () {
+      return state.cancelServer || Boolean(out.error) || out.requests >= budget
+    }
+    const report = function () {
+      if (isFn(opts.onProgress)) opts.onProgress(Object.assign({}, out))
+    }
+
+    // step 1: find the threads and add them to the queue
+    const finder = async function () {
+      while (nextParent < parents.length && !stopped()) {
+        const parent = parents[nextParent++]
+        try {
+          out.requests++
+          const threads = await listThreads(v, parent.id)
+          threads.forEach(function (th) {
+            state.threadNames.set(th.id, '#' + th.name)
+            queue.push({ id: th.id })
+          })
+          out.threads += threads.length
+          out.total += threads.length
+          out.done++
+        } catch (e) {
+          out.threadErrors++
+          out.skipped++
+          if (e && e.status === 429) out.error = 'HTTP 429'
+        }
+        report()
+      }
+    }
+
+    // step 2: scan channels and threads
     const worker = async function () {
-      while (next < list.length && !state.cancelServer && !out.error && out.requests < budget) {
+      while (next < queue.length && !stopped()) {
         const res = await scanChannel(v, {
           fromServer: true,
-          channelId: list[next++].id,
+          channelId: queue[next++].id,
+          guildId: opts.guildId,
           userId: opts.userId,
           maxMessages: state.config.serverDepth,
           delayMs: 150,
@@ -1074,12 +1127,14 @@
         else out.skipped++
         // still rate limited after retries: stop
         if (res.error && res.error.indexOf('HTTP 429') === 0) out.error = res.error
-        if (isFn(opts.onProgress)) opts.onProgress(Object.assign({}, out))
+        report()
       }
     }
 
     try {
+      await Promise.all([finder(), finder(), finder(), finder()])
       await Promise.all([worker(), worker(), worker(), worker()])
+      out.limited = out.requests >= budget
     } finally {
       state.serverScanning = false
     }
@@ -1270,6 +1325,7 @@
             )
           : null,
         found ? ui.note(found.error || t(v, 'progress', { done: found.done, total: found.total, hits: found.hits.length })) : null,
+        found && found.limited ? ui.note(t(v, 'limited')) : null,
         found && found.hits.length ? ui.label(t(v, 'older')) : null,
         found
           ? found.hits.slice(0, 30).map(function (hit, i) {
@@ -1590,6 +1646,28 @@
         if (typeof globalThis !== 'undefined') {
           globalThis.__rxPluginStop = stopPlugin
           globalThis.__rxPlugin = {
+            debug: async function () {
+              const out = { version: '1.4.0', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
+              try {
+                const guildId = state.deps.SelectedGuildStore.getGuildId()
+                const list = searchableChannels(guildId)
+                out.channelsByType = {}
+                list.forEach(function (c) { out.channelsByType[c.type] = (out.channelsByType[c.type] || 0) + 1 })
+                out.modules = {
+                  router: Boolean(findModule(v, ['transitionToChannel', 'transitionToThread'])),
+                  jump: Boolean(findModule(v, ['jumpToMessage'])),
+                  popAll: Boolean(findModule(v, ['popAll', 'pushModal'])),
+                }
+                const parent = list.find(function (c) { return c.id === state.deps.SelectedChannelStore.getChannelId() }) ||
+                  list.find(function (c) { return c.type === 0 || c.type === 15 })
+                const threads = await listThreads(v, parent.id)
+                out.threadTest = { parentType: parent.type, found: threads.length }
+              } catch (e) {
+                out.error = String((e && (e.status || e.message)) || JSON.stringify(e))
+              }
+              console.log('[Reaction Tracker] debug ' + JSON.stringify(out))
+              return out
+            },
             status: function () {
               return {
                 running: state.running,
