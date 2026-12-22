@@ -126,6 +126,7 @@ function startPlugin() {
   let commands = null, chatRef = null, quietUntil = 0, mine = false, pending = null, timers = [], lastLookup = 0;
   const cancelSettle = () => { timers.forEach(clearTimeout); timers = []; };
   let frame = null, smoothTimer = null, nextRow = 0, lastRow = null, lastSmoothAt = 0;
+  let lastNativeAt = 0;
   const cancelScroll = () => {
     if (frame != null) { cancelAnimationFrame(frame); frame = null; }
     if (smoothTimer != null) { clearTimeout(smoothTimer); smoothTimer = null; }
@@ -152,6 +153,13 @@ function startPlugin() {
     nextRow = Math.max(0, Math.round(row));
     if (!CFG.animated) {
       cancelScroll();
+      if (nextRow === lastRow) return;
+      const wait = 32 - (Date.now() - lastNativeAt);
+      if (!forceNow && barState && barState.drag && wait > 0) {
+        smoothTimer = setTimeout(() => { smoothTimer = null; send(nextRow, true); }, wait);
+        return;
+      }
+      lastNativeAt = Date.now();
       lastRow = nextRow;
       return scrollRow(nextRow, false);
     }
@@ -663,6 +671,23 @@ function startPlugin() {
     return h(React.Fragment, null, list, reader, h(SafeBoundary, { key: "zeno-members-safe" }, bar));
   }
 
+  let dayCache = null;
+  const dayInfo = (l) => {
+    const firstId = l.length ? l[0].id : null;
+    const lastId = l.length ? l[l.length - 1].id : null;
+    if (dayCache && dayCache.l === l && dayCache.n === l.length && dayCache.firstId === firstId && dayCache.lastId === lastId) return dayCache;
+    let day = null, days = 0;
+    const table = [];
+    for (let i = 0; i < l.length; i++) {
+      const d = new Date(Number(l[i].timestamp));
+      const key = d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+      if (key !== day) { day = key; days++; table.push(i); }
+      table.push(i);
+    }
+    dayCache = { l, n: l.length, firstId, lastId, days, table };
+    return dayCache;
+  };
+
   const storeSig = () => {
     const c = Stores.SelectedChannelStore.getChannelId();
     const m = c ? Stores.MessageStore.getMessages(c) : null;
@@ -721,7 +746,7 @@ function startPlugin() {
         if (s.rows && s.rowsFor > 0) return Math.max(1, s.rows + (l.length - s.rowsFor));
         const m = msgs();
         const more = Boolean(m && m.hasMoreBefore);
-        const days = new Set(l.map((x) => new Date(Number(x.timestamp)).toDateString())).size;
+        const days = dayInfo(l).days;
         return Math.max(1, l.length + days + (more ? 0 : 1));
       };
 
@@ -757,24 +782,20 @@ function startPlugin() {
         else if (forceExtreme === "bottom") idx = l.length - 1;
 
         load(l, idx);
-        traceLog.push([Number(s.ratio.toFixed(3)), Math.round(wanted), row, rows, s.span || 0, s.inverted ? 1 : 0, forceExtreme || ""].join(","));
+        if (CFG.debug) traceLog.push([Number(s.ratio.toFixed(3)), Math.round(wanted), row, rows, s.span || 0, s.inverted ? 1 : 0, forceExtreme || ""].join(","));
         if (traceLog.length > 40) traceLog.shift();
 
         const message = l[idx];
         const span = s.span || 0;
         const topRow = Math.min(row, Math.max(0, rows - 1 - span));
         const frontRow = Math.max(0, Math.min(rows - 1, topRow + Math.round(s.ratio * span)));
-        const table = [];
-        if (!(msgs() && msgs().hasMoreBefore)) table.push(0);
-        let day = null;
-        l.forEach((x, i) => {
-          const d = new Date(Number(x.timestamp)).toDateString();
-          if (d !== day) { day = d; table.push(i); }
-          table.push(i);
-        });
-        const k = Math.round(frontRow * (table.length - 1) / Math.max(1, rows - 1));
-        const frontIdx = table[Math.max(0, Math.min(table.length - 1, k))];
-        if (s.dateId !== l[frontIdx].id) { s.dateId = l[frontIdx].id; refresh(); }
+        const base = dayInfo(l).table;
+        const lead = (msgs() && msgs().hasMoreBefore) ? 0 : 1;
+        const size = base.length + lead;
+        const k = Math.round(frontRow * (size - 1) / Math.max(1, rows - 1));
+        const at = Math.max(0, Math.min(size - 1, k));
+        const frontIdx = at < lead ? 0 : base[at - lead];
+        if (s.dateId !== l[frontIdx].id) { s.dateId = l[frontIdx].id; redraw(); }
         if (row === s.row && s.id === message.id && forceExtreme == null) return;
         quietUntil = Date.now() + 1800;
         findCommands();
@@ -805,8 +826,18 @@ function startPlugin() {
         s.row = row;
         if (s.id !== message.id) {
           s.id = message.id;
-          refresh();
+          redraw();
         }
+      };
+
+      let redrawTimer = null, redrawAt = 0;
+      const redraw = () => {
+        if (redrawTimer !== null) return;
+        redrawTimer = setTimeout(() => {
+          redrawTimer = null;
+          redrawAt = Date.now();
+          if (alive) refresh();
+        }, Math.max(0, 90 - (Date.now() - redrawAt)));
       };
 
       const stopAuto = () => {
@@ -823,7 +854,7 @@ function startPlugin() {
         const stepOnce = () => {
           const rows = total();
           const cur = (s.row != null) ? s.row : (dir < 0 ? rows - 1 : 0);
-          const span = Math.max(1, Math.round(rows / 16));
+          const span = Math.max(1, Math.round(rows / 8));
           const next = dir < 0 ? Math.max(0, cur - span) : Math.min(rows - 1, cur + span);
           if (next === cur) {
             const m = msgs();
@@ -833,7 +864,7 @@ function startPlugin() {
           go(next, next === 0 ? "top" : next === rows - 1 ? "bottom" : null);
         };
         stepOnce();
-        s.timer = setInterval(stepOnce, 35);
+        s.timer = setInterval(stepOnce, 70);
       };
 
       const settle = () => {
@@ -894,7 +925,25 @@ function startPlugin() {
           go(rowAt(s.ratio));
         }
       };
+      let moveFrame = null, queuedDy = null;
+      const queueMove = (dy) => {
+        queuedDy = dy;
+        if (moveFrame !== null) return;
+        moveFrame = requestAnimationFrame(() => {
+          moveFrame = null;
+          const next = queuedDy;
+          queuedDy = null;
+          if (next !== null && s.drag) move(next);
+        });
+      };
+      const flushMove = () => {
+        if (moveFrame !== null) { cancelAnimationFrame(moveFrame); moveFrame = null; }
+        const next = queuedDy;
+        queuedDy = null;
+        if (next !== null && s.drag) move(next);
+      };
       const release = () => {
+        flushMove();
         const l = list();
         const edgeDir = s.edge;
         stopAuto();
@@ -912,6 +961,7 @@ function startPlugin() {
         animate(CFG.chatIdleOpacity);
       };
       const terminate = () => {
+        flushMove();
         stopAuto();
         s.drag = false;
         s.id = null;
@@ -927,7 +977,7 @@ function startPlugin() {
         onPanResponderTerminationRequest: () => false,
         onShouldBlockNativeResponder: () => true,
         onPanResponderGrant: grant,
-        onPanResponderMove: (_, g) => move(g.dy),
+        onPanResponderMove: (_, g) => queueMove(g.dy),
         onPanResponderRelease: release,
         onPanResponderTerminate: terminate,
       });
@@ -939,7 +989,7 @@ function startPlugin() {
           if (!s.drag) { s.awake = false; animate(CFG.chatIdleOpacity); }
         }, CFG.fadeDelay);
       };
-      return { list, thumb, total, stopAuto, wake, pan, touch: { grant, move, end: release } };
+      return { list, thumb, total, stopAuto, wake, pan, touch: { grant, move: queueMove, end: release } };
     }, []);
 
     React.useEffect(() => {
@@ -965,7 +1015,7 @@ function startPlugin() {
         let rows;
         if (s.rows && s.rowsFor > 0) rows = s.rows + (l.length - s.rowsFor);
         else {
-          const days = new Set(l.map((m) => new Date(Number(m.timestamp)).toDateString())).size;
+          const days = dayInfo(l).days;
           rows = l.length + days + (more ? 0 : 1);
         }
         if (e.isAtBottom && !s.inverted) {
@@ -1053,7 +1103,7 @@ function startPlugin() {
         });
       }
     }, []);
-    React.useEffect(() => { measure(); });
+    React.useEffect(() => { if (!s.drag) measure(); });
     React.useEffect(() => {
       const subs = ["keyboardDidShow", "keyboardDidHide"].map((n) =>
         (RN.Keyboard && typeof RN.Keyboard.addListener === "function")
