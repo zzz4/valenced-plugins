@@ -76,6 +76,30 @@
       },
       "icon": "ChatIcon"
     },
+    "zeno.rainbow-text": {
+      "name": "Rainbow Text",
+      "description": "Animated rainbow text for chat messages, with adjustable speed. Only visible to you.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.rainbow-text@1.0.0.zip",
+          "sha256": "d8ceab2765a517da2f762302b74842aaa77c495e9b4b70a83550144c8db1c698",
+          "size": 4687,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "PaintPaletteIcon"
+    },
     "zeno.raw-markdown": {
       "name": "Raw Markdown",
       "description": "Disable specific markdown formatting and show raw text instead.",
