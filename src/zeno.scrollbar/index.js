@@ -48,7 +48,7 @@ function startPlugin() {
   alive = true;
   const seen = new Set();
   const events = {};
-  const hitSlop = () => ({ top: CFG.hitPad, bottom: CFG.hitPad, left: CFG.hitW < 22 ? 0 : 8, right: 8 });
+  const hitSlop = () => ({ top: CFG.hitPad, bottom: CFG.hitPad, left: leftSlop(CFG.hitW), right: 8 });
   const GUILD_SLOP = { top: 2, bottom: 2, left: 0, right: 0 };
 
   let actions = null;
@@ -1479,6 +1479,11 @@ function onUnload() {
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
+// Invisible margin left of the bar: grows gradually from 0 (width 10) to 8 (width 46).
+function leftSlop(w) {
+  return Math.max(0, Math.min(8, Math.round((w - 10) / 4.5)));
+}
+
 const HIT_DEFAULTS = { hitW: 46, hitPad: 4 };
 const HIT_PRESETS = [
   { label: "Tiny", hitW: 10, hitPad: 0 },
@@ -1500,7 +1505,7 @@ function Settings({ api }) {
   const cache = api.jsonStorage.cache || {};
   const hitW = cache.hitW || HIT_DEFAULTS.hitW;
   const hitPad = typeof cache.hitPad === "number" ? cache.hitPad : HIT_DEFAULTS.hitPad;
-  const slopLeft = hitW < 22 ? 0 : 8;
+  const slopLeft = leftSlop(hitW);
   const thumbH = 56;
   const mid = 90;
 
