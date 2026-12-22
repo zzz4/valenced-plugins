@@ -1618,7 +1618,7 @@ function DebugSection() {
           h(Text, { style: { color: "#DBDEE1", fontSize: 15, lineHeight: 23 } },
             "Read this first. After tapping Start report you have 20 seconds to:\n\n" +
             "1. Close Settings completely\n" +
-            "2. Scroll a list\n" +
+            "2. Scroll a DM\n" +
             "3. Reopen Settings and scroll\n" +
             "4. Open Plugins and scroll\n\n" +
             "The report is then copied to your clipboard. Paste it in your message."),
