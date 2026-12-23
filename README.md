@@ -4,9 +4,13 @@
 
 </div>
 
-## Install
+<h2 align="center">Install</h2>
 
-Add this plugin source in Valenced, then enable the plugins you want.
+<div align="center">
+
+**1.** Copy the link&nbsp;&nbsp;→&nbsp;&nbsp;**2.** Add it as a plugin source in Valenced&nbsp;&nbsp;→&nbsp;&nbsp;**3.** Enable your plugins
+
+</div>
 
 ```
 https://zzz4.github.io/valenced-plugins/index.json
