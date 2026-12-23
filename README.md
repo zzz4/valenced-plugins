@@ -4,13 +4,19 @@
 
 </div>
 
+<br>
+
 <p align="center">
 <img src="assets/install.svg" alt="Install: copy the link, add the source in Valenced, enable plugins" width="100%">
 </p>
 
+<br>
+
 ```
 https://zzz4.github.io/valenced-plugins/index.json
 ```
+
+<br>
 
 ## Plugins
 
