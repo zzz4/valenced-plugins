@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 104" width="440" height="104" role="img" aria-label="Video Shrink: Social links sent as real files">
 <rect x=".5" y=".5" width="439" height="103" rx="16" fill="#2B2D31" stroke="#3F4147"/>
 <rect x="20" y="28" width="48" height="48" rx="16" fill="#5865F2"/>
-<g transform="translate(32 40)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/></g>
+<image x="30" y="38" width="28" height="28" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAACM0lEQVR4nO2bMW7cMBQFZwMDusOmSA7kIoVvknSu3Wlv4s4GkuPIRdzlAK6YQjISrEU+WqZIYvEGIBYQQZEcrb6IT+kQQsDE+dR6AL1jQQILEliQwIIEvQgagBGYljIux9oTQuihjOEtYwfj4tDJOmgCvpwdewK+Vh/JGb0Iig3iUHUUK/QSg7rFggQWJLAggQUJLEhgQQILEliQwIIEFiSwIIEFCSxIYEECCxJYkMCCBBYk2EPQcSm12aXfkoKOzLsTv5dSa2/rdU/ttd+JkqIK7iFNK3tbDyGEIaNtDNVuWPo4Z+ptX+zIfPXWeARugJfUdYocT237DMA9cB2p/ww8J9pnUSNIXzNPpOTtpuQA/CnRUSlBz8ApUV9SUo6cE+l/bD4FY1AsHuTEpNwY9JE+NpXSm/05E/i5MoEYJc7dlaCtE4nRVE7YSdCWCcVoKifsKOi9E4vRVE7YWVCupFR91YC8Vmq8H5TzWN7CL+AbpR7nEWosFF+YV9KPBc9ZRQ7US3eUlFRNDtTNB5WQVFUO1E+YfURSdTnQJqO4RVITOdAu5foeSc3kQNucdI6kpnKgfdI+Jam5HOjnRfIBuGOWBfPC8pbGcqAfQd3S+hbrHgsSWJDAggQWJLAggQUJLEiQEvT/l8jhQsuEeAsltZIege+xygvjBPxYq0gJmnj7JfKlEv3C2jFIkBJ0X20U7YnO9SrR6Hb5veFyb7Un/qVWVnG6Q+AYJLAggQUJLEhgQYK/acH5NLmvoV4AAAAASUVORK5CYII="/>
 <g font-family="gg sans,Segoe UI,Helvetica,Arial,sans-serif"><text x="84" y="47" font-size="18" font-weight="700" fill="#F2F3F5">Video Shrink</text>
 <text x="84" y="71" font-size="14" fill="#B5BAC1">Social links sent as real files</text></g>
 </svg>

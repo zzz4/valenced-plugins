@@ -80,7 +80,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <a id="scrollbar"></a>
 
-### <img src="assets/icons/SlashIcon.png" width="20" alt=""> Scrollbar
+### <img src="assets/icons/ArrowsUpDownIcon.png" width="20" alt=""> Scrollbar
 
 - Adds a draggable scrollbar to chats, the server list and most lists (not the DM list).
 - Shows the message date while dragging in a chat.
