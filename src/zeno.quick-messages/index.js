@@ -1180,7 +1180,7 @@ function start() {
   };
 }
 
-return { start, add: addStickerAttachment, ready: () => patched.size > 0 };
+return { start, add: addStickerAttachment, ready: () => patched.size > 0, lottiePreview: createPreview };
 })();
 
 const getDict = () => I18N[getLang()] || I18N.en;
@@ -1653,6 +1653,117 @@ function saveIconCap(slot, comp, props) {
     prev.props?.size !== cleanProps.size;
   capturedIcons[slot] = { comp, props: cleanProps };
   if (changed) scheduleDetectedRebuild();
+}
+
+// Aperçu fidèle du message : GIF, émojis et autocollants animés
+const URL_RE = /(<?https?:\/\/[^\s<>]+>?)/g;
+const MEDIA_RE = /\.(gif|png|jpe?g|webp)(\?[^\s]*)?$/i;
+const GIF_PAGE_RE = /(tenor\.com\/view|giphy\.com\/gifs|klipy\.com\/gifs?)\//i;
+const mediaCache = new Map();
+
+const animatedUrl = (u) =>
+  String(u || "").replace(/(media\d*\.tenor\.com\/[^/]+)AAAA[A-Za-z]\/([^/?]+)\.\w+/, "$1AAAAC/$2.gif");
+
+const bestMedia = (list) => {
+  const urls = list.filter(Boolean).map((u) => animatedUrl(String(u).replace(/&amp;/g, "&")));
+  return urls.find((u) => /\.gif(\?|$)/i.test(u)) ||
+    urls.find((u) => /\.webp(\?|$)/i.test(u)) ||
+    urls.find((u) => MEDIA_RE.test(u)) || null;
+};
+
+const resolveMedia = (url, restApi) => {
+  if (MEDIA_RE.test(url)) return Promise.resolve(url);
+  if (mediaCache.has(url)) return mediaCache.get(url);
+  const task = (async () => {
+    const found = [];
+    try {
+      const res = await restApi?.post?.({ url: "/unfurler/embed-urls", body: { urls: [url] }, rejectWithError: true });
+      for (const e of res?.body?.embeds || []) {
+        for (const m of [e.video, e.image, e.thumbnail]) found.push(m?.url, m?.proxy_url || m?.proxyURL);
+      }
+    } catch (_) {}
+    let media = bestMedia(found);
+    if (!media || !/\.(gif|webp)(\?|$)/i.test(media)) {
+      try {
+        const html = await (await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" } })).text();
+        const metas = (html.match(/<meta[^>]+>/gi) || [])
+          .filter((m) => /(og:image|og:video|twitter:image)/i.test(m))
+          .map((m) => /content=["']([^"']+)["']/i.exec(m)?.[1]);
+        media = bestMedia(metas.concat(found)) || media;
+      } catch (_) {}
+    }
+    if (!media) mediaCache.delete(url);
+    return media;
+  })();
+  mediaCache.set(url, task);
+  return task;
+};
+
+// images animées à la taille d'un embed Discord
+function PreviewMedia({ url, restApi, onReady }) {
+  const React = valenced.react.React;
+  const { Image, View } = valenced.react.ReactNative;
+  const h = React.createElement;
+  const [src, setSrc] = React.useState(null);
+  const [ratio, setRatio] = React.useState(1.4);
+
+  React.useEffect(() => {
+    let live = true;
+    resolveMedia(url, restApi).then((m) => {
+      if (!live || !m) return;
+      setSrc(m);
+      onReady?.(url);
+      Image.getSize?.(m, (w, hh) => { if (live && w && hh) setRatio(w / hh); }, () => {});
+    });
+    return () => { live = false; };
+  }, [url]);
+
+  if (!src) return null;
+  return h(View, { style: { width: "100%", maxWidth: 280, aspectRatio: Math.max(0.6, ratio), borderRadius: 12, overflow: "hidden" } },
+    h(Image, { source: { uri: src }, resizeMode: "cover", style: { width: "100%", height: "100%" } }));
+}
+
+function PreviewMessage({ content, restApi, textStyle, linkColor }) {
+  const React = valenced.react.React;
+  const { Text, Image } = valenced.react.ReactNative;
+  const h = React.createElement;
+  const [ready, setReady] = React.useState({});
+  const links = (content.match(URL_RE) || []).filter((u) => u[0] !== "<");
+  const media = uniqueStrings(links.filter((u) => MEDIA_RE.test(u) || GIF_PAGE_RE.test(u))).slice(0, 5);
+  // Discord masque le lien quand le message ne contient que le GIF
+  const onlyMedia = media.length === 1 && content.trim() === media[0] && ready[media[0]];
+
+  const nodes = content.split(/(<a?:\w+:\d+>|<?https?:\/\/[^\s<>]+>?)/g).filter(Boolean).map((chunk, i) => {
+    const emoji = /^<(a?):\w+:(\d+)>$/.exec(chunk);
+    if (emoji) {
+      return h(Image, { key: i, source: { uri: `https://cdn.discordapp.com/emojis/${emoji[2]}.${emoji[1] ? "gif" : "png"}?size=48` }, style: { width: 20, height: 20 } });
+    }
+    if (/^<?https?:/.test(chunk)) return h(Text, { key: i, style: { color: linkColor } }, chunk.replace(/^<|>$/g, ""));
+    return chunk;
+  });
+
+  return h(React.Fragment, null,
+    content && !onlyMedia ? h(Text, { style: textStyle }, ...nodes) : null,
+    media.map((u) => h(PreviewMedia, { key: u, url: u, restApi, onReady: (k) => setReady((r) => Object.assign({}, r, { [k]: true })) })));
+}
+
+let LottieSticker = null;
+function PreviewSticker({ id, name, textStyle }) {
+  const React = valenced.react.React;
+  const { Image, Text, View } = valenced.react.ReactNative;
+  const h = React.createElement;
+  const format = safe(() => valenced.discord.flux.Stores.StickersStore.getStickerById(id).format_type, null);
+  const size = { width: 120, height: 120 };
+
+  if (format === 3) {
+    if (!LottieSticker) LottieSticker = StickerDraft.lottiePreview(h);
+    const Fallback = () => h(View, { style: [size, { alignItems: "center", justifyContent: "center" }] }, h(Text, { style: textStyle }, name));
+    return h(LottieSticker, { stickerId: id, type: Fallback, props: size });
+  }
+  const uri = format === 4
+    ? `https://media.discordapp.net/stickers/${id}.gif`
+    : `https://media.discordapp.net/stickers/${id}.png?passthrough=true`;
+  return h(Image, { source: { uri }, resizeMode: "contain", style: size });
 }
 
 function startPlugin() {
@@ -2179,6 +2290,7 @@ function startPlugin() {
 
     const card = getColor(["CARD_BACKGROUND_DEFAULT", "CARD_PRIMARY_BG", "BACKGROUND_SECONDARY"], "#2B2D31");
     const sheetBg = getColor(["BACKGROUND_SURFACE_HIGH", "BACKGROUND_BASE_LOWER", "BACKGROUND_PRIMARY"], "#1E1F22");
+    const link = getColor(["TEXT_LINK"], "#00A8FC");
     const chipBg = getColor(["BACKGROUND_MOD_NORMAL", "BACKGROUND_MODIFIER_ACCENT"], "rgba(151,151,159,0.16)");
     const winH = RN.Dimensions.get("window").height;
     const scrollMax = Math.max(120, Math.min(winH * 0.52, winH - kbHeight - 260));
@@ -2364,11 +2476,10 @@ function startPlugin() {
             h(Text, { style: txt(fg, 16, "600") }, myName),
             payloads.map((p, idx) =>
               h(View, { key: "cfm-" + idx, style: { gap: 6 } },
-                p.content ? h(Text, { style: txt(fg, 15, "400", { lineHeight: 20 }) }, p.content) : null,
+                p.content ? h(PreviewMessage, { content: p.content, restApi: restApiSafe(), linkColor: link, textStyle: txt(fg, 15, "400", { lineHeight: 20 }) }) : null,
                 (p.sticker_ids || []).map((sid) =>
-                  h(View, { key: String(sid) },
-                    h(Image, { source: { uri: `https://media.discordapp.net/stickers/${sid}.png?size=160` }, style: { width: 96, height: 96 } }),
-                    h(Text, { style: txt(muted, 12, "400") }, stickers[String(sid)] || ""))))))))),
+                  h(SafeBox, { key: String(sid) },
+                    h(PreviewSticker, { id: String(sid), name: stickers[String(sid)] || "Sticker", textStyle: txt(muted, 12, "400") }))))))))),
         footer(
           button(t.cancel(), goBack),
           button(t.confirmSendBtn(), () => { const target = pendingCombo; closeModal(); triggerShortcut(target, channelId); }, "primary")));
