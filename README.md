@@ -6,10 +6,12 @@
 
 ## Install
 
-Add this plugin source in Valenced, then enable the plugins you want.
+<div align="center">
 
-```
-https://zzz4.github.io/valenced-plugins/index.json
+**1.** Copy the plugin source URL below &nbsp;·&nbsp; **2.** Add it in **Valenced → Plugins** &nbsp;·&nbsp; **3.** Enable what you want
+
+```text
+[https://zzz4.github.io/valenced-plugins/index.json](https://zzz4.github.io/valenced-plugins/index.json)
 ```
 
 ## Plugins
