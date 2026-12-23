@@ -4,6 +4,30 @@
   "description": "Custom plugins for Valenced.",
   "icon": "ChevronSmallRightIcon",
   "plugins": {
+    "zeno.dm-typing-indicator": {
+      "name": "DM Typing Indicator",
+      "description": "Turns the DM button into typing dots when someone is typing in your DMs. Tap to open the conversation.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.dm-typing-indicator@1.0.0.zip",
+          "sha256": "75bd502da894097f7c4b749f06dc598a4930d5528e4de41625025231369c56ff",
+          "size": 4143,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "ChatDotsIcon"
+    },
     "zeno.game-activity-toggle": {
       "name": "Game Activity Toggle",
       "description": "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "zeno.dm-typing-indicator",
+  "name": "DM Typing Indicator",
+  "description": "Turns the DM button into typing dots when someone is typing in your DMs. Tap to open the conversation.",
+  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+  "icon": "ChatDotsIcon",
+  "version": "1.0.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}
