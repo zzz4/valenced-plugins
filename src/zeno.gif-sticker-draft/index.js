@@ -212,29 +212,29 @@ function addStickerAttachment(channelId, id) {
   })), 300);
 }
 
-function patchSends() {
-  const f = valenced.modules.finders;
-  let actions = null;
-  for (const pair of f.lookupModules(f.filters.withProps("sendStickers"))) {
-    const mod = typeof pair[0]?.sendStickers === "function" ? pair[0] : pair[0]?.default;
-    if (mod?.sendStickers && mod?.sendMessage) { actions = mod; break; }
-  }
-  if (!actions) {
-    calls.unshift("send module not found");
-    return [];
-  }
+const patched = new Map(); // module -> our sendStickers
+let passing = false; // set while we call Discord, so nothing is intercepted twice
+
+function pass(fn, self, args) {
+  passing = true;
+  try { return fn.apply(self, args); } finally { passing = false; }
+}
+
+function patchModule(actions, unpatch) {
   const sendStickersNow = actions.sendStickers;
   const sendMessageNow = actions.sendMessage;
 
   const sendStickers = (...args) => {
+    if (passing) return sendStickersNow.apply(actions, args);
     const [channelId, ids, message] = args;
     note("sendStickers", message?.content, ids);
-    if (!cfg.stickers || message?.content || ids?.length !== 1) return sendStickersNow.apply(actions, args);
+    if (!cfg.stickers || message?.content || ids?.length !== 1) return pass(sendStickersNow, actions, args);
     addStickerAttachment(channelId, ids[0]);
     return Promise.resolve();
   };
 
   const sendMessage = (...args) => {
+    if (passing) return sendMessageNow.apply(actions, args);
     const [channelId, message, wait, options] = args;
     const content = message?.content ?? "";
     const uploads = options?.attachmentsToUpload || [];
@@ -244,10 +244,10 @@ function patchSends() {
       const stickerIds = held.slice(0, 3).map((u) => u.filename.match(STICKER_FILE)[1]);
       const rest = uploads.filter((u) => !held.includes(u));
       if (rest.length) {
-        return sendMessageNow.call(actions, channelId, message, wait, { ...options, stickerIds, attachmentsToUpload: rest });
+        return pass(sendMessageNow, actions, [channelId, message, wait, { ...options, stickerIds, attachmentsToUpload: rest }]);
       }
       const { attachmentsToUpload, onAttachmentUploadError, ...next } = options;
-      return sendStickersNow.call(actions, channelId, stickerIds, message, next);
+      return pass(sendStickersNow, actions, [channelId, stickerIds, message, next]);
     }
     const url = content.trim();
     if (!allowed.delete(url)) {
@@ -257,15 +257,37 @@ function patchSends() {
         return Promise.resolve();
       }
     }
-    return sendMessageNow.apply(actions, args);
+    return pass(sendMessageNow, actions, args);
   };
 
   define(actions, "sendStickers", sendStickers);
   define(actions, "sendMessage", sendMessage);
-  return [
+  patched.set(actions, sendStickers);
+  unpatch.push(
     () => { if (actions.sendStickers === sendStickers) define(actions, "sendStickers", sendStickersNow); },
-    () => { if (actions.sendMessage === sendMessage) define(actions, "sendMessage", sendMessageNow); },
-  ];
+    () => { if (actions.sendMessage === sendMessage) define(actions, "sendMessage", sendMessageNow); });
+}
+
+// called several times: the send module may not be loaded yet when Discord starts
+function patchSends(unpatch) {
+  safe(() => {
+    const f = valenced.modules.finders;
+    for (const pair of f.lookupModules(f.filters.withProps("sendStickers"))) {
+      safe(() => {
+        const mod = typeof pair[0]?.sendStickers === "function" ? pair[0] : pair[0]?.default;
+        if (mod?.sendStickers && mod?.sendMessage && !patched.has(mod)) patchModule(mod, unpatch);
+      });
+    }
+  });
+}
+
+function status() {
+  const active = [...patched].filter(([mod, fn]) => mod.sendStickers === fn).length;
+  return [
+    `version=1.0.7 gifs=${cfg.gifs} stickers=${cfg.stickers}`,
+    `send modules=${patched.size} active=${active} input=${!!input}`,
+    ...calls,
+  ].join("\n");
 }
 
 function disableSelf() {
@@ -353,9 +375,19 @@ exports.default = plugin({
     if (loaded?.then) loaded.then(apply).catch(() => {});
     else apply(loaded);
 
-    const unpatch = [...patchRender(), ...patchSends()];
+    const unpatch = [...patchRender()];
+    patchSends(unpatch);
+    let tries = 0;
+    const retry = setInterval(() => {
+      patchSends(unpatch);
+      if (++tries >= 30) clearInterval(retry);
+    }, 2000);
+    globalThis.__gsd = status;
 
     cleanup(() => {
+      clearInterval(retry);
+      patched.clear();
+      delete globalThis.__gsd;
       unpatch.forEach((fn) => safe(fn));
       input = null;
       calls.length = 0;
