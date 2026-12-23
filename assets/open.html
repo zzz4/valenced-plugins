@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opening Valenced…</title>
+  <title>Copy &amp; Open Valenced</title>
   <style>
     body {
       margin: 0;
@@ -24,13 +24,18 @@
     }
     a.btn {
       display: inline-block;
-      padding: 12px 24px;
+      padding: 13px 26px;
       border-radius: 10px;
       background: #5865f2;
       color: #fff;
       font-size: 15px;
       font-weight: 600;
       text-decoration: none;
+    }
+    #status {
+      font-size: 13px;
+      color: #b5bac1;
+      min-height: 18px;
     }
     a.back {
       color: #949ba4;
@@ -41,24 +46,57 @@
 </head>
 <body>
   <div class="wrap">
-    <a class="btn" id="open" href="https://discord.com/app">Open Valenced</a>
+    <a class="btn" id="open" href="https://discord.com/app">Copy &amp; Open Valenced</a>
+    <div id="status">Copies the plugin source URL and launches Valenced</div>
     <a class="back" href="https://github.com/zzz4/valenced-plugins">← Back to repo</a>
   </div>
 
   <script>
+    const sourceUrl = "https://zzz4.github.io/valenced-plugins/index.json";
     const isAndroid = /android/i.test(navigator.userAgent);
     const target = isAndroid
       ? "intent://app/channels/@me#Intent;scheme=discord;package=app.valenced;S.browser_fallback_url=https%3A%2F%2Fdiscord.com%2Fapp;end"
       : "https://discord.com/app";
+    const appName = isAndroid ? "Valenced" : "Discord";
 
     const btn = document.getElementById("open");
+    const status = document.getElementById("status");
     btn.href = target;
+    btn.textContent = `Copy & Open ${appName}`;
+    status.textContent = `Copies the plugin source URL and launches ${appName}`;
 
-    if (!isAndroid) {
-      btn.textContent = "Open Discord";
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+
+      try {
+        const tmp = document.createElement("textarea");
+        tmp.value = text;
+        tmp.setAttribute("readonly", "");
+        tmp.style.position = "fixed";
+        tmp.style.left = "-9999px";
+        document.body.appendChild(tmp);
+        tmp.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(tmp);
+        return ok;
+      } catch {
+        return false;
+      }
     }
 
-    window.location.replace(target);
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const copied = await copyText(sourceUrl);
+      status.textContent = copied
+        ? `Link copied! Opening ${appName}…`
+        : `Could not auto-copy. Opening ${appName}…`;
+      window.location.href = target;
+    });
   </script>
 </body>
 </html>
