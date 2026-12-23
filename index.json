@@ -182,8 +182,8 @@
       "versions": {
         "1.2.24": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.2.24.zip",
-          "sha256": "462f94b85e7893c582fe88f984f9daece1e5a40caf3798be2cdd4854208dadc5",
-          "size": 19329,
+          "sha256": "8b36aec6f444f2ce4d1bbb283c407760d312bcb81b7b3cfa7220cf4cbd52aa1e",
+          "size": 19338,
           "dependencies": {
             "valenced.api": {
               "version": ">=1.1.0 <2"
@@ -194,7 +194,7 @@
           }
         }
       },
-      "icon": "SlashIcon"
+      "icon": "ArrowsUpDownIcon"
     },
     "zeno.update-guard": {
       "name": "Update Guard",
