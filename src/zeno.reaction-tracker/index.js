@@ -1391,61 +1391,17 @@
     return name
   }
 
-  const PROFILE_NAMES = [
-    'showuserprofile', 'openuserprofile', 'openuserprofilemodal', 'showuserprofilemodal',
-    'showuserprofileactionsheet', 'openuserprofileactionsheet', 'openuserprofilesheet',
-    'showuserprofilesheet', 'openprofile', 'openprofilemodal', 'openprofilesheet', 'showprofile',
-  ]
-  // module ids depend on the Discord build: last resort only
-  const PROFILE_MODULE_IDS = [16273, 16333, 16298, 16334]
-
-  function findProfileOpenerById(v) {
-    const metro = safeGet(function () { return v.modules.metro })
-    const req = [globalThis.__r, globalThis.metroRequire].find(isFn)
-    for (let i = 0; i < PROFILE_MODULE_IDS.length; i++) {
-      const id = PROFILE_MODULE_IDS[i]
-      const exp = safeGet(function () {
-        if (metro && metro.isModuleInitialized(id)) return metro.getInitializedModuleExports(id)
-        return req ? req(id) : null
-      })
-      const roots = [exp, safeGet(function () { return exp.default })]
-      for (let j = 0; j < roots.length; j++) {
-        const root = roots[j]
-        if (!root || (typeof root !== 'object' && !isFn(root))) continue
-        const keys = safeGet(function () { return Object.getOwnPropertyNames(root) }) || []
-        for (let k = 0; k < keys.length; k++) {
-          if (['prototype', 'constructor', 'caller', 'callee', 'arguments'].indexOf(keys[k]) !== -1) continue
-          const val = safeGet(function () { return root[keys[k]] })
-          if (!isFn(val)) continue
-          const names = [keys[k], val.name || ''].map(function (n) { return n.toLowerCase() })
-          if (names.some(function (n) { return PROFILE_NAMES.indexOf(n) !== -1 })) {
-            return { fn: val.bind(root), how: 'metro ' + id + ':' + keys[k] }
-          }
-        }
-      }
-    }
-    return null
-  }
-
   function findProfileOpener(v) {
-    const finders = safeGet(function () { return v.modules.finders })
-    const tries = [
-      ['showUserProfileActionSheet', function () { return finders.filters.withName('showUserProfileActionSheet') }],
-      ['showUserProfileActionSheet', function () { return finders.filters.withProps('showUserProfileActionSheet') }],
-      ['openUserProfileModal', function () { return finders.filters.withProps('openUserProfileModal') }],
-    ]
-    for (let i = 0; i < tries.length; i++) {
-      const name = tries[i][0]
-      const fn = safeGet(function () {
-        const res = finders.lookupModule(tries[i][1]())
-        // lookupModule returns [exports, id]
-        const mod = Array.isArray(res) ? res[0] : res
-        const hit = [mod, mod && mod[name], mod && mod.default, mod && mod.default && mod.default[name]].find(isFn)
-        return hit ? hit.bind(mod) : null
-      })
-      if (fn) return { fn: fn, how: i + ':' + name }
-    }
-    return findProfileOpenerById(v)
+    const mod = safeGet(function () {
+      const metro = v.modules.metro
+      if (metro && metro.isModuleInitialized && metro.isModuleInitialized(16334)) {
+        return metro.getInitializedModuleExports(16334)
+      }
+      const req = globalThis.__r || globalThis.metroRequire
+      return req ? req(16334) : null
+    })
+    if (!mod || !isFn(mod.openUserProfile)) return null
+    return { fn: function (payload) { return mod.openUserProfile(payload) }, how: '16334:openUserProfile' }
   }
 
   async function openProfile(v, userId) {
