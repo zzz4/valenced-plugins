@@ -1,20 +1,20 @@
 <div align="center">
-  <a><img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%"></a>
+  <picture><img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%"></picture>
 </div>
 
 <br>
 
 <div align="center">
-  <a><img src="assets/install-steps.svg" alt="1. Copy the link · 2. Add the source · 3. Enable plugins" width="100%"></a>
+  <picture><img src="assets/install-steps.svg" alt="1. Copy the link · 2. Add the source · 3. Enable plugins" width="100%"></picture>
 </div>
 
 ```text
-[https://zzz4.github.io/valenced-plugins/index.json](https://zzz4.github.io/valenced-plugins/index.json)
+https://zzz4.github.io/valenced-plugins/index.json
 ```
 
 <br>
 <div align="center">
-  <a><img src="assets/plugins-headers.svg" alt="Plugins (10)" width="100%"></a>
+  <picture><img src="assets/plugins-headers.svg" alt="Plugins (10)" width="100%"></picture>
 </div>
 <br>
 
