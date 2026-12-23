@@ -2,8 +2,6 @@
 
 <img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%">
 
-[Install](#install) · [Plugins](#plugins) · [Report a bug](https://github.com/zzz4/valenced-plugins/issues)
-
 </div>
 
 ## Install
