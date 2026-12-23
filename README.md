@@ -14,7 +14,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <br>
 <div align="center">
-  <img src="assets/plugins-header.svg" alt="Plugins (10)" width="100%">
+  <img src="assets/plugins-headers.svg" alt="Plugins (10)" width="100%">
 </div>
 <br>
 
