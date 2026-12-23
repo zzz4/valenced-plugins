@@ -37,6 +37,10 @@ const getLang = () => {
 
 const I18N = {
   en: {
+    commandLabel: "Slash command",
+    commandPlaceholder: "e.g. gm",
+    commandHint: "Optional. Type /name in any chat to send right away, without confirmation.",
+    commandUsed: "This command is already used by another shortcut.",
     search: "Search",
     deleteShortcut: "Delete shortcut",
     deleteConfirm: "Tap again to delete",
@@ -117,6 +121,10 @@ const I18N = {
     errFetchFailed: "Failed to fetch message",
   },
   fr: {
+    commandLabel: "Commande /",
+    commandPlaceholder: "ex. bjr",
+    commandHint: "Facultatif. Tapez /nom dans un salon ou un MP pour envoyer directement, sans confirmation.",
+    commandUsed: "Cette commande est déjà utilisée par un autre raccourci.",
     search: "Rechercher",
     deleteShortcut: "Supprimer le raccourci",
     deleteConfirm: "Appuyez encore pour supprimer",
@@ -197,6 +205,10 @@ const I18N = {
     errFetchFailed: "Impossible de récupérer le message",
   },
   es: {
+    commandLabel: "Comando /",
+    commandPlaceholder: "ej. hola",
+    commandHint: "Opcional. Escribe /nombre en cualquier chat para enviar sin confirmación.",
+    commandUsed: "Otro atajo ya usa este comando.",
     search: "Buscar",
     deleteShortcut: "Eliminar atajo",
     deleteConfirm: "Toca otra vez para eliminar",
@@ -267,6 +279,10 @@ const I18N = {
     errFetchFailed: "No se pudo obtener el mensaje",
   },
   de: {
+    commandLabel: "Slash-Befehl",
+    commandPlaceholder: "z. B. hallo",
+    commandHint: "Optional. /Name in einem Chat sendet sofort ohne Bestätigung.",
+    commandUsed: "Dieser Befehl wird schon verwendet.",
     search: "Suchen",
     deleteShortcut: "Kürzel löschen",
     deleteConfirm: "Zum Löschen erneut tippen",
@@ -1187,6 +1203,10 @@ const getDict = () => I18N[getLang()] || I18N.en;
 const pick = (k) => (getDict()[k] !== undefined ? getDict()[k] : I18N.en[k]);
 
 const t = {
+  commandLabel: () => pick("commandLabel"),
+  commandPlaceholder: () => pick("commandPlaceholder"),
+  commandHint: () => pick("commandHint"),
+  commandUsed: () => pick("commandUsed"),
   search: () => pick("search"),
   deleteShortcut: () => pick("deleteShortcut"),
   deleteConfirm: () => pick("deleteConfirm"),
@@ -1795,6 +1815,9 @@ function PreviewSticker({ id }) {
   return h(View, { style: { alignSelf: "flex-start" } }, visual);
 }
 
+// nom de commande Discord : minuscules, sans espace ni « / », 32 caractères max
+const cleanCommand = (v) => String(v || "").toLowerCase().replace(/^\/+/, "").replace(/\s+/g, "-").replace(/[\/<>@#:`*~|\\]/g, "").slice(0, 32);
+
 function startPlugin() {
   const v = valenced, f = v.modules.finders, React = v.react.React, RN = v.react.ReactNative, R = v.react.ReactJSXRuntime;
   const Fragment = React.Fragment;
@@ -2103,6 +2126,48 @@ function startPlugin() {
     if (stickerIds.length > MAX_STICKERS_PER_MSG) showToast(t.toastStickersLimit(), "default", 2800);
   };
 
+  // commandes / : ajoutées aux commandes intégrées de Discord
+  const commandCache = new Map();
+  let commandSeq = 0;
+  const buildCommands = () => shortcuts.filter((c) => c.command).map((c) => {
+    const key = `${c.id}|${c.command}|${c.name}`;
+    if (!commandCache.has(key)) {
+      commandCache.set(key, {
+        id: String(-48300000 - commandSeq++),
+        untranslatedName: c.command,
+        displayName: c.command,
+        name: c.command,
+        untranslatedDescription: c.name,
+        displayDescription: c.name,
+        description: c.name,
+        type: 1,
+        inputType: 1,
+        applicationId: "-1",
+        options: [],
+        // envoi direct, jamais de confirmation ; rien à retourner à Discord
+        execute: (_args, ctx) => {
+          const combo = shortcuts.find((x) => x.id === c.id);
+          if (combo) sendShortcut(combo, ctx?.channel?.id);
+        },
+      });
+    }
+    return commandCache.get(key);
+  });
+
+  const unCommands = safe(() => f.getModules(f.filters.withProps("getBuiltInCommands"), (mod) => {
+    safe(() => un.push(v.patcher.instead(mod, "getBuiltInCommands", (args, orig, self) => {
+      const result = Reflect.apply(orig, self ?? mod, args);
+      return safe(() => {
+        const types = args[0];
+        const wantsChat = Array.isArray(types) ? types.includes(1) : types == null || types === 1;
+        if (!alive || !wantsChat || !Array.isArray(result)) return result;
+        const mine = buildCommands().filter((c) => !result.some((r) => r?.id === c.id));
+        return mine.length ? result.concat(mine) : result;
+      }, result);
+    })));
+  }, { max: 1 }));
+  if (typeof unCommands === "function") un.push(unCommands);
+
   const summarize = (combo) => {
     const parts = combo.parts || [];
     const stickers = parts.reduce((acc, p) => acc + (p.stickers?.length || 0), 0);
@@ -2307,7 +2372,12 @@ function startPlugin() {
         .filter((p) => p.content || p.stickers.length);
       if (!cleanParts.length) return;
       const shortcutName = (draft.name || "").trim() || `shortcut-${shortcuts.length + 1}`;
-      const saved = { id: draft.id, name: shortcutName, parts: cleanParts };
+      const command = cleanCommand(draft.command);
+      if (command && shortcuts.some((c) => c.id !== draft.id && c.command === command)) {
+        showToast(t.commandUsed(), "critical");
+        return;
+      }
+      const saved = { id: draft.id, name: shortcutName, command, parts: cleanParts };
       const list = shortcuts.slice();
       const idx = list.findIndex((c) => c.id === saved.id);
       if (idx >= 0) list[idx] = saved;
@@ -2403,7 +2473,7 @@ function startPlugin() {
             h(Text, { style: txt(fg, 16, "700") }, (Array.from(c.name || "?")[0] || "?").toUpperCase())),
           h(View, { style: { flex: 1, minWidth: 0 } },
             h(Text, { numberOfLines: 1, style: txt(fg, 16, "600") }, c.name),
-            h(Text, { numberOfLines: 1, style: txt(muted, 13, "400", { marginTop: 1 }) }, info.preview || info.badge)),
+            h(Text, { numberOfLines: 1, style: txt(muted, 13, "400", { marginTop: 1 }) }, (c.command ? "/" + c.command + " \u00B7 " : "") + (info.preview || info.badge))),
           h(Pressable, {
             onPress: () => editCombo(c), hitSlop: 6, accessibilityRole: "button", accessibilityLabel: t.editShortcut(),
             style: press({ width: 40, height: 40, alignItems: "center", justifyContent: "center" }),
@@ -2442,6 +2512,9 @@ function startPlugin() {
           scroller(
             label(t.shortcutNameLabel()),
             field({ value: draft.name || "", placeholder: t.shortcutNamePlaceholder(), onChangeText: (val) => setDraft((p) => Object.assign({}, p, { name: val })) }, { marginBottom: 16 }),
+            label(t.commandLabel()),
+            field({ value: draft.command || "", placeholder: t.commandPlaceholder(), autoCapitalize: "none", autoCorrect: false, onChangeText: (val) => setDraft((p) => Object.assign({}, p, { command: cleanCommand(val) })) }),
+            h(Text, { style: txt(muted, 12, "400", { marginTop: 6, marginBottom: 16, paddingHorizontal: 4 }) }, t.commandHint()),
             (draft.parts || []).map((part, idx) =>
               h(View, { key: "part-" + idx, style: { marginBottom: 12 } },
                 draft.parts.length > 1
