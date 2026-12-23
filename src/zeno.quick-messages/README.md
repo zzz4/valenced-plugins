@@ -1,9 +1,20 @@
-﻿[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
 # <img src="../../assets/icons/FlashIcon.png" width="20" alt=""> QuickMessages
 
-- Adds a <code>✦</code> button to the input bar to save and send shortcuts (text, emojis, GIFs, stickers).
-- Create them yourself or import them from a message link.
+Save your go-to messages and send them from a <code>✦</code> button in the input bar.
+
+| Feature | Details |
+| --- | --- |
+| **Content** | Text, emojis, GIFs and stickers, in one or several parts |
+| **Import** | Create a shortcut from a message link |
+| **Sending** | Send right away, with optional confirmation, or insert and edit first |
+| **Placement** | Move the button and adjust its spacing |
+
+**Setup:** tap <code>✦</code>, then **Add manually** or **Import from link**.
+
+> [!NOTE]
+> Up to 3 stickers per message.
 
 ---
 

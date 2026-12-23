@@ -1,9 +1,18 @@
-﻿[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
 # <img src="../../assets/icons/ShieldIcon.png" width="20" alt=""> Update Guard
 
-- After a Valenced update, offers to disable unofficial plugins so they don’t break the app.
-- You can restore them later. Restoring a plugin that isn’t updated yet may crash Valenced.
+Protects Valenced from outdated plugins after an app update.
+
+| Step | What happens |
+| --- | --- |
+| **After an update** | Offers to disable unofficial plugins |
+| **Later** | Restore them from the plugin settings |
+
+**Setup:** enable the plugin, it only steps in when Valenced updates.
+
+> [!WARNING]
+> Restoring a plugin that is not updated yet may crash Valenced.
 
 ---
 

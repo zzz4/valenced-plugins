@@ -1,4 +1,4 @@
-﻿[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
 # <img src="../../assets/icons/TextIcon.png" width="20" alt=""> Raw Markdown
 

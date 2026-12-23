@@ -1,8 +1,10 @@
-﻿[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
 # <img src="../../assets/icons/GameControllerIcon.png" width="20" alt=""> Game Activity Toggle
 
-- Adds a button in the YouBar to turn Game Activity on or off in one tap.
+Turns Game Activity on or off in one tap, from a button in the YouBar.
+
+**Setup:** move the button and adjust its spacing in the plugin settings.
 
 ---
 
