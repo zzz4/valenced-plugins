@@ -57,13 +57,13 @@
       "description": "Puts GIFs and stickers in the input bar instead of sending them right away.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
-        "1.0.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.gif-sticker-draft@1.0.2.zip",
-          "sha256": "88650358d721d07ba0a1b25548692eb6f4e47f6bc5e5e4ea232dec55028d406d",
-          "size": 3290,
+        "1.0.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.gif-sticker-draft@1.0.3.zip",
+          "sha256": "21842d1aaa71eb78d11bb94d97088a82215880ce8cb09b0cde37c795aa61719a",
+          "size": 3623,
           "dependencies": {
             "valenced.api": {
               "version": ">=1.1.0 <2"

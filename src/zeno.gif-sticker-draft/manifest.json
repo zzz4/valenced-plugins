@@ -5,7 +5,7 @@
   "description": "Puts GIFs and stickers in the input bar instead of sending them right away.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
   "icon": "TextIcon",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "dependencies": {
     "valenced.api": { "version": ">=1.1.0 <2" },
     "discord": { "version": "*" }

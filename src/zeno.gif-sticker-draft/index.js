@@ -69,9 +69,16 @@ function patchInput() {
 }
 
 // Valenced's patcher cannot wrap these functions (proxy error), so replace them by hand
+let passing = false;
 function replace(obj, key, hook) {
   const orig = obj[key];
-  const wrapper = function (...args) { return hook(args, orig); };
+  const wrapper = function (...args) {
+    if (passing) return Reflect.apply(orig, obj, args);
+    return hook(args, (...next) => {
+      passing = true;
+      try { return Reflect.apply(orig, obj, next); } finally { passing = false; }
+    });
+  };
   const set = (value) => {
     safe(() => { obj[key] = value; });
     if (obj[key] !== value) Object.defineProperty(obj, key, { configurable: true, writable: true, value });
@@ -93,18 +100,20 @@ function patchSends(actions) {
         for (const s of queued) content = content.replace(s.marker, "");
         pending.delete(channelId);
         const stickerIds = queued.map((s) => s.id).slice(0, 3);
-        return Reflect.apply(orig, actions, [channelId, { ...message, content: content.trim() }, wait, { ...options, stickerIds }]);
+        return orig(channelId, { ...message, content: content.trim() }, wait, { ...options, stickerIds });
       }
       // the mobile sticker picker can go straight through sendMessage
       if (cfg.stickers && !content.trim() && ids?.length === 1 && holdSticker(channelId, ids[0])) {
         return Promise.resolve();
       }
       const url = content.trim();
-      if (cfg.gifs && GIF_URL.test(url) && !allowed.has(url) && insert(url + " ")) {
+      if (allowed.delete(url)) return orig(...args);
+      for (const link of allowed) if (content.includes(link)) allowed.delete(link);
+      if (cfg.gifs && GIF_URL.test(url) && insert(url + " ")) {
         allowed.add(url);
         return Promise.resolve();
       }
-      return Reflect.apply(orig, actions, args);
+      return orig(...args);
     }));
   }
   if (typeof actions.sendStickers === "function") {
@@ -115,25 +124,46 @@ function patchSends(actions) {
       if (cfg.stickers && !message?.content && ids?.length === 1 && holdSticker(channelId, ids[0])) {
         return Promise.resolve();
       }
-      return Reflect.apply(orig, actions, args);
+      return orig(...args);
     }));
   }
   return unpatch;
 }
 
+function disableSelf() {
+  safe(() => valenced.modules.native.callNativeMethod(
+    "valenced.plugins.setEnabled", ["zeno.gif-sticker-draft", false, false]));
+}
+
 function offerDisable() {
-  valenced.react.ReactNative.Alert.alert(
-    "GIF & Sticker Draft",
-    "Everything is turned off, so the plugin does nothing. Disable it instead?",
-    [
-      { text: "Keep it", style: "cancel" },
-      {
-        text: "Disable plugin",
-        style: "destructive",
-        onPress: () => safe(() => valenced.modules.native.callNativeMethod(
-          "valenced.plugins.setEnabled", ["zeno.gif-sticker-draft", false, false])),
-      },
+  const title = "Nothing left to intercept";
+  const body = "GIFs and stickers are both off. Do you want to disable the plugin instead?";
+  const { AlertModal, AlertActionButton } = valenced.discord.design.Design;
+  const alerts = valenced.discord.actions?.AlertActionCreators;
+  if (!AlertModal || !AlertActionButton || !alerts?.openAlert) {
+    valenced.react.ReactNative.Alert.alert(title, body, [
+      { text: "Keep enabled", style: "cancel" },
+      { text: "Disable plugin", onPress: disableSelf },
     ]);
+    return;
+  }
+  const { jsx, jsxs, Fragment } = valenced.react.ReactJSXRuntime;
+  const key = "gif-sticker-draft-off";
+  const button = (text, variant, run) => jsx(AlertActionButton, {
+    text,
+    variant,
+    onPress: () => {
+      safe(() => (alerts.dismissAlert || alerts.closeAlert).call(alerts, key));
+      run?.();
+    },
+  }, text);
+  alerts.openAlert(key, jsx(AlertModal, {
+    title,
+    content: body,
+    actions: jsxs(Fragment, {
+      children: [button("Disable plugin", "primary", disableSelf), button("Keep enabled", "secondary")],
+    }),
+  }));
 }
 
 function Settings({ api }) {
