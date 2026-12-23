@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%">
+<picture><img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%"></picture>
 
 </div>
 
 <br>
 
 <p align="center">
-<img src="assets/install.svg" alt="Install: copy the link, add the source in Valenced, enable plugins" width="100%">
+<picture><img src="assets/install.svg" alt="Install: copy the link, add the source in Valenced, enable plugins" width="100%"></picture>
 </p>
 
 <br>
