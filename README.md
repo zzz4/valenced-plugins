@@ -19,7 +19,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 </p>
 
 <div align="center">
-  <picture><source media="(max-width: 600px)" srcset="assets/readme/plugins-header-mobile.svg"><img src="assets/readme/plugins-header.svg" alt="Plugins (10)" width="794"></picture>
+  <picture><source media="(max-width: 600px)" srcset="assets/readme/plugins-header-mobile.svg"><img src="assets/readme/plugins-header.svg" alt="Plugins (11)" width="794"></picture>
 </div>
 
 
@@ -28,6 +28,7 @@ https://zzz4.github.io/valenced-plugins/index.json
   <a href="src/zeno.quick-messages/README.md"><img src="assets/cards/quickmessages.svg" alt="QuickMessages" width="395"></a>
   <a href="src/zeno.raw-markdown/README.md"><img src="assets/cards/raw-markdown.svg" alt="Raw Markdown" width="395"></a>
   <a href="src/zeno.reaction-tracker/README.md"><img src="assets/cards/reaction-tracker.svg" alt="Reaction Tracker" width="395"></a>
+  <a href="src/zeno.gif-sticker-draft/README.md"><img src="assets/cards/gif-sticker-draft.svg" alt="GIF &amp; Sticker Draft" width="395"></a>
   <a href="src/zeno.video-shrink/README.md"><img src="assets/cards/video-shrink.svg" alt="Video Shrink" width="395"></a>
   <a href="src/zeno.join-soundboard/README.md"><img src="assets/cards/join-soundboard.svg" alt="Join Soundboard" width="395"></a>
   <a href="src/zeno.scrollbar/README.md"><img src="assets/cards/scrollbar.svg" alt="Scrollbar" width="395"></a>

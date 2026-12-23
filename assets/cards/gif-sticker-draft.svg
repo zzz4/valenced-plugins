@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 104" width="440" height="104" role="img" aria-label="GIF &amp; Sticker Draft: Holds GIFs and stickers before sending">
+<rect x=".5" y=".5" width="439" height="103" rx="16" fill="#2B2D31" stroke="#3F4147" />
+<rect x="20" y="28" width="48" height="48" rx="16" fill="#5865F2" />
+<g transform="translate(30 38) scale(1.1667)" fill="#FFFFFF">
+  <path fill-rule="evenodd" d="M6.2 2H17.8A4.2 4.2 0 0 1 22 6.2V13.7A0.6 0.6 0 0 1 21.4 14.3H19.9A5.6 5.6 0 0 0 14.3 19.9V21.4A0.6 0.6 0 0 1 13.7 22H6.2A4.2 4.2 0 0 1 2 17.8V6.2A4.2 4.2 0 0 1 6.2 2ZM5.05 8.7A1.75 1.75 0 1 0 8.55 8.7A1.75 1.75 0 1 0 5.05 8.7ZM15.45 8.7A1.75 1.75 0 1 0 18.95 8.7A1.75 1.75 0 1 0 15.45 8.7ZM16.55 13.38A5.55 5.55 0 0 1 7.45 13.38A1.05 1.05 0 0 1 9.17 12.18A3.45 3.45 0 0 0 14.83 12.18A1.05 1.05 0 0 1 16.55 13.38Z" />
+  <path d="M16.2 21.55V19.9A3.7 3.7 0 0 1 19.9 16.2H21.55A0.45 0.45 0 0 1 21.87 16.97Q19.8 19.8 16.97 21.87A0.45 0.45 0 0 1 16.2 21.55Z" />
+</g>
+<g font-family="gg sans,Segoe UI,Helvetica,Arial,sans-serif"><text x="84" y="47" font-size="18" font-weight="700" fill="#F2F3F5">GIF &amp; Sticker Draft</text>
+<text x="84" y="71" font-size="14" fill="#B5BAC1">Holds GIFs and stickers before sending</text></g>
+</svg>
