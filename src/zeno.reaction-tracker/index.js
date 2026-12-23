@@ -14,10 +14,18 @@
     scanDelayMs: 350,
     defaultMaxMessages: 200,
     serverDepth: 50,
+    ignoreBots: false,
+    ignoreSelf: false,
   }
 
   const STRINGS = {
     "en": {
+        "secSettings": "Settings",
+        "secSearch": "Search",
+        "ignoreBots": "Ignore bots",
+        "ignoreBotsSub": "Hide bots from the lists",
+        "ignoreSelf": "Ignore myself",
+        "ignoreSelfSub": "Hide my own reactions from the lists",
         "liveTitle": "Live (time known)",
         "deeper": "Search further",
         "quick": "Quick",
@@ -71,6 +79,12 @@
         "dmLabel": "DM"
     },
     "fr": {
+        "secSettings": "Paramètres",
+        "secSearch": "Recherche",
+        "ignoreBots": "Ignorer les bots",
+        "ignoreBotsSub": "Masque les bots dans les listes",
+        "ignoreSelf": "M'ignorer",
+        "ignoreSelfSub": "Masque mes propres réactions dans les listes",
         "liveTitle": "En direct (heure connue)",
         "deeper": "Chercher plus loin",
         "quick": "Rapide",
@@ -143,6 +157,8 @@
     cancelServer: false,
     pauseUntil: 0,
     threadNames: new Map(),
+    fromSettings: false,
+    lastRoutes: null,
     searches: {},
     namesAsked: new Set(),
     unpatchSheet: null,
@@ -156,6 +172,7 @@
       SelectedGuildStore: null,
       UserStore: null,
       GuildStore: null,
+      GuildMemberStore: null,
     },
     uiListeners: new Set(),
   }
@@ -512,6 +529,7 @@
       'SelectedGuildStore',
       'UserStore',
       'GuildStore',
+      'GuildMemberStore',
     ]
     storeNames.forEach(function (name) {
       if (state.deps[name]) return
@@ -606,7 +624,7 @@
       return state.deps.UserStore && state.deps.UserStore.getUser && state.deps.UserStore.getUser(String(id))
     })
     if (u) {
-      const name = u.username || u.globalName || String(id)
+      const name = u.globalName || u.username || String(id)
       cacheUser(id, name)
       return name
     }
@@ -699,6 +717,15 @@
     }
   }
 
+  function isIgnored(userId) {
+    const users = state.deps.UserStore
+    if (state.config.ignoreSelf) {
+      const me = safeGet(function () { return users.getCurrentUser().id })
+      if (userId === me) return true
+    }
+    return Boolean(state.config.ignoreBots && safeGet(function () { return users.getUser(userId).bot }, false))
+  }
+
   function findEvents(opts, v) {
     prune()
     const o = opts || {}
@@ -716,6 +743,7 @@
       if (cutoff && ev.ts < cutoff) break
       if (ev.type !== 'add' || ev.burst) continue
       if (targetUser && ev.userId !== targetUser) continue
+      if (!targetUser && isIgnored(ev.userId)) continue
       if (targetGuild && ev.guildId !== targetGuild) continue
       if (targetChannel && ev.channelId !== targetChannel) continue
       if (targetEmoji && (!ev.emoji || !matchesEmoji(ev.emoji, targetEmoji))) continue
@@ -951,7 +979,7 @@
                 if (!Array.isArray(users) || users.length === 0) break
 
                 users.forEach(function (u) {
-                  if (u && u.id && u.username) cacheUser(u.id, u.username)
+                  if (u && u.id && u.username) cacheUser(u.id, u.global_name || u.username)
                 })
 
                 if (targetUser) {
@@ -1200,19 +1228,41 @@
 
   // --- In-app jump ---
   function findModule(v, props) {
-    const finders = v.modules.finders
+    const finders = safeGet(function () { return v.modules.finders })
     return safeGet(function () {
       const mod = unwrap(finders.lookupModule(finders.filters.withProps.apply(null, props)))
       return mod && isFn(mod[props[0]]) ? mod : mod && mod.default
     })
   }
 
+  // Settings is a screen of the root navigator, not only a modal
+  function closeSettings(v) {
+    safeGet(function () { findModule(v, ['popAllModals', 'pushModal']).popAllModals() })
+    try {
+      const ref = findModule(v, ['getRootNavigationRef']).getRootNavigationRef()
+      const root = ref.getRootState()
+      const names = []
+      for (let st = root; st && st.routes; st = st.routes[st.index || 0].state) {
+        names.push(st.routes.map(function (r) { return r.name }).join('>'))
+      }
+      state.lastRoutes = names
+      if (root.index > 0) ref.dispatch({ type: 'POP_TO_TOP' })
+      else if (ref.canGoBack()) ref.goBack()
+    } catch (e) {
+      console.warn('[Reaction Tracker] could not close settings', e)
+    }
+  }
+
   function jumpTo(v, link) {
     const parts = link.split('/channels/')[1].split('/')
     const channelId = parts[1]
     const messageId = parts[2]
-    // close Settings if it is covering the chat
-    safeGet(function () { findModule(v, ['popAllModals', 'pushModal']).popAllModals() })
+    if (state.fromSettings) {
+      state.fromSettings = false
+      closeSettings(v)
+      // let the screen close before moving to the message
+      return setTimeout(function () { jumpTo(v, link) }, 400)
+    }
     try {
       const router = findModule(v, ['transitionToChannel', 'transitionToThread'])
       const messages = findModule(v, ['jumpToMessage'])
@@ -1293,19 +1343,49 @@
   function askName(v, userId) {
     if (state.namesAsked.has(userId)) return
     state.namesAsked.add(userId)
-    const actions = findModule(v, ['getUser', 'fetchProfile'])
-    if (!actions) return
-    Promise.resolve(actions.getUser(userId)).then(function (u) {
-      if (u && u.username) cacheUser(userId, u.username)
+    const save = function (u) {
+      const name = u && (u.globalName || u.global_name || u.username)
+      if (!name) throw new Error('no name')
+      cacheUser(userId, name)
       notifyUI()
-    }).catch(function () {})
+    }
+    const viaRest = function () {
+      return state.deps.RestAPI.get({ url: '/users/' + userId }).then(function (res) { save(res && res.body) })
+    }
+    const actions = findModule(v, ['getUser', 'fetchProfile'])
+    const first = actions
+      ? Promise.resolve().then(function () { return actions.getUser(userId) }).then(save).catch(viaRest)
+      : Promise.resolve().then(viaRest)
+    first.catch(function (e) {
+      console.warn('[Reaction Tracker] no name for ' + userId, (e && (e.status || e.message)) || e)
+    })
+  }
+
+  // server nickname, else display name, else username
+  function nameOf(v, userId, guildId) {
+    const nick = safeGet(function () { return state.deps.GuildMemberStore.getNick(guildId, userId) })
+    if (nick) return nick
+    const name = resolveUsername(userId)
+    if (name === userId) askName(v, userId)
+    return name
+  }
+
+  function findProfileOpener(v) {
+    const finders = safeGet(function () { return v.modules.finders })
+    return safeGet(function () {
+      const res = finders.lookupModule(finders.filters.withName('showUserProfileActionSheet'))
+      // lookupModule returns [exports, id], and here the export is a function
+      let hit = Array.isArray(res) ? res[0] : res
+      if (hit && !isFn(hit)) hit = hit.default
+      return isFn(hit) ? hit : null
+    })
   }
 
   function openProfile(v, userId) {
-    const profiles = findModule(v, ['showUserProfileActionSheet'])
-    if (!profiles) return console.warn('[Reaction Tracker] profile module not found')
+    const show = findProfileOpener(v)
+    if (!show) return console.warn('[Reaction Tracker] profile function not found')
     const channelId = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
-    profiles.showUserProfileActionSheet({ userId: userId, channelId: channelId })
+    show({ userId: userId, channelId: channelId })
   }
 
   function guildInfo(link) {
@@ -1393,6 +1473,17 @@
           ? h(RN.Image, { source: { uri: 'https://cdn.discordapp.com/emojis/' + custom[2] + '.png?size=64' }, style: { width: 28, height: 28 } })
           : text(custom ? ':' + custom[1] + ':' : o.emoji, custom ? 10 : 24, c.text)
         const guild = guildInfo(o.link)
+        const channel = channelObj(o.link.split('/')[5])
+        let sub = o.sub
+        let voiceIcon = null
+        if (channel && (channel.type === 2 || channel.type === 13)) {
+          const asset = safeGet(function () {
+            return runtimeV.assets.getAssetIdByName(channel.type === 13 ? 'StageIcon' : 'VoiceNormalIcon')
+          })
+          sub = sub.replace(/^#/, '')
+          if (asset && RN.Image) voiceIcon = h(RN.Image, { source: asset, style: { width: 14, height: 14, tintColor: c.muted } })
+          else sub = '\uD83D\uDD0A ' + sub
+        }
         return h(
           RN.Pressable,
           {
@@ -1413,8 +1504,14 @@
               guild.icon && RN.Image ? h(RN.Image, { source: { uri: guild.icon }, style: { width: 16, height: 16, borderRadius: 5 } }) : null,
               text(guild.name, 13, c.text, '600')
             ),
-            text(o.sub, 12, c.muted)
+            h(
+              RN.View,
+              { style: { flexDirection: 'row', alignItems: 'center', gap: 4 } },
+              voiceIcon,
+              text(sub, 12, c.muted)
+            )
           ),
+          o.time ? h(RN.View, { style: { alignSelf: 'flex-start' } }, text(o.time, 12, c.muted)) : null,
           o.isNew
             ? h(RN.View, { style: { backgroundColor: 'rgba(35,165,90,0.25)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 } }, text(t(runtimeV, 'isNew'), 11, '#3ba55d', '700'))
             : null
@@ -1458,8 +1555,7 @@
       if (busy) return stopScan()
       startSearch(v, { guildId: props.guildId, channelId: props.channelId, userId: props.userId, mode: mode[0], emoji: emoji[0].trim() })
     }
-    const name = resolveUsername(props.userId, props.name)
-    if (name === props.userId) askName(v, props.userId)
+    const name = nameOf(v, props.userId, props.guildId)
 
     const live = findEvents({ userId: props.userId, minutes: mins[0], limit: 30 }, v)
     const ratio = found && found.total ? found.done / found.total : 0
@@ -1518,6 +1614,7 @@
   }
 
   function addSheetRow(v, groups, props) {
+    state.fromSettings = false
     const message = props && props.message
     const author = message && message.author
     if (!author || !Array.isArray(groups)) return
@@ -1681,6 +1778,7 @@
 
   // --- Settings ---
   function openUser(v, userId) {
+    state.fromSettings = true
     ensureDeps(v)
     const deps = state.deps
     v.discord.actions.ActionSheetActionCreators.openLazy(Promise.resolve({ default: UserReactionsSheet }), 'ReactionTrackerSheet', {
@@ -1750,18 +1848,33 @@
       if (!people.has(ev.userId) && people.size < 20) people.set(ev.userId, ev)
     })
 
+    const section = function (title) {
+      return h(
+        RN.View,
+        { style: { borderTopWidth: 1, borderTopColor: ui.c.card, paddingTop: 16, marginTop: 8 } },
+        h(RN.Text, { style: { color: ui.c.text, fontSize: 18, fontWeight: '700' } }, t(v, title))
+      )
+    }
+
     return h(
       RN.ScrollView,
-      { style: { flex: 1 }, contentContainerStyle: { padding: 16, gap: 12 } },
+      { style: { flex: 1 }, contentContainerStyle: { padding: 16, gap: 12, paddingBottom: 48 } },
       ui.title(t(v, state.subscribed && state.config.trackLive ? 'status_on' : 'status_off'), t(v, 'seen', { n: state.events.length })),
-      ui.label(t(v, 'general')),
-      ui.card(toggle('trackLive', 'live', 'liveSub'), toggle('persistHistory', 'keep', 'keepSub')),
+
+      section('secSettings'),
+      ui.card(
+        toggle('trackLive', 'live', 'liveSub'),
+        toggle('persistHistory', 'keep', 'keepSub'),
+        toggle('ignoreBots', 'ignoreBots', 'ignoreBotsSub'),
+        toggle('ignoreSelf', 'ignoreSelf', 'ignoreSelfSub')
+      ),
       ui.label(t(v, 'history')),
       choice('retentionHours', [[1, '1 h'], [6, '6 h'], [24, '24 h']]),
       ui.label(t(v, 'depth')),
       choice('serverDepth', [[25, '25'], [50, '50'], [100, '100']]),
-      ui.note(t(v, 'depthSub')),
       ui.button('clear', t(v, 'clear'), ui.c.danger, confirmClear),
+
+      section('secSearch'),
       ui.label(t(v, 'person')),
       ui.card(
         h(RN.TextInput, {
@@ -1778,12 +1891,12 @@
       ),
       ui.label(t(v, 'recent')),
       Array.from(people.values()).slice(0, all[0] ? 20 : 3).map(function (ev) {
-        if (ev.user === ev.userId) askName(v, ev.userId)
         return ui.reaction(ev.userId, {
           emoji: ev.emoji,
           link: ev.link,
-          user: ev.user,
-          sub: ev.channel + ', ' + ev.at,
+          user: nameOf(v, ev.userId, ev.link.split('/')[4]),
+          sub: ev.channel,
+          time: ev.at,
           onUser: function () { openProfile(v, ev.userId) },
           onPress: function () { openUser(v, ev.userId) },
         })
@@ -1841,7 +1954,7 @@
           globalThis.__rxPluginStop = stopPlugin
           globalThis.__rxPlugin = {
             debug: async function () {
-              const out = { version: '1.6.0', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
+              const out = { version: '1.7.1', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
               try {
                 const guildId = state.deps.SelectedGuildStore.getGuildId()
                 const list = searchableChannels(guildId)
@@ -1849,7 +1962,8 @@
                 list.forEach(function (c) { out.channelsByType[c.type] = (out.channelsByType[c.type] || 0) + 1 })
                 out.modules = {
                   router: Boolean(findModule(v, ['transitionToChannel', 'transitionToThread'])),
-                  profile: Boolean(findModule(v, ['showUserProfileActionSheet'])),
+                  profile: Boolean(findProfileOpener(v)),
+                  lastRoutes: state.lastRoutes,
                   userFetch: Boolean(findModule(v, ['getUser', 'fetchProfile'])),
                   jump: Boolean(findModule(v, ['jumpToMessage'])),
                   popAll: Boolean(findModule(v, ['popAllModals', 'pushModal'])),
