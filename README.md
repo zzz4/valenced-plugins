@@ -33,27 +33,27 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <a id="always-ping"></a>
 
-### Always Ping Replies
+### <img src="assets/icons/AtIcon.png" width="20" alt=""> Always Ping Replies
 
 - Counts every reply to you as a ping, even with the reply mention turned off.
 - Skipped in DMs, muted channels/servers and Do Not Disturb. No push notification changes.
 
 <a id="quickmessages"></a>
 
-### QuickMessages
+### <img src="assets/icons/FlashIcon.png" width="20" alt=""> QuickMessages
 
 - Adds a <code>✦</code> button to the input bar to save and send shortcuts (text, emojis, GIFs, stickers).
 - Create them yourself or import them from a message link.
 
 <a id="raw-markdown"></a>
 
-### Raw Markdown
+### <img src="assets/icons/TextIcon.png" width="20" alt=""> Raw Markdown
 
 - Choose which formatting (bold, italic, headers, links, code, quotes and more) shows as raw text.
 
 <a id="reaction-tracker"></a>
 
-### Reaction Tracker
+### <img src="assets/icons/ClockIcon.png" width="20" alt=""> Reaction Tracker
 
 - Hold a message to see what its author recently reacted with, from the last 15 minutes to 24 hours.
 - Searches the current channel or the server, VC chats included, within the channels you can access.
@@ -63,7 +63,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <a id="video-shrink"></a>
 
-### Video Shrink
+### <img src="assets/icons/DownloadIcon.png" width="20" alt=""> Video Shrink
 
 - Sends TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files, in the best quality under your upload limit.
 - Asks each time: upload the file or send the link.
@@ -71,7 +71,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <a id="join-soundboard"></a>
 
-### Join Soundboard
+### <img src="assets/icons/SoundboardIcon.png" width="20" alt=""> Join Soundboard
 
 - Plays the sound you pick when you join or switch voice channels, with an optional delay.
 - Without Nitro, only default sounds. <b>Requires Valenced 1.4.0 or newer.</b>
@@ -80,14 +80,14 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <a id="scrollbar"></a>
 
-### Scrollbar
+### <img src="assets/icons/SlashIcon.png" width="20" alt=""> Scrollbar
 
 - Adds a draggable scrollbar to chats, the server list and most lists (not the DM list).
 - Shows the message date while dragging in a chat.
 
 <a id="dm-typing"></a>
 
-### DM Typing Indicator
+### <img src="assets/icons/ChatDotsIcon.png" width="20" alt=""> DM Typing Indicator
 
 - Turns the DM button into typing dots when someone is typing in your DMs or group DMs.
 - Shows who is typing: up to 5 overlapping avatars, then a count.
@@ -96,13 +96,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <a id="game-activity"></a>
 
-### Game Activity Toggle
+### <img src="assets/icons/GameControllerIcon.png" width="20" alt=""> Game Activity Toggle
 
 - Adds a button in the YouBar to turn Game Activity on or off in one tap.
 
 <a id="update-guard"></a>
 
-### Update Guard
+### <img src="assets/icons/ShieldIcon.png" width="20" alt=""> Update Guard
 
 - After a Valenced update, offers to disable unofficial plugins so they don’t break the app.
 - You can restore them later. Restoring a plugin that isn’t updated yet may crash Valenced.
