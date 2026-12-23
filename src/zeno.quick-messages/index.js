@@ -1611,15 +1611,13 @@ function EditIcon({ color }) {
   const RN = valenced.react.ReactNative;
   const svgMod = getSvg();
   if (svgMod?.Svg && svgMod?.Path) {
+    // crayon plein, style des icônes Discord
     return h(
       svgMod.Svg,
-      { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none" },
+      { width: 20, height: 20, viewBox: "0 0 24 24" },
       h(svgMod.Path, {
-        d: "M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z",
-        stroke: color,
-        strokeWidth: 2,
-        strokeLinecap: "round",
-        strokeLinejoin: "round",
+        fill: color,
+        d: "M15.3 4.3a2.9 2.9 0 0 1 4.1 0l.3.3a2.9 2.9 0 0 1 0 4.1l-.9.9-4.4-4.4.9-.9zM13 6.6l4.4 4.4-8.3 8.3a2 2 0 0 1-.9.5l-3.6 1a1 1 0 0 1-1.3-1.3l1-3.6a2 2 0 0 1 .5-.9L13 6.6z",
       })
     );
   }
@@ -2352,7 +2350,7 @@ function startPlugin() {
         h(Text, { style: txt(muted, 13, "600") }, text), right || null);
     const field = (props, extra) =>
       h(TextInput, Object.assign({ placeholderTextColor: muted, selectionColor: accent }, props, {
-        style: Object.assign({ backgroundColor: card, color: fg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 }, extra),
+        style: Object.assign({ backgroundColor: "rgba(0,0,0,0.22)", borderWidth: 1, borderColor: "rgba(151,151,159,0.45)", color: fg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 }, extra),
       }));
     const footer = (...children) => h(View, { style: { flexDirection: "row", gap: 8, marginTop: 16 } }, ...children);
     const scroller = (...children) => h(ScrollView, { style: { maxHeight: scrollMax }, keyboardShouldPersistTaps: "handled" }, ...children);
@@ -2436,7 +2434,7 @@ function startPlugin() {
         autoCapitalize: "none",
         autoCorrect: false,
         onChangeText: (val) => { setLinkInput(val); if (linkError) setLinkError(""); },
-      }, { borderWidth: 1, borderColor: linkError ? danger : "transparent" }),
+      }, linkError ? { borderColor: danger } : null),
       linkError ? errorText(linkError) : h(Text, { style: txt(muted, 13, "400", { marginTop: 8, paddingHorizontal: 4 }) }, t.pasteLinkHint()),
       footer(button(loadingLink ? t.fetching() : t.importFromLink(), submitLink, "primary")));
 
