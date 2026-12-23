@@ -2,7 +2,7 @@
   "format": 1,
   "name": "Zeno's Plugins",
   "description": "Custom plugins for Valenced.",
-  "icon": "SlashIcon",
+  "icon": "ChevronSmallRightIcon",
   "plugins": {
     "zeno.game-activity-toggle": {
       "name": "Game Activity Toggle",

@@ -8,7 +8,7 @@ GITHUB_USER = "zzz4"
 REPO_NAME = "valenced-plugins"
 REPO_TITLE = "Zeno's Plugins"
 REPO_DESC = "Custom plugins for Valenced."
-REPO_ICON = "SlashIcon"
+REPO_ICON = "ChevronSmallRightIcon"
 POOL_DIR = "pool"
 OUTPUT_FILE = "index.json"
 
