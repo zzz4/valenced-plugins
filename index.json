@@ -86,8 +86,8 @@
       "versions": {
         "1.1.1": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.quick-messages@1.1.1.zip",
-          "sha256": "de8a62aa21d89a4edeefc04bf4a396e4ab7e233ac5d355cd011df4029d20c7f0",
-          "size": 34583,
+          "sha256": "3a4c332aff52b7aa964281546cc64d0de54c286e20f4c35e671d2dcb9f9e559e",
+          "size": 34584,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -98,7 +98,7 @@
           }
         }
       },
-      "icon": "ChatIcon"
+      "icon": "FlashIcon"
     },
     "zeno.raw-markdown": {
       "name": "Raw Markdown",
