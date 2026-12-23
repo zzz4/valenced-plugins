@@ -1,5 +1,5 @@
 <div align="center">
-  <picture><img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%"></picture>
+  <picture><source media="(max-width: 600px)" srcset="assets/banner-mobile.svg"><img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%"></picture>
 </div>
 
 <br>
