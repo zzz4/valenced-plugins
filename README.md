@@ -1,13 +1,13 @@
 <div align="center">
-  <picture><source media="(max-width: 600px)" srcset="assets/banner-mobile.svg"><img src="assets/banner.svg" alt="Zeno’s Plugins" width="100%"></picture>
+  <picture><source media="(max-width: 600px)" srcset="assets/readme/banner-mobile.svg"><img src="assets/readme/banner.svg" alt="Zeno’s Plugins" width="100%"></picture>
 </div>
 
 <br>
 
 <p align="center">
-  <picture><img src="assets/step-1.svg" alt="1. Copy the link — Use the button below" width="260"></picture>
-  <picture><img src="assets/step-2.svg" alt="2. Add the source — In Valenced" width="260"></picture>
-  <picture><img src="assets/step-3.svg" alt="3. Enable plugins — Pick the ones you want" width="260"></picture>
+  <picture><img src="assets/readme/step-1.svg" alt="1. Copy the link — Use the button below" width="260"></picture>
+  <picture><img src="assets/readme/step-2.svg" alt="2. Add the source — In Valenced" width="260"></picture>
+  <picture><img src="assets/readme/step-3.svg" alt="3. Enable plugins — Pick the ones you want" width="260"></picture>
 </p>
 
 ```text
@@ -16,13 +16,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <p align="center">
   <a href="https://zzz4.github.io/valenced-plugins/assets/open.html">
-    <img src="assets/open-discord.svg" alt="Open Discord" width="240">
+    <img src="assets/readme/open-discord.svg" alt="Open Discord" width="240">
   </a>
 </p>
 
 <br>
 <div align="center">
-  <picture><source media="(max-width: 600px)" srcset="assets/plugins-header-mobile.svg"><img src="assets/plugins-header.svg" alt="Plugins (10)" width="794"></picture>
+  <picture><source media="(max-width: 600px)" srcset="assets/readme/plugins-header-mobile.svg"><img src="assets/readme/plugins-header.svg" alt="Plugins (10)" width="794"></picture>
 </div>
 <br>
 
