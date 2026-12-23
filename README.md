@@ -21,6 +21,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 | **Always Ping Replies** | Every reply to you counts as a ping |
 | **QuickMessages** | Saved shortcuts in the input bar |
 | **Raw Markdown** | Show chosen formatting as raw text |
+| **Reaction Tracker** | See what someone recently reacted with |
 | **Video Shrink** | Social links sent as real files |
 | **Join Soundboard** | Plays a sound when you join voice |
 | **Scrollbar** | Draggable scrollbar on chats and lists |
@@ -52,6 +53,15 @@ https://zzz4.github.io/valenced-plugins/index.json
 <summary><b>Raw Markdown</b></summary>
 
 - Choose which formatting (bold, italic, headers, links, code, quotes and more) shows as raw text.
+
+</details>
+
+<details>
+<summary><b>Reaction Tracker</b></summary>
+
+- Hold a message to see what its author recently reacted with, from the last 15 minutes to 24 hours.
+- Searches the current channel or the server, VC chats included, within the channels you can access.
+- Jump to any result, with the message highlighted for 3 seconds.
 
 </details>
 
