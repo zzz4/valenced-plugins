@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="100%" height="100%">
   <defs>
     
-    <radialGradient id="glow" cx="50%" cy="50%" r="45%">
-      <stop offset="0%" stop-color="#5865F2" stop-opacity="0.28" />
+    <radialGradient id="glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#5865F2" stop-opacity="0.26" />
       <stop offset="100%" stop-color="#5865F2" stop-opacity="0" />
     </radialGradient>
 
@@ -18,38 +18,34 @@
     </pattern>
 
     <clipPath id="rounded">
-      <rect width="1200" height="280" rx="18" ry="18" />
+      <rect width="1200" height="220" rx="18" ry="18" />
     </clipPath>
   </defs>
 
   <g clip-path="url(#rounded)">
     
-    <rect width="1200" height="280" fill="#23252A" />
-    <rect width="1200" height="280" fill="url(#grid)" />
-    <rect width="1200" height="280" fill="url(#glow)" />
+    <rect width="1200" height="220" fill="#23252A" />
+    <rect width="1200" height="220" fill="url(#grid)" />
+    <rect width="1200" height="220" fill="url(#glow)" />
 
     
-    <circle cx="90" cy="240" r="140" fill="#5865F2" fill-opacity="0.06" />
-    <circle cx="1110" cy="40" r="130" fill="#5865F2" fill-opacity="0.07" />
+    <circle cx="80" cy="200" r="120" fill="#5865F2" fill-opacity="0.06" />
+    <circle cx="1120" cy="20" r="110" fill="#5865F2" fill-opacity="0.07" />
 
     
-    <text x="600" y="132" text-anchor="middle" fill="#F2F3F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="60" font-weight="800" letter-spacing="-1">
+    <text x="600" y="106" text-anchor="middle" fill="#F2F3F5" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">
       Zeno’s <tspan fill="url(#accent)">Plugins</tspan>
     </text>
 
     
-    <text x="600" y="176" text-anchor="middle" fill="#B5BAC1" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="400">
+    <text x="600" y="148" text-anchor="middle" fill="#B5BAC1" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="21" font-weight="400">
       Small upgrades for Discord mobile, built on Valenced
     </text>
 
     
-    <g transform="translate(572, 218)">
-      <circle cx="0" cy="0" r="6" fill="#5865F2" />
-      <circle cx="28" cy="0" r="6" fill="#7983F5" />
-      <circle cx="56" cy="0" r="6" fill="#F2F3F5" />
-    </g>
+    <rect x="564" y="172" width="72" height="4" rx="2" fill="url(#accent)" />
 
     
-    <rect x="1" y="1" width="1198" height="278" rx="17" ry="17" fill="none" stroke="#3F4147" stroke-width="2" />
+    <rect x="1" y="1" width="1198" height="218" rx="17" ry="17" fill="none" stroke="#3F4147" stroke-width="2" />
   </g>
 </svg>
