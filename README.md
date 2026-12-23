@@ -4,13 +4,9 @@
 
 </div>
 
-<h2 align="center">Install</h2>
-
-<div align="center">
-
-**1.** Copy the link&nbsp;&nbsp;→&nbsp;&nbsp;**2.** Add it as a plugin source in Valenced&nbsp;&nbsp;→&nbsp;&nbsp;**3.** Enable your plugins
-
-</div>
+<p align="center">
+<img src="assets/install.svg" alt="Install: copy the link, add the source in Valenced, enable plugins" width="100%">
+</p>
 
 ```
 https://zzz4.github.io/valenced-plugins/index.json
