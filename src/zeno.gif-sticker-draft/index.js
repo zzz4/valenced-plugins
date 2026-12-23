@@ -24,80 +24,60 @@ function insert(text) {
   }) === true;
 }
 
-function findMessageActions() {
-  const f = valenced.modules.finders;
-  const found = new Set();
-  for (const key of ["sendMessage", "sendStickers"]) {
-    for (const pair of f.lookupModules(f.filters.withProps(key))) {
-      const mod = typeof pair[0]?.[key] === "function" ? pair[0] : pair[0]?.default;
-      if (typeof mod?.[key] === "function") found.add(mod);
-    }
-  }
-  return [...found];
-}
-
 const flux = (name) => safe(() => valenced.discord.flux.Stores[name]);
 
 const STICKER_FILE = /^sticker-(\d+)\.(png|gif)$/;
+const stickerFormat = (id) => safe(() => flux("StickersStore").getStickerById(id).format_type);
+const lottieCache = new Map();
 
-// shows the sticker as an attachment; it is swapped for the real sticker on send
-function holdSticker(channelId, id) {
-  const dispatcher = flux("UserStore")?._dispatcher;
-  if (!dispatcher) return false;
-  const format = safe(() => flux("StickersStore").getStickerById(id).format_type);
-  const ext = format === 4 ? "gif" : "png";
-  // Lottie has no image: this placeholder is replaced by the animation (see thumbnail)
-  const uri = format === 3
-    ? "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/72x72/1f3f7.png"
-    : `https://cdn.discordapp.com/stickers/${id}.${ext}`;
-  // the sticker picker saves the draft right after this call, so add the file afterwards
-  setTimeout(() => safe(() => dispatcher.dispatch({
-    type: "UPLOAD_ATTACHMENT_ADD_FILES",
-    channelId,
-    draftType: 0,
-    files: [{
-      id: `sticker-${id}-${Date.now()}`, origin: 0, platform: 0,
-      uri, originalUri: uri, mimeType: `image/${ext}`, width: 160, height: 160,
-      filename: `sticker-${id}.${ext}`, playableDuration: 0, createdUsingInAppCamera: false,
-    }],
-  })), 300);
-  return true;
+const ownValue = (o, key) => safe(() => Object.getOwnPropertyDescriptor(o, key)?.value);
+const compName = (type) => {
+  if (!type || typeof type === "string") return type || "";
+  for (const target of [type, ownValue(type, "type"), ownValue(type, "render")]) {
+    const name = target && (ownValue(target, "displayName") || ownValue(target, "name"));
+    if (name) return name;
+  }
+  return "";
+};
+
+function moduleExports(id) {
+  const metro = valenced.modules.metro;
+  return safe(() => (metro.isModuleInitialized(id) ? metro.getInitializedModuleExports(id) : null));
 }
 
-// ---------- animated preview for Lottie stickers ----------
-
-let createElement = null; // the original one, taken before patching
-let LottiePreview = null;
-const lottieJson = new Map();
-
+// a native view can only be registered once, so reuse whatever already registered it
 function lottieView() {
-  // registering a native view twice throws, so keep it across plugin restarts
-  return globalThis.__zenoLottieView
-    || (globalThis.__zenoLottieView = safe(() => valenced.react.ReactNative.requireNativeComponent("LottieAnimationView")))
-    || safe(() => valenced.modules.metro.getInitializedModuleExports(8441).default);
+  const cached = globalThis.__lottieHostComp;
+  if (cached) return cached;
+  const comp = safe(() => valenced.react.ReactNative.requireNativeComponent("LottieAnimationView"));
+  if (comp) return (globalThis.__lottieHostComp = comp);
+  return moduleExports(8441)?.default || safe(() => globalThis.__r(8441).default);
 }
 
-function loadLottie(id) {
-  if (!lottieJson.has(id)) {
-    lottieJson.set(id, (async () => {
-      for (const host of ["https://discord.com", "https://cdn.discordapp.com"]) {
-        const res = await fetch(`${host}/stickers/${id}.json`).catch(() => null);
+function loadLottie(id, sticker) {
+  if (!lottieCache.has(id)) {
+    lottieCache.set(id, (async () => {
+      const urls = [`https://discord.com/stickers/${id}.json`, `https://cdn.discordapp.com/stickers/${id}.json`];
+      const own = safe(() => moduleExports(6503).getStickerAssetUrl(sticker));
+      if (typeof own === "string" && own.includes(".json")) urls.unshift(own);
+      for (const url of urls) {
+        const res = await fetch(url).catch(() => null);
         const text = res?.ok ? await res.text() : "";
-        if (text.trim().startsWith("{")) {
-          const meta = safe(() => JSON.parse(text)) || {};
-          const fr = Number(meta.fr) || 60;
-          const frames = (Number(meta.op) || 0) - (Number(meta.ip) || 0);
-          return { text, fr, duration: frames > 0 ? (frames / fr) * 1000 : 2000 };
-        }
+        if (!text.trim().startsWith("{")) continue;
+        const meta = safe(() => JSON.parse(text)) || {};
+        const fr = Number(meta.fr) || 60;
+        const frames = (Number(meta.op) || 0) - (Number(meta.ip) || 0);
+        return { text, fr, duration: frames > 0 ? (frames / fr) * 1000 : 2000 };
       }
-      lottieJson.delete(id);
+      lottieCache.delete(id);
       return null;
     })());
   }
-  return lottieJson.get(id);
+  return lottieCache.get(id);
 }
 
-function createPreview() {
+// replaces the thumbnail of a held Lottie sticker with its animation
+function createPreview(createElement) {
   const React = valenced.react.React;
   const { View } = valenced.react.ReactNative;
   const Lottie = lottieView();
@@ -112,15 +92,15 @@ function createPreview() {
   return function Preview({ stickerId, type, props }) {
     const [data, setData] = React.useState(null);
     const [progress, setProgress] = React.useState(0);
+
     React.useEffect(() => {
       let alive = true;
       setData(null);
-      setProgress(0);
-      loadLottie(stickerId).then((loaded) => { if (alive) setData(loaded); }, () => lottieJson.delete(stickerId));
+      const sticker = safe(() => flux("StickersStore").getStickerById(stickerId));
+      loadLottie(stickerId, sticker).then((loaded) => { if (alive) setData(loaded); }, () => lottieCache.delete(stickerId));
       return () => { alive = false; };
     }, [stickerId]);
 
-    // autoPlay does not animate here, so the progress is driven frame by frame
     React.useEffect(() => {
       if (!data) return;
       const duration = Math.max(200, data.duration);
@@ -145,7 +125,7 @@ function createPreview() {
     const width = props.width || 60;
     const height = props.height || 60;
     const box = { width, height, borderRadius: props.borderRadius ?? 12, overflow: "hidden", backgroundColor: "#2B2D31" };
-    return createElement(Boundary, { fallback },
+    return createElement(Boundary, { key: stickerId, fallback },
       createElement(View, { style: [props.style, box] },
         createElement(Lottie, {
           style: { width, height },
@@ -160,114 +140,132 @@ function createPreview() {
   };
 }
 
-// returns [Preview, props] for the thumbnail of a held Lottie sticker, otherwise null
-function thumbnail(type, props) {
-  const id = typeof props?.fileName === "string" && props.fileName.match(STICKER_FILE)?.[1];
-  if (!id) return null;
-  const name = type?.displayName || type?.name || type?.type?.name || type?.render?.name;
-  if (name !== "ImageThumbnail") return null;
-  if (safe(() => flux("StickersStore").getStickerById(id).format_type) !== 3) return null;
-  LottiePreview = LottiePreview || createPreview();
-  return [LottiePreview, { stickerId: id, type, props }];
+function define(obj, key, value) {
+  Object.defineProperty(obj, key, { configurable: true, writable: true, value });
 }
 
-function patchInput() {
-  const R = valenced.react.ReactJSXRuntime;
-  const hook = (args, orig) => {
-    const [type, props] = args;
-    const preview = safe(() => thumbnail(type, props));
-    if (preview) return Reflect.apply(orig, R, [...preview, args[2]]);
-    const name = type?.displayName || type?.name || type?.type?.name || type?.render?.name;
-    if (name === "ChatInput" && props) {
-      const ref = props.ref;
-      args = [...args];
-      args[1] = {
-        ...props,
-        ref: (inst) => {
-          if (inst?.setText) input = inst;
-          if (typeof ref === "function") return ref(inst);
-          if (ref) ref.current = inst;
-        },
-      };
-    }
-    return Reflect.apply(orig, R, args);
-  };
+// jsx, jsxs and createElement: captures the input bar and swaps Lottie thumbnails
+function patchRender() {
   const React = valenced.react.React;
-  createElement = React.createElement;
-  const patched = (type, props, ...children) => {
-    const preview = safe(() => thumbnail(type, props));
-    if (preview) return createElement(...preview, ...children);
-    return createElement(type, props, ...children);
-  };
-  const set = (value) => Object.defineProperty(React, "createElement", { configurable: true, writable: true, value });
-  safe(() => set(patched));
-  return [
-    valenced.patcher.instead(R, "jsx", hook),
-    valenced.patcher.instead(R, "jsxs", hook),
-    () => { if (React.createElement === patched) set(createElement); },
-  ];
-}
+  const createElement = React.createElement;
+  let Preview = null;
+  const undo = [];
 
-// Valenced's patcher cannot wrap these functions (proxy error), so replace them by hand
-let passing = false;
-function replace(obj, key, hook) {
-  const orig = obj[key];
-  const wrapper = function (...args) {
-    if (passing) return Reflect.apply(orig, obj, args);
-    return hook(args, (...next) => {
-      passing = true;
-      try { return Reflect.apply(orig, obj, next); } finally { passing = false; }
+  const hook = (obj, key) => {
+    const orig = obj?.[key];
+    if (typeof orig !== "function") return;
+    const wrapped = function (...args) {
+      try {
+        const [type, props] = args;
+        if (props && typeof props.fileName === "string") {
+          const id = props.fileName.match(STICKER_FILE)?.[1];
+          if (id && compName(type) === "ImageThumbnail" && stickerFormat(id) === 3) {
+            Preview = Preview || createPreview(createElement);
+            args[0] = Preview;
+            args[1] = { stickerId: id, type, props };
+          }
+        } else if (props && compName(type) === "ChatInput") {
+          const ref = props.ref;
+          args[1] = {
+            ...props,
+            ref: (inst) => {
+              if (inst?.setText) input = inst;
+              if (typeof ref === "function") return ref(inst);
+              if (ref) ref.current = inst;
+            },
+          };
+        }
+      } catch {}
+      return orig.apply(this, args);
+    };
+    safe(() => {
+      define(obj, key, wrapped);
+      undo.push(() => { if (obj[key] === wrapped) define(obj, key, orig); });
     });
   };
-  const set = (value) => {
-    safe(() => { obj[key] = value; });
-    if (obj[key] !== value) Object.defineProperty(obj, key, { configurable: true, writable: true, value });
-  };
-  set(wrapper);
-  return () => { if (obj[key] === wrapper) set(orig); };
+
+  for (const runtime of new Set([valenced.react.jsxRuntime, valenced.react.ReactJSXRuntime])) {
+    hook(runtime, "jsx");
+    hook(runtime, "jsxs");
+  }
+  hook(React, "createElement");
+  return undo;
 }
 
-function patchSends(actions) {
-  const unpatch = [];
+function addStickerAttachment(channelId, id) {
+  const format = stickerFormat(id);
+  const ext = format === 4 ? "gif" : "png";
+  // Lottie has no image: this placeholder is replaced by the animation
+  const uri = format === 3
+    ? "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/72x72/1f3f7.png"
+    : `https://cdn.discordapp.com/stickers/${id}.${ext}`;
+  // the sticker picker saves the draft right after sending, so add the file afterwards
+  setTimeout(() => safe(() => flux("UserStore")._dispatcher.dispatch({
+    type: "UPLOAD_ATTACHMENT_ADD_FILES",
+    channelId,
+    draftType: 0,
+    files: [{
+      id: `sticker-${id}-${Date.now()}`, origin: 0, platform: 0,
+      uri, originalUri: uri, mimeType: `image/${ext}`, width: 160, height: 160,
+      filename: `sticker-${id}.${ext}`, playableDuration: 0, createdUsingInAppCamera: false,
+    }],
+  })), 300);
+}
+
+function patchSends() {
+  const f = valenced.modules.finders;
+  let actions = null;
+  for (const pair of f.lookupModules(f.filters.withProps("sendStickers"))) {
+    const mod = typeof pair[0]?.sendStickers === "function" ? pair[0] : pair[0]?.default;
+    if (mod?.sendStickers && mod?.sendMessage) { actions = mod; break; }
+  }
+  if (!actions) {
+    calls.unshift("send module not found");
+    return [];
+  }
   const sendStickersNow = actions.sendStickers;
-  if (typeof actions.sendMessage === "function") {
-    unpatch.push(replace(actions, "sendMessage", (args, orig) => {
-      const [channelId, message, wait, options] = args;
-      const content = message?.content ?? "";
-      const uploads = options?.attachmentsToUpload || [];
-      note("sendMessage", content, options?.stickerIds);
-      const held = uploads.filter((u) => STICKER_FILE.test(u.filename));
-      if (held.length && sendStickersNow) {
-        const stickerIds = held.slice(0, 3).map((u) => u.filename.match(STICKER_FILE)[1]);
-        const rest = uploads.filter((u) => !held.includes(u));
-        if (rest.length) {
-          return orig(channelId, message, wait, { ...options, stickerIds, attachmentsToUpload: rest });
-        }
-        const { attachmentsToUpload, onAttachmentUploadError, ...next } = options;
-        return sendStickersNow.call(actions, channelId, stickerIds, message, next);
+  const sendMessageNow = actions.sendMessage;
+
+  const sendStickers = (...args) => {
+    const [channelId, ids, message] = args;
+    note("sendStickers", message?.content, ids);
+    if (!cfg.stickers || message?.content || ids?.length !== 1) return sendStickersNow.apply(actions, args);
+    addStickerAttachment(channelId, ids[0]);
+    return Promise.resolve();
+  };
+
+  const sendMessage = (...args) => {
+    const [channelId, message, wait, options] = args;
+    const content = message?.content ?? "";
+    const uploads = options?.attachmentsToUpload || [];
+    note("sendMessage", content, options?.stickerIds);
+    const held = uploads.filter((u) => STICKER_FILE.test(u.filename));
+    if (held.length) {
+      const stickerIds = held.slice(0, 3).map((u) => u.filename.match(STICKER_FILE)[1]);
+      const rest = uploads.filter((u) => !held.includes(u));
+      if (rest.length) {
+        return sendMessageNow.call(actions, channelId, message, wait, { ...options, stickerIds, attachmentsToUpload: rest });
       }
-      const url = content.trim();
-      if (allowed.delete(url)) return orig(...args);
+      const { attachmentsToUpload, onAttachmentUploadError, ...next } = options;
+      return sendStickersNow.call(actions, channelId, stickerIds, message, next);
+    }
+    const url = content.trim();
+    if (!allowed.delete(url)) {
       for (const link of allowed) if (content.includes(link)) allowed.delete(link);
-      if (cfg.gifs && GIF_URL.test(url) && insert(url + " ")) {
+      if (cfg.gifs && !uploads.length && GIF_URL.test(url) && insert(url + " ")) {
         allowed.add(url);
         return Promise.resolve();
       }
-      return orig(...args);
-    }));
-  }
-  if (typeof actions.sendStickers === "function") {
-    unpatch.push(replace(actions, "sendStickers", (args, orig) => {
-      const [channelId, ids, message, options] = args;
-      note("sendStickers", message?.content, ids);
-      // "sticker_reply" is what QuickMessages sends: leave it alone
-      if (cfg.stickers && options?.location !== "sticker_reply" && ids?.length === 1 && holdSticker(channelId, ids[0])) {
-        return Promise.resolve();
-      }
-      return orig(...args);
-    }));
-  }
-  return unpatch;
+    }
+    return sendMessageNow.apply(actions, args);
+  };
+
+  define(actions, "sendStickers", sendStickers);
+  define(actions, "sendMessage", sendMessage);
+  return [
+    () => { if (actions.sendStickers === sendStickers) define(actions, "sendStickers", sendStickersNow); },
+    () => { if (actions.sendMessage === sendMessage) define(actions, "sendMessage", sendMessageNow); },
+  ];
 }
 
 function disableSelf() {
@@ -355,15 +353,14 @@ exports.default = plugin({
     if (loaded?.then) loaded.then(apply).catch(() => {});
     else apply(loaded);
 
-    const unpatch = [...patchInput(), ...findMessageActions().flatMap(patchSends)];
+    const unpatch = [...patchRender(), ...patchSends()];
 
     cleanup(() => {
       unpatch.forEach((fn) => safe(fn));
       input = null;
       calls.length = 0;
       allowed.clear();
-      lottieJson.clear();
-      LottiePreview = null;
+      lottieCache.clear();
     });
   },
 });
