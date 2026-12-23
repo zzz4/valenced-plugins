@@ -1267,6 +1267,7 @@
   let endHighlight = null
 
   function highlight(v, channelId, messageId) {
+    ensureDeps(v)
     if (endHighlight) endHighlight()
     const finders = v.modules.finders
     const RN = v.react.ReactNative
@@ -1308,16 +1309,21 @@
       return safeGet(function () { return v.discord.flux.Stores.MessageStore.getMessage(channelId, messageId) })
     }
     const setContent = function (content) {
-      safeGet(function () {
-        v.discord.flux.FluxDispatcher.dispatch({ type: 'MESSAGE_UPDATE', message: { id: messageId, channel_id: channelId, content: content }, log_edit: false })
-      })
+      try {
+        // on some builds the dispatcher is not on v.discord.flux
+        const fd = state.deps.FluxDispatcher || v.discord.flux.FluxDispatcher
+        fd.dispatch({ type: 'MESSAGE_UPDATE', message: { id: messageId, channel_id: channelId, content: content }, log_edit: false })
+      } catch (e) {
+        console.warn('[Reaction Tracker] highlight redraw failed', e)
+      }
     }
     const mark = function () {
       const message = current()
-      if (!message || typeof message.content !== 'string') return
+      if (!message || typeof message.content !== 'string') return false
       original = message.content
       marked = original + '\u200B'
       setContent(marked)
+      return true
     }
     // leaves the text alone if the message was really edited meanwhile
     const unmark = function () {
@@ -1335,10 +1341,12 @@
       unmark()
     }
     endHighlight = end
-    startTimer = setTimeout(function () {
-      mark()
-      endTimer = setTimeout(end, HIGHLIGHT_MS)
-    }, 700)
+    // old messages take a moment to load after the jump
+    const begin = function (left) {
+      if (mark() || left <= 0) endTimer = setTimeout(end, HIGHLIGHT_MS)
+      else startTimer = setTimeout(function () { begin(left - 1) }, 300)
+    }
+    startTimer = setTimeout(function () { begin(15) }, 700)
   }
 
   function jumpTo(v, link, afterSettings) {
