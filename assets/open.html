@@ -16,6 +16,14 @@
       color: #f2f3f5;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
+    .auto-box {
+      display: none;
+      text-align: center;
+      color: #b5bac1;
+      font-size: 14px;
+    }
+    body.is-auto .auto-box { display: block; }
+    body.is-auto .card { display: none; }
     .card {
       width: 100%;
       max-width: 390px;
@@ -107,6 +115,8 @@
   </style>
 </head>
 <body>
+  <div class="auto-box" id="auto-status">Copying link &amp; opening Valenced…</div>
+
   <div class="card">
     <h1 class="title">Add Zeno’s Plugins</h1>
     <p class="sub" id="subtitle">Copies the plugin source URL and launches Valenced.</p>
@@ -139,6 +149,7 @@
       : "https://discord.com/app";
     const appName = isAndroid ? "Valenced" : "Discord";
 
+    const autoStatus = document.getElementById("auto-status");
     const urlInput = document.getElementById("source-url");
     const copyOnlyBtn = document.getElementById("copy-only");
     const copyOpenBtn = document.getElementById("copy-open");
@@ -151,33 +162,76 @@
     copyOpenBtn.textContent = `Copy & Open ${appName}`;
     openOnlyBtn.textContent = `Open ${appName} only`;
     subtitle.textContent = `Copies the plugin source URL and launches ${appName}.`;
+    autoStatus.textContent = `Copying link & opening ${appName}…`;
+
+    document.body.classList.add("is-auto");
 
     function setStatus(text, kind) {
       status.textContent = text;
       status.className = kind || "";
     }
 
+    function showFallback(message, kind) {
+      document.body.classList.remove("is-auto");
+      if (message) setStatus(message, kind);
+    }
+
     function tryExecCopySync() {
-      const prevReadOnly = urlInput.readOnly;
+      const canUseInput = urlInput.offsetParent !== null;
+
+      if (canUseInput) {
+        const prevReadOnly = urlInput.readOnly;
+        try {
+          urlInput.readOnly = false;
+          urlInput.focus({ preventScroll: true });
+          urlInput.select();
+          urlInput.setSelectionRange(0, urlInput.value.length);
+          const ok = document.execCommand("copy");
+          urlInput.readOnly = prevReadOnly;
+          urlInput.blur();
+          const sel = window.getSelection();
+          if (sel) sel.removeAllRanges();
+          return ok;
+        } catch {
+          urlInput.readOnly = prevReadOnly;
+          return false;
+        }
+      }
+
+      // Fallback hors clic quand la carte est masquée (mode auto)
+      const tmp = document.createElement("textarea");
       try {
-        urlInput.readOnly = false;
-        urlInput.focus({ preventScroll: true });
-        urlInput.select();
-        urlInput.setSelectionRange(0, urlInput.value.length);
+        tmp.value = sourceUrl;
+        tmp.setAttribute("readonly", "");
+        tmp.setAttribute("inputmode", "none");
+        tmp.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+        document.body.appendChild(tmp);
+        tmp.focus({ preventScroll: true });
+        tmp.select();
+        tmp.setSelectionRange(0, tmp.value.length);
         const ok = document.execCommand("copy");
-        urlInput.readOnly = prevReadOnly;
-        urlInput.blur();
+        tmp.blur();
         const sel = window.getSelection();
         if (sel) sel.removeAllRanges();
         return ok;
       } catch {
-        urlInput.readOnly = prevReadOnly;
         return false;
+      } finally {
+        if (tmp.parentNode) tmp.parentNode.removeChild(tmp);
       }
     }
 
-    async function copySourceUrl() {
-      if (tryExecCopySync()) return true;
+    async function copySourceUrl(preferSync) {
+      if (preferSync) {
+        if (tryExecCopySync()) return true;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(sourceUrl);
+            return true;
+          }
+        } catch {}
+        return false;
+      }
 
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -185,8 +239,7 @@
           return true;
         }
       } catch {}
-
-      return false;
+      return tryExecCopySync();
     }
 
     function selectForManualCopy() {
@@ -201,7 +254,7 @@
     });
 
     copyOnlyBtn.addEventListener("click", async () => {
-      const copied = await copySourceUrl();
+      const copied = await copySourceUrl(true);
       if (copied) {
         copyOnlyBtn.textContent = "Copied!";
         setStatus("Link copied to clipboard.", "ok");
@@ -213,7 +266,7 @@
     });
 
     copyOpenBtn.addEventListener("click", async () => {
-      const copied = await copySourceUrl();
+      const copied = await copySourceUrl(true);
       if (copied) {
         setStatus(`Link copied! Opening ${appName}…`, "ok");
         setTimeout(() => { window.location.href = target; }, 350);
@@ -222,6 +275,23 @@
         setStatus(`Auto-copy blocked — copy the link above, then tap "Open ${appName} only".`, "warn");
       }
     });
+
+    async function tryAutoStart() {
+      const copied = await copySourceUrl(false);
+      if (copied) {
+        autoStatus.textContent = `Link copied! Opening ${appName}…`;
+        window.location.href = target;
+        setTimeout(() => {
+          if (!document.hidden) {
+            showFallback(`Link copied! If ${appName} didn't open, tap "Open ${appName} only".`, "ok");
+          }
+        }, 1200);
+      } else {
+        showFallback(`Auto-copy blocked by your browser — tap "Copy & Open ${appName}" below.`, "warn");
+      }
+    }
+
+    tryAutoStart();
   </script>
 </body>
 </html>
