@@ -4,11 +4,13 @@
 
 <br>
 
-> [!TIP]
-> Paste this URL into **Valenced** as a plugin source, then enable the plugins you want:
-> ```text
-> [https://zzz4.github.io/valenced-plugins/index.json](https://zzz4.github.io/valenced-plugins/index.json)
-> ```
+<div align="center">
+  <img src="assets/install-steps.svg" alt="1. Copy the link · 2. Add the source · 3. Enable plugins" width="100%">
+</div>
+
+```text
+[https://zzz4.github.io/valenced-plugins/index.json](https://zzz4.github.io/valenced-plugins/index.json)
+```
 
 <h2 align="center">Plugins <sup>10</sup></h2>
 
