@@ -15,16 +15,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 ```
 
 <p align="center">
-  <a href="https://zzz4.github.io/valenced-plugins/assets/open.html">
-    <img src="assets/readme/copy&open-discord.svg" alt="Copy &amp; Open Valenced" width="255">
-  </a>
+  <a href="https://zzz4.github.io/valenced-plugins/assets/open.html"><picture><source media="(max-width: 1024px)" srcset="assets/readme/copy&amp;open-discord.svg"><img src="assets/readme/empty.svg" alt=""></picture></a>
 </p>
 
-<br>
 <div align="center">
   <picture><source media="(max-width: 600px)" srcset="assets/readme/plugins-header-mobile.svg"><img src="assets/readme/plugins-header.svg" alt="Plugins (10)" width="794"></picture>
 </div>
-<br>
+
 
 <p align="center">
   <a href="src/zeno.reply-ping-highlight/README.md"><img src="assets/cards/always-ping.svg" alt="Always Ping Replies" width="395"></a>
