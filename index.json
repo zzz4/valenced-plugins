@@ -52,6 +52,30 @@
       },
       "icon": "GameControllerIcon"
     },
+    "zeno.gif-sticker-draft": {
+      "name": "GIF & Sticker Draft",
+      "description": "Puts GIFs and stickers in the input bar instead of sending them right away.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.gif-sticker-draft@1.0.0.zip",
+          "sha256": "81a328ffd11bddd6cc6991d8573857c4d3f3bb9972d47b8a9edc91a1d27e0515",
+          "size": 2544,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1.1.0 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "TextIcon"
+    },
     "zeno.join-soundboard": {
       "name": "Join Soundboard",
       "description": "Automatically plays a chosen soundboard sound when you join or switch voice channels.",
@@ -243,30 +267,6 @@
         }
       },
       "icon": "DownloadIcon"
-    },
-    "zeno.voice-follow": {
-      "name": "Voice Follow",
-      "description": "Follow a user from one voice channel to another.",
-      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.voice-follow@1.0.0.zip",
-          "sha256": "6f7202aff95d7d93ec97954f4fc15dc12957722b987c564ce3c144b62680cb52",
-          "size": 3213,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1.1.0 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "SoundboardIcon"
     }
   }
 }
