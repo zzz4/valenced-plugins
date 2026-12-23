@@ -37,10 +37,13 @@ const getLang = () => {
 
 const I18N = {
   en: {
+    search: "Search",
+    deleteShortcut: "Delete shortcut",
+    deleteConfirm: "Tap again to delete",
     pluginTitle: "Quick Messages",
-    settingsPositionTitle: "CHAT INPUT BAR POSITION",
-    settingsSpacingTitle: "SPACING",
-    settingsSendingTitle: "SENDING",
+    settingsPositionTitle: "Chat input bar position",
+    settingsSpacingTitle: "Spacing",
+    settingsSendingTitle: "Sending",
     autoSendLabel: "Send immediately",
     autoSendDesc: "Send shortcuts right away instead of inserting them into the input bar.",
     confirmAutoSendLabel: "Confirm before sending",
@@ -100,9 +103,9 @@ const I18N = {
     stickersCount: (n) => `${n} sticker${n > 1 ? "s" : ""}`,
     pasteLinkHint: "Paste a Discord message link (https://discord.com/channels/...)",
     fetching: "Fetching\u2026",
-    shortcutNameLabel: "SHORTCUT NAME",
+    shortcutNameLabel: "Shortcut name",
     shortcutNamePlaceholder: "e.g. gn, gm, greet",
-    partLabel: (i) => `PART ${i}`,
+    partLabel: (i) => `Part ${i}`,
     remove: "Remove",
     partPlaceholder: "Text, emojis, GIF URL\u2026",
     stickerChip: (name) => `Sticker: ${name} \u2715`,
@@ -114,10 +117,13 @@ const I18N = {
     errFetchFailed: "Failed to fetch message",
   },
   fr: {
+    search: "Rechercher",
+    deleteShortcut: "Supprimer le raccourci",
+    deleteConfirm: "Appuyez encore pour supprimer",
     pluginTitle: "Messages rapides",
-    settingsPositionTitle: "POSITION DANS LA BARRE DE SAISIE",
-    settingsSpacingTitle: "ESPACEMENT",
-    settingsSendingTitle: "ENVOI",
+    settingsPositionTitle: "Position dans la barre de saisie",
+    settingsSpacingTitle: "Espacement",
+    settingsSendingTitle: "Envoi",
     autoSendLabel: "Envoyer immédiatement",
     autoSendDesc: "Envoie les raccourcis directement au lieu de remplir le champ.",
     sendStickersLabel: "Joindre les autocollants",
@@ -177,9 +183,9 @@ const I18N = {
     stickersCount: (n) => `${n} autocollant${n > 1 ? "s" : ""}`,
     pasteLinkHint: "Collez un lien de message Discord (https://discord.com/channels/...)",
     fetching: "Chargement\u2026",
-    shortcutNameLabel: "NOM DU RACCOURCI",
+    shortcutNameLabel: "Nom du raccourci",
     shortcutNamePlaceholder: "ex. bn, bjr, salut",
-    partLabel: (i) => `PARTIE ${i}`,
+    partLabel: (i) => `Partie ${i}`,
     remove: "Retirer",
     partPlaceholder: "Texte, émojis, lien GIF\u2026",
     stickerChip: (name) => `Autocollant : ${name} \u2715`,
@@ -191,10 +197,13 @@ const I18N = {
     errFetchFailed: "Impossible de récupérer le message",
   },
   es: {
+    search: "Buscar",
+    deleteShortcut: "Eliminar atajo",
+    deleteConfirm: "Toca otra vez para eliminar",
     pluginTitle: "Mensajes rápidos",
-    settingsPositionTitle: "POSICIÓN EN LA BARRA DE TEXTO",
-    settingsSpacingTitle: "ESPACIADO",
-    settingsSendingTitle: "ENVÍO",
+    settingsPositionTitle: "Posición en la barra de texto",
+    settingsSpacingTitle: "Espaciado",
+    settingsSendingTitle: "Envío",
     autoSendLabel: "Enviar al instante",
     autoSendDesc: "Envía los atajos directamente en lugar de escribirlos.",
     sendStickersLabel: "Adjuntar stickers",
@@ -244,9 +253,9 @@ const I18N = {
     stickersCount: (n) => `${n} sticker${n > 1 ? "s" : ""}`,
     pasteLinkHint: "Pega un enlace de mensaje de Discord (https://discord.com/channels/...)",
     fetching: "Cargando\u2026",
-    shortcutNameLabel: "NOMBRE DEL ATAJO",
+    shortcutNameLabel: "Nombre del atajo",
     shortcutNamePlaceholder: "ej. hola, bn, gm",
-    partLabel: (i) => `PARTE ${i}`,
+    partLabel: (i) => `Parte ${i}`,
     remove: "Quitar",
     partPlaceholder: "Texto, emojis, URL de GIF\u2026",
     stickerChip: (name) => `Sticker: ${name} \u2715`,
@@ -258,10 +267,13 @@ const I18N = {
     errFetchFailed: "No se pudo obtener el mensaje",
   },
   de: {
+    search: "Suchen",
+    deleteShortcut: "Kürzel löschen",
+    deleteConfirm: "Zum Löschen erneut tippen",
     pluginTitle: "Schnellnachrichten",
-    settingsPositionTitle: "POSITION IN DER EINGABELEISTE",
-    settingsSpacingTitle: "ABSTAND",
-    settingsSendingTitle: "SENDEN",
+    settingsPositionTitle: "Position in der eingabeleiste",
+    settingsSpacingTitle: "Abstand",
+    settingsSendingTitle: "Senden",
     autoSendLabel: "Sofort senden",
     autoSendDesc: "Sendet Kürzel direkt statt sie nur einzufügen.",
     sendStickersLabel: "Sticker anhängen",
@@ -311,9 +323,9 @@ const I18N = {
     stickersCount: (n) => `${n} Sticker`,
     pasteLinkHint: "Discord-Nachrichtenlink einfügen (https://discord.com/channels/...)",
     fetching: "Wird geladen\u2026",
-    shortcutNameLabel: "KÜRZELNAME",
+    shortcutNameLabel: "Kürzelname",
     shortcutNamePlaceholder: "z. B. gn, gm, hallo",
-    partLabel: (i) => `TEIL ${i}`,
+    partLabel: (i) => `Teil ${i}`,
     remove: "Entfernen",
     partPlaceholder: "Text, Emojis, GIF-URL\u2026",
     stickerChip: (name) => `Sticker: ${name} \u2715`,
@@ -326,9 +338,9 @@ const I18N = {
   },
   pt: {
     pluginTitle: "Mensagens rápidas",
-    settingsPositionTitle: "POSIÇÃO NA BARRA DE MENSAGEM",
-    settingsSpacingTitle: "ESPAÇAMENTO",
-    settingsSendingTitle: "ENVIO",
+    settingsPositionTitle: "Posição na barra de mensagem",
+    settingsSpacingTitle: "Espaçamento",
+    settingsSendingTitle: "Envio",
     autoSendLabel: "Enviar imediatamente",
     autoSendDesc: "Envia os atalhos na hora em vez de preencher a caixa.",
     sendStickersLabel: "Anexar figurinhas",
@@ -378,9 +390,9 @@ const I18N = {
     stickersCount: (n) => `${n} figurinha${n > 1 ? "s" : ""}`,
     pasteLinkHint: "Cole um link de mensagem do Discord (https://discord.com/channels/...)",
     fetching: "Buscando\u2026",
-    shortcutNameLabel: "NOME DO ATALHO",
+    shortcutNameLabel: "Nome do atalho",
     shortcutNamePlaceholder: "ex. boa, oi, gm",
-    partLabel: (i) => `PARTE ${i}`,
+    partLabel: (i) => `Parte ${i}`,
     remove: "Remover",
     partPlaceholder: "Texto, emojis, URL de GIF\u2026",
     stickerChip: (name) => `Figurinha: ${name} \u2715`,
@@ -393,9 +405,9 @@ const I18N = {
   },
   it: {
     pluginTitle: "Messaggi rapidi",
-    settingsPositionTitle: "POSIZIONE NELLA BARRA DI TESTO",
-    settingsSpacingTitle: "SPAZIATURA",
-    settingsSendingTitle: "INVIO",
+    settingsPositionTitle: "Posizione nella barra di testo",
+    settingsSpacingTitle: "Spaziatura",
+    settingsSendingTitle: "Invio",
     autoSendLabel: "Invia subito",
     autoSendDesc: "Invia subito le scorciatoie invece di inserirle.",
     sendStickersLabel: "Allega sticker",
@@ -445,9 +457,9 @@ const I18N = {
     stickersCount: (n) => `${n} sticker`,
     pasteLinkHint: "Incolla un link di messaggio Discord (https://discord.com/channels/...)",
     fetching: "Caricamento\u2026",
-    shortcutNameLabel: "NOME SCORCIATOIA",
+    shortcutNameLabel: "Nome scorciatoia",
     shortcutNamePlaceholder: "es. ciao, bn, gm",
-    partLabel: (i) => `PARTE ${i}`,
+    partLabel: (i) => `Parte ${i}`,
     remove: "Rimuovi",
     partPlaceholder: "Testo, emoji, URL GIF\u2026",
     stickerChip: (name) => `Sticker: ${name} \u2715`,
@@ -460,9 +472,9 @@ const I18N = {
   },
   nl: {
     pluginTitle: "Snelle berichten",
-    settingsPositionTitle: "POSITIE IN INVOERBALK",
-    settingsSpacingTitle: "AFSTAND",
-    settingsSendingTitle: "VERZENDEN",
+    settingsPositionTitle: "Positie in invoerbalk",
+    settingsSpacingTitle: "Afstand",
+    settingsSendingTitle: "Verzenden",
     autoSendLabel: "Direct verzenden",
     autoSendDesc: "Verstuurt snelkoppelingen meteen in plaats van ze in te voegen.",
     sendStickersLabel: "Stickers bijvoegen",
@@ -512,7 +524,7 @@ const I18N = {
     stickersCount: (n) => `${n} sticker${n > 1 ? "s" : ""}`,
     pasteLinkHint: "Plak een Discord-berichtlink (https://discord.com/channels/...)",
     fetching: "Ophalen\u2026",
-    shortcutNameLabel: "NAAM VAN SNELKOPPELING",
+    shortcutNameLabel: "Naam van snelkoppeling",
     shortcutNamePlaceholder: "bijv. gn, gm, hoi",
     partLabel: (i) => `DEEL ${i}`,
     remove: "Verwijderen",
@@ -527,9 +539,9 @@ const I18N = {
   },
   ru: {
     pluginTitle: "Быстрые сообщения",
-    settingsPositionTitle: "ПОЗИЦИЯ В ПОЛЕ ВВОДА",
-    settingsSpacingTitle: "ОТСТУП",
-    settingsSendingTitle: "ОТПРАВКА",
+    settingsPositionTitle: "Позиция в поле ввода",
+    settingsSpacingTitle: "Отступ",
+    settingsSendingTitle: "Отправка",
     autoSendLabel: "Отправлять сразу",
     autoSendDesc: "Отправляет шаблоны напрямую вместо вставки.",
     sendStickersLabel: "Прикреплять стикеры",
@@ -579,7 +591,7 @@ const I18N = {
     stickersCount: (n) => `${n} стик.`,
     pasteLinkHint: "Вставьте ссылку на сообщение Discord (https://discord.com/channels/...)",
     fetching: "Загрузка\u2026",
-    shortcutNameLabel: "НАЗВАНИЕ ШАБЛОНА",
+    shortcutNameLabel: "Название шаблона",
     shortcutNamePlaceholder: "напр. gn, gm, привет",
     partLabel: (i) => `ЧАСТЬ ${i}`,
     remove: "Удалить",
@@ -594,9 +606,9 @@ const I18N = {
   },
   pl: {
     pluginTitle: "Szybkie wiadomości",
-    settingsPositionTitle: "POZYCJA NA PASKU WPISYWANIA",
-    settingsSpacingTitle: "ODSTĘP",
-    settingsSendingTitle: "WYSYŁANIE",
+    settingsPositionTitle: "Pozycja na pasku wpisywania",
+    settingsSpacingTitle: "Odstęp",
+    settingsSendingTitle: "Wysyłanie",
     autoSendLabel: "Wysyłaj od razu",
     autoSendDesc: "Wysyła skróty od razu zamiast wstawiać je do pola.",
     sendStickersLabel: "Dołączaj naklejki",
@@ -646,7 +658,7 @@ const I18N = {
     stickersCount: (n) => `${n} nakl.`,
     pasteLinkHint: "Wklej link do wiadomości Discord (https://discord.com/channels/...)",
     fetching: "Pobieranie\u2026",
-    shortcutNameLabel: "NAZWA SKRÓTU",
+    shortcutNameLabel: "Nazwa skrótu",
     shortcutNamePlaceholder: "np. gn, gm, hej",
     partLabel: (i) => `CZĘŚĆ ${i}`,
     remove: "Usuń",
@@ -661,9 +673,9 @@ const I18N = {
   },
   tr: {
     pluginTitle: "Hızlı Mesajlar",
-    settingsPositionTitle: "MESAJ ÇUBUĞU KONUMU",
-    settingsSpacingTitle: "ARALIK",
-    settingsSendingTitle: "GÖNDERME",
+    settingsPositionTitle: "Mesaj çubuğu konumu",
+    settingsSpacingTitle: "Aralik",
+    settingsSendingTitle: "Gönderme",
     autoSendLabel: "Hemen gönder",
     autoSendDesc: "Kısayolları giriş alanına eklemek yerine hemen gönderir.",
     sendStickersLabel: "Çıkartma ekle",
@@ -713,7 +725,7 @@ const I18N = {
     stickersCount: (n) => `${n} çıkartma`,
     pasteLinkHint: "Bir Discord mesaj bağlantısı yapıştırın (https://discord.com/channels/...)",
     fetching: "Alınıyor\u2026",
-    shortcutNameLabel: "KISAYOL ADI",
+    shortcutNameLabel: "Kisayol adi",
     shortcutNamePlaceholder: "örn. gn, gm, selam",
     partLabel: (i) => `BÖLÜM ${i}`,
     remove: "Kaldır",
@@ -1175,6 +1187,9 @@ const getDict = () => I18N[getLang()] || I18N.en;
 const pick = (k) => (getDict()[k] !== undefined ? getDict()[k] : I18N.en[k]);
 
 const t = {
+  search: () => pick("search"),
+  deleteShortcut: () => pick("deleteShortcut"),
+  deleteConfirm: () => pick("deleteConfirm"),
   pluginTitle: () => pick("pluginTitle"),
   settingsPositionTitle: () => pick("settingsPositionTitle"),
   settingsSpacingTitle: () => pick("settingsSpacingTitle"),
@@ -2048,6 +2063,25 @@ function startPlugin() {
     const [draft, setDraft] = React.useState(null);
     const [pendingCombo, setPendingCombo] = React.useState(null);
     const [kbHeight, setKbHeight] = React.useState(0);
+    const [query, setQuery] = React.useState("");
+    const [armDelete, setArmDelete] = React.useState(false);
+    const slide = React.useRef(new RN.Animated.Value(0)).current;
+    const sheetPan = React.useMemo(() => RN.PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, g) => slide.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 90 || g.vy > 0.8) { setOpen(false); setPendingCombo(null); setView("list"); }
+        else RN.Animated.spring(slide, { toValue: 0, useNativeDriver: true }).start();
+      },
+    }), []);
+
+    React.useEffect(() => {
+      if (!open) { setQuery(""); return; }
+      slide.setValue(320);
+      RN.Animated.spring(slide, { toValue: 0, damping: 24, stiffness: 260, mass: 0.8, useNativeDriver: true }).start();
+    }, [open]);
+
+    React.useEffect(() => { setArmDelete(false); }, [view, open]);
 
     React.useEffect(() => {
       dbg.mountCount++;
@@ -2071,17 +2105,11 @@ function startPlugin() {
     const hasLeft = pos > 0;
     const hasRight = pos < total;
 
-    const bg = getColor(["BACKGROUND_SECONDARY", "BACKGROUND_FLOATING"], "#232428");
-    const cardBg = getColor(["BACKGROUND_TERTIARY", "BACKGROUND_SECONDARY_ALT"], "#1A1B1E");
-    const inputBg = getColor(["BACKGROUND_PRIMARY", "INPUT_BACKGROUND"], "#111214");
     const fg = getColor(["TEXT_DEFAULT", "TEXT_NORMAL"], "#F2F3F5");
     const muted = getColor(["TEXT_MUTED", "INTERACTIVE_MUTED"], "#949BA4");
     const accent = getColor(["BRAND_500", "BUTTON_PRIMARY_BACKGROUND"], "#5865F2");
     const danger = getColor(["TEXT_DANGER", "STATUS_DANGER"], "#DA373C");
     const border = getColor(["BORDER_SUBTLE", "BACKGROUND_MODIFIER_ACCENT"], "rgba(255,255,255,0.10)");
-
-    const winW = RN.Dimensions.get("window").width;
-    const panelW = Math.min(352, Math.max(272, winW - 24));
 
     const closeModal = () => {
       setOpen(false);
@@ -2149,507 +2177,228 @@ function startPlugin() {
       setView("list");
     };
 
-    const headerNode = h(
-      RN.View,
-      { style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 } },
-      h(
-        RN.View,
-        { style: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0, gap: 6 } },
-        h(
-          RN.Text,
-          { numberOfLines: 1, style: { color: fg, fontSize: 15, fontWeight: "800", flexShrink: 1 } },
-          view === "confirm" ? t.confirmSendTitle() : view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()
-        ),
-        (view === "list" && placeCfg.autoSend)
-          ? h(
-              RN.View,
-              {
-                style: {
-                  backgroundColor: "rgba(88,101,242,0.20)",
-                  borderRadius: 6,
-                  paddingHorizontal: 6,
-                  paddingVertical: 2,
-                  borderWidth: 1,
-                  borderColor: accent,
-                },
-              },
-              h(RN.Text, { style: { color: accent, fontSize: 10, fontWeight: "700" } }, t.badgeAutoSend())
-            )
-          : null
-      ),
-      h(
-        RN.TouchableOpacity,
-        {
-          onPress: () => {
-            setLinkError("");
-            if (view === "link") setView(draft ? "edit" : "list");
-            else if (view === "confirm") { setPendingCombo(null); setView("list"); }
-            else closeModal();
-          },
-          style: { paddingHorizontal: 6, paddingVertical: 2 },
+    const card = getColor(["CARD_BACKGROUND_DEFAULT", "CARD_PRIMARY_BG", "BACKGROUND_SECONDARY"], "#2B2D31");
+    const sheetBg = getColor(["BACKGROUND_SURFACE_HIGH", "BACKGROUND_BASE_LOWER", "BACKGROUND_PRIMARY"], "#1E1F22");
+    const chipBg = getColor(["BACKGROUND_MOD_NORMAL", "BACKGROUND_MODIFIER_ACCENT"], "rgba(151,151,159,0.16)");
+    const winH = RN.Dimensions.get("window").height;
+    const scrollMax = Math.max(120, Math.min(winH * 0.52, winH - kbHeight - 260));
+    const { View, Text, Pressable, ScrollView, TextInput, Image } = RN;
+    const txt = (color, size, weight, extra) => Object.assign({ color, fontSize: size, fontWeight: weight }, extra);
+    const press = (base, pressedBg) => ({ pressed }) => [base, pressed ? (pressedBg ? { backgroundColor: pressedBg } : { opacity: 0.7 }) : null];
+
+    const button = (label, onPress, variant = "secondary", flex = true) =>
+      h(Pressable, {
+        onPress,
+        accessibilityRole: "button",
+        style: press({
+          flex: flex ? 1 : undefined, minHeight: 44, borderRadius: 22, paddingHorizontal: 14,
+          alignItems: "center", justifyContent: "center",
+          backgroundColor: variant === "primary" ? accent : chipBg,
+        }),
+      }, h(Text, { numberOfLines: 1, style: txt(variant === "primary" ? "#FFFFFF" : variant === "danger" ? danger : fg, 15, "600") }, label));
+
+    const group = (children) =>
+      h(View, { style: { backgroundColor: card, borderRadius: 16, overflow: "hidden" } }, children);
+    const label = (text, right) =>
+      h(View, { style: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8, paddingHorizontal: 4 } },
+        h(Text, { style: txt(muted, 13, "600") }, text), right || null);
+    const field = (props, extra) =>
+      h(TextInput, Object.assign({ placeholderTextColor: muted, selectionColor: accent }, props, {
+        style: Object.assign({ backgroundColor: card, color: fg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 }, extra),
+      }));
+    const footer = (...children) => h(View, { style: { flexDirection: "row", gap: 8, marginTop: 16 } }, ...children);
+    const scroller = (...children) => h(ScrollView, { style: { maxHeight: scrollMax }, keyboardShouldPersistTaps: "handled" }, ...children);
+
+    const headerBtn = (glyph, a11y, onPress) =>
+      h(Pressable, {
+        onPress, hitSlop: 8, accessibilityRole: "button", accessibilityLabel: a11y,
+        style: press({ width: 32, height: 32, borderRadius: 16, backgroundColor: chipBg, alignItems: "center", justifyContent: "center" }),
+      }, h(Text, { style: txt(fg, glyph === "\u2039" ? 24 : 14, "600", glyph === "\u2039" ? { lineHeight: 28, marginTop: -2 } : null) }, glyph));
+
+    const goBack = () => {
+      setLinkError("");
+      if (view === "link") return setView(draft ? "edit" : "list");
+      setPendingCombo(null);
+      setDraft(null);
+      setView("list");
+    };
+
+    const headerNode = h(View, { style: { flexDirection: "row", alignItems: "center", marginBottom: 16, gap: 8 } },
+      h(View, { style: { width: 32 } }, view === "list" ? null : headerBtn("\u2039", t.back(), goBack)),
+      h(View, { style: { flex: 1, alignItems: "center" } },
+        h(Text, { numberOfLines: 1, style: txt(fg, 18, "700") },
+          view === "confirm" ? t.confirmSendTitle() : view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()),
+        view === "list" && placeCfg.autoSend ? h(Text, { style: txt(muted, 12, "500") }, t.badgeAutoSend()) : null),
+      headerBtn("\u2715", t.cancel(), closeModal));
+
+    const startNew = () => { setDraft({ id: uid(), name: "", parts: [{ content: "", stickers: [] }] }); setView("edit"); };
+    const editCombo = (c) => { setDraft(clone(c)); setView("edit"); };
+    const pickCombo = (c) => {
+      if (placeCfg.autoSend && placeCfg.confirmAutoSend && buildSendPayloads(c, placeCfg).length > 0) {
+        setPendingCombo(c);
+        setView("confirm");
+      } else {
+        closeModal();
+        triggerShortcut(c, channelId);
+      }
+    };
+
+    const q = query.trim().toLowerCase();
+    const visible = q
+      ? shortcuts.filter((c) => (c.name + " " + (c.parts || []).map((p) => p.content || "").join(" ")).toLowerCase().includes(q))
+      : shortcuts;
+
+    const row = (c, i) => {
+      const info = summarize(c);
+      return h(View, { key: c.id },
+        i ? h(View, { style: { height: 1, marginLeft: 64, backgroundColor: border } }) : null,
+        h(Pressable, {
+          onPress: () => pickCombo(c),
+          onLongPress: () => editCombo(c),
+          accessibilityRole: "button",
+          style: press({ flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingLeft: 12, paddingRight: 6, gap: 12 }, chipBg),
         },
-        h(RN.Text, { style: { color: muted, fontSize: 15, fontWeight: "700" } }, (view === "link" || view === "confirm") ? t.back() : "\u2715")
-      )
-    );
+          h(View, { style: { width: 40, height: 40, borderRadius: 20, backgroundColor: chipBg, alignItems: "center", justifyContent: "center" } },
+            h(Text, { style: txt(fg, 16, "700") }, (Array.from(c.name || "?")[0] || "?").toUpperCase())),
+          h(View, { style: { flex: 1, minWidth: 0 } },
+            h(Text, { numberOfLines: 1, style: txt(fg, 16, "600") }, c.name),
+            h(Text, { numberOfLines: 1, style: txt(muted, 13, "400", { marginTop: 1 }) }, info.preview || info.badge)),
+          h(Pressable, {
+            onPress: () => editCombo(c), hitSlop: 6, accessibilityRole: "button", accessibilityLabel: t.editShortcut(),
+            style: press({ width: 40, height: 40, alignItems: "center", justifyContent: "center" }),
+          }, h(EditIcon, { color: muted }))));
+    };
 
-    const listBody = h(
-      Fragment,
-      null,
-      h(
-        RN.ScrollView,
-        { style: { maxHeight: 268 }, keyboardShouldPersistTaps: "handled" },
-        shortcuts.length === 0
-          ? h(
-              RN.View,
-              { style: { backgroundColor: cardBg, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: border } },
-              h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700", marginBottom: 4 } }, t.noShortcutsTitle()),
-              h(
-                RN.Text,
-                { style: { color: muted, fontSize: 12, lineHeight: 17 } },
-                t.noShortcutsBody()
-              )
-            )
-          : shortcuts.map((c) => {
-              const info = summarize(c);
-              return h(
-                RN.View,
-                {
-                  key: c.id,
-                  style: {
-                    flexDirection: "row",
-                    alignItems: "center",
-                    backgroundColor: cardBg,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: border,
-                    marginBottom: 8,
-                    overflow: "hidden",
-                  },
-                },
-                h(
-                  RN.TouchableOpacity,
-                  {
-                    onPress: () => {
-                      if (placeCfg.autoSend && placeCfg.confirmAutoSend && buildSendPayloads(c, placeCfg).length > 0) {
-                        setPendingCombo(c);
-                        setView("confirm");
-                      } else {
-                        closeModal();
-                        triggerShortcut(c, channelId);
-                      }
-                    },
-                    style: { flex: 1, paddingVertical: 10, paddingHorizontal: 12 },
-                  },
-                  h(
-                    RN.View,
-                    { style: { flexDirection: "row", alignItems: "center" } },
-                    h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 14, fontWeight: "700", marginRight: 6, flexShrink: 1 } }, c.name),
-                    h(
-                      RN.View,
-                      { style: { backgroundColor: inputBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 } },
-                      h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "600" } }, info.badge)
-                    )
-                  ),
-                  info.preview
-                    ? h(RN.Text, { numberOfLines: 1, style: { color: muted, fontSize: 11, marginTop: 3 } }, info.preview)
-                    : null
-                ),
-                h(
-                  RN.TouchableOpacity,
-                  {
-                    onPress: () => { setDraft(clone(c)); setView("edit"); },
-                    style: { paddingHorizontal: 10, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
-                  },
-                  h(EditIcon, { color: muted })
-                ),
-                h(
-                  RN.TouchableOpacity,
-                  {
-                    onPress: () => persistShortcuts(shortcuts.filter((x) => x.id !== c.id)),
-                    style: { paddingHorizontal: 10, paddingVertical: 12 },
-                  },
-                  h(RN.Text, { style: { color: danger, fontSize: 14, fontWeight: "700" } }, "\u2715")
-                )
-              );
-            })
-      ),
-      h(
-        RN.View,
-        { style: { flexDirection: "row", marginTop: 10 } },
-        h(
-          RN.TouchableOpacity,
-          {
-            onPress: () => { setDraft(null); setLinkError(""); setView("link"); },
-            style: { flex: 1, backgroundColor: accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 8, alignItems: "center", marginRight: 6 },
-          },
-          h(RN.Text, { numberOfLines: 1, style: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" } }, t.importFromLink())
-        ),
-        h(
-          RN.TouchableOpacity,
-          {
-            onPress: () => { setDraft({ id: uid(), name: "", parts: [{ content: "", stickers: [] }] }); setView("edit"); },
-            style: { flex: 1, backgroundColor: cardBg, borderRadius: 10, borderWidth: 1, borderColor: border, paddingVertical: 10, paddingHorizontal: 8, alignItems: "center" },
-          },
-          h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 12, fontWeight: "700" } }, t.addManually())
-        )
-      )
-    );
+    const listBody = h(Fragment, null,
+      shortcuts.length > 5 ? field({ value: query, onChangeText: setQuery, placeholder: t.search(), autoCorrect: false }, { borderRadius: 22, marginBottom: 12 }) : null,
+      shortcuts.length === 0
+        ? h(View, { style: { alignItems: "center", paddingVertical: 24, paddingHorizontal: 16 } },
+            h(Text, { style: txt(muted, 36, "400", { marginBottom: 8 }) }, QM_ICON),
+            h(Text, { style: txt(fg, 17, "700", { marginBottom: 4 }) }, t.noShortcutsTitle()),
+            h(Text, { style: txt(muted, 14, "400", { textAlign: "center", lineHeight: 19 }) }, t.noShortcutsBody()))
+        : scroller(group(visible.map(row))),
+      footer(button(t.importFromLink(), () => { setDraft(null); setLinkError(""); setView("link"); }), button(t.addManually(), startNew, "primary")));
 
-    const linkBody = h(
-      Fragment,
-      null,
-      h(RN.Text, { style: { color: muted, fontSize: 11, marginBottom: 6 } }, t.pasteLinkHint()),
-      h(RN.TextInput, {
+    const errorText = (msg) => h(Text, { style: txt(danger, 13, "500", { marginTop: 8, paddingHorizontal: 4 }) }, msg);
+
+    const linkBody = h(Fragment, null,
+      field({
         value: linkInput,
         placeholder: "https://discord.com/channels/...",
-        placeholderTextColor: muted,
         autoCapitalize: "none",
         autoCorrect: false,
         onChangeText: (val) => { setLinkInput(val); if (linkError) setLinkError(""); },
-        style: {
-          backgroundColor: inputBg,
-          color: fg,
-          borderRadius: 9,
-          borderWidth: 1,
-          borderColor: linkError ? danger : border,
-          paddingHorizontal: 10,
-          paddingVertical: 9,
-          fontSize: 12,
-          marginBottom: linkError ? 6 : 10,
-        },
-      }),
-      linkError
-        ? h(RN.Text, { style: { color: danger, fontSize: 11, marginBottom: 8 } }, linkError)
-        : null,
-      h(
-        RN.TouchableOpacity,
-        {
-          onPress: submitLink,
-          style: { backgroundColor: accent, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
-        },
-        h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, loadingLink ? t.fetching() : t.importFromLink())
-      )
-    );
+      }, { borderWidth: 1, borderColor: linkError ? danger : "transparent" }),
+      linkError ? errorText(linkError) : h(Text, { style: txt(muted, 13, "400", { marginTop: 8, paddingHorizontal: 4 }) }, t.pasteLinkHint()),
+      footer(button(loadingLink ? t.fetching() : t.importFromLink(), submitLink, "primary")));
+
+    const patchDraft = (fn) => setDraft((p) => { const next = clone(p); fn(next); return next; });
+    const exists = !!draft && shortcuts.some((c) => c.id === draft.id);
+    const canSave = !!draft && (draft.parts || []).some((p) => (p.content || "").trim() || p.stickers?.length);
 
     const editBody = draft
-      ? h(
-          Fragment,
-          null,
-          h(
-            RN.ScrollView,
-            { style: { maxHeight: 300 }, keyboardShouldPersistTaps: "handled" },
-            h(RN.Text, { style: { color: muted, fontSize: 11, fontWeight: "700", marginBottom: 4 } }, t.shortcutNameLabel()),
-            h(RN.TextInput, {
-              value: draft.name || "",
-              placeholder: t.shortcutNamePlaceholder(),
-              placeholderTextColor: muted,
-              onChangeText: (val) => setDraft((p) => Object.assign({}, p, { name: val })),
-              style: {
-                backgroundColor: inputBg,
-                color: fg,
-                borderRadius: 9,
-                borderWidth: 1,
-                borderColor: border,
-                paddingHorizontal: 10,
-                paddingVertical: 8,
-                fontSize: 13,
-                marginBottom: 10,
-              },
-            }),
+      ? h(Fragment, null,
+          scroller(
+            label(t.shortcutNameLabel()),
+            field({ value: draft.name || "", placeholder: t.shortcutNamePlaceholder(), onChangeText: (val) => setDraft((p) => Object.assign({}, p, { name: val })) }, { marginBottom: 16 }),
             (draft.parts || []).map((part, idx) =>
-              h(
-                RN.View,
-                {
-                  key: "part-" + idx,
-                  style: { backgroundColor: cardBg, borderRadius: 10, borderWidth: 1, borderColor: border, padding: 8, marginBottom: 8 },
-                },
+              h(View, { key: "part-" + idx, style: { marginBottom: 12 } },
                 draft.parts.length > 1
-                  ? h(
-                      RN.View,
-                      { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 } },
-                      h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "700" } }, t.partLabel(idx + 1)),
-                      h(
-                        RN.TouchableOpacity,
-                        { onPress: () => setDraft((p) => { const next = clone(p); next.parts.splice(idx, 1); return next; }) },
-                        h(RN.Text, { style: { color: danger, fontSize: 11, fontWeight: "700" } }, t.remove())
-                      )
-                    )
+                  ? label(t.partLabel(idx + 1), h(Pressable, { hitSlop: 8, onPress: () => patchDraft((n) => n.parts.splice(idx, 1)) },
+                      h(Text, { style: txt(danger, 13, "600") }, t.remove())))
                   : null,
-                h(RN.TextInput, {
-                  value: part.content || "",
-                  multiline: true,
-                  placeholder: t.partPlaceholder(),
-                  placeholderTextColor: muted,
-                  onChangeText: (val) => setDraft((p) => { const next = clone(p); next.parts[idx].content = val; return next; }),
-                  style: { backgroundColor: inputBg, color: fg, borderRadius: 8, padding: 8, fontSize: 13, minHeight: 54, textAlignVertical: "top" },
-                }),
+                field({ value: part.content || "", multiline: true, placeholder: t.partPlaceholder(), onChangeText: (val) => patchDraft((n) => { n.parts[idx].content = val; }) },
+                  { minHeight: 76, maxHeight: 160, textAlignVertical: "top" }),
                 part.stickers?.length
-                  ? h(
-                      RN.View,
-                      { style: { flexDirection: "row", flexWrap: "wrap", marginTop: 6 } },
+                  ? h(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 } },
                       part.stickers.map((st, si) =>
-                        h(
-                          RN.TouchableOpacity,
-                          {
-                            key: st.id + "-" + si,
-                            onPress: () => setDraft((p) => { const next = clone(p); next.parts[idx].stickers.splice(si, 1); return next; }),
-                            style: { backgroundColor: inputBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginRight: 6, marginTop: 4 },
-                          },
-                          h(RN.Text, { style: { color: fg, fontSize: 11 } }, t.stickerChip(st.name))
-                        )
-                      )
-                    )
-                  : null
-              )
-            ),
-            h(
-              RN.View,
-              { style: { flexDirection: "row", marginTop: 2, marginBottom: 4 } },
-              h(
-                RN.TouchableOpacity,
-                {
-                  onPress: () => setDraft((p) => {
-                    const next = clone(p);
-                    next.parts.push({ content: "", stickers: [] });
-                    return next;
-                  }),
-                  style: {
-                    flex: 1,
-                    backgroundColor: cardBg,
-                    borderRadius: 9,
-                    borderWidth: 1,
-                    borderColor: border,
-                    paddingVertical: 8,
-                    alignItems: "center",
-                    marginRight: 6,
-                  },
-                },
-                h(RN.Text, { numberOfLines: 1, style: { color: fg, fontSize: 12, fontWeight: "600" } }, t.addPart())
-              ),
-              h(
-                RN.TouchableOpacity,
-                {
-                  onPress: () => { setLinkError(""); setView("link"); },
-                  style: {
-                    flex: 1,
-                    backgroundColor: cardBg,
-                    borderRadius: 9,
-                    borderWidth: 1,
-                    borderColor: border,
-                    paddingVertical: 8,
-                    alignItems: "center",
-                  },
-                },
-                h(RN.Text, { numberOfLines: 1, style: { color: accent, fontSize: 12, fontWeight: "600" } }, t.addFromLink())
-              )
-            )
-          ),
-          h(
-            RN.View,
-            { style: { flexDirection: "row", marginTop: 10 } },
-            h(
-              RN.TouchableOpacity,
-              {
-                onPress: () => { setDraft(null); setView("list"); },
-                style: { flex: 1, backgroundColor: cardBg, borderRadius: 10, borderWidth: 1, borderColor: border, paddingVertical: 10, alignItems: "center", marginRight: 8 },
-              },
-              h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700" } }, t.cancel())
-            ),
-            h(
-              RN.TouchableOpacity,
-              {
-                onPress: saveDraft,
-                style: { flex: 1, backgroundColor: accent, borderRadius: 10, paddingVertical: 10, alignItems: "center" },
-              },
-              h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, t.save())
-            )
-          )
-        )
+                        h(Pressable, {
+                          key: st.id + "-" + si,
+                          onPress: () => patchDraft((n) => n.parts[idx].stickers.splice(si, 1)),
+                          style: press({ backgroundColor: chipBg, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }),
+                        }, h(Text, { style: txt(fg, 13, "500") }, t.stickerChip(st.name)))))
+                  : null)),
+            h(View, { style: { flexDirection: "row", gap: 8 } },
+              button(t.addPart(), () => patchDraft((n) => n.parts.push({ content: "", stickers: [] }))),
+              button(t.addFromLink(), () => { setLinkError(""); setView("link"); })),
+            exists
+              ? h(View, { style: { marginTop: 16 } }, button(armDelete ? t.deleteConfirm() : t.deleteShortcut(), () => {
+                  if (!armDelete) return setArmDelete(true);
+                  persistShortcuts(shortcuts.filter((x) => x.id !== draft.id));
+                  setDraft(null);
+                  setView("list");
+                }, "danger", false))
+              : null),
+          footer(
+            button(t.cancel(), () => { setDraft(null); setView("list"); }),
+            h(View, { style: { flex: 1, opacity: canSave ? 1 : 0.5 } }, button(t.save(), saveDraft, "primary", false))))
       : null;
 
     const confirmBody = (() => {
       if (view !== "confirm" || !pendingCombo) return null;
       const payloads = buildSendPayloads(pendingCombo, placeCfg);
-      const activeCid =
-        channelId ||
-        safe(() => Stores.SelectedChannelStore?.getChannelId?.(), null) ||
-        lastChannelId;
+      const activeCid = channelId || safe(() => Stores.SelectedChannelStore?.getChannelId?.(), null) || lastChannelId;
       const channelLabel = safe(() => {
-        if (!activeCid) return "";
         const ch = Stores.ChannelStore?.getChannel?.(activeCid);
         if (!ch) return "";
         if (ch.name) return "#" + ch.name;
-        const uid0 = Array.isArray(ch.recipients) ? ch.recipients[0] : null;
-        if (uid0) {
-          const u = Stores.UserStore?.getUser?.(uid0);
-          const n = u?.globalName || u?.username;
-          if (n) return "@" + n;
-        }
-        return "";
+        const u = Stores.UserStore?.getUser?.(ch.recipients?.[0]);
+        const n = u?.globalName || u?.username;
+        return n ? "@" + n : "";
       }, "");
-      const stickerNames = {};
+      const me = safe(() => Stores.UserStore.getCurrentUser(), null);
+      const myName = me?.globalName || me?.username || "";
+      const avatar = safe(() => me.getAvatarURL(null, 80), null);
+      const stickers = {};
       for (const part of pendingCombo.parts || []) {
-        for (const st of Array.isArray(part?.stickers) ? part.stickers : []) {
-          if (st?.id != null && st.name) stickerNames[String(st.id)] = st.name;
-        }
+        for (const st of part?.stickers || []) if (st?.id != null) stickers[String(st.id)] = st.name;
       }
 
-      return h(
-        Fragment,
-        null,
-        h(
-          RN.View,
-          { style: { marginBottom: 10, gap: 4 } },
-          h(
-            RN.View,
-            { style: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" } },
-            h(
-              RN.Text,
-              { numberOfLines: 1, style: { color: fg, fontSize: 14, fontWeight: "700", flexShrink: 1 } },
-              pendingCombo.name
-            ),
-            h(
-              RN.View,
-              { style: { backgroundColor: inputBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 } },
-              h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "600" } }, t.confirmMsgCount(payloads.length))
-            ),
-            channelLabel
-              ? h(
-                  RN.View,
-                  { style: { backgroundColor: "rgba(88,101,242,0.16)", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 } },
-                  h(RN.Text, { numberOfLines: 1, style: { color: accent, fontSize: 10, fontWeight: "700" } }, t.confirmToChannel(channelLabel))
-                )
-              : null
-          ),
-          h(RN.Text, { style: { color: muted, fontSize: 12 } }, t.confirmSendDesc(payloads.length))
-        ),
-        h(
-          RN.ScrollView,
-          { style: { maxHeight: 220 }, keyboardShouldPersistTaps: "handled" },
-          payloads.map((p, idx) =>
-            h(
-              RN.View,
-              {
-                key: "cfm-" + idx,
-                style: {
-                  backgroundColor: cardBg,
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  borderColor: border,
-                  padding: 10,
-                  marginBottom: idx === payloads.length - 1 ? 0 : 8,
-                  gap: 6,
-                },
-              },
-              payloads.length > 1
-                ? h(RN.Text, { style: { color: muted, fontSize: 10, fontWeight: "700" } }, t.confirmPartLabel(idx + 1, payloads.length))
-                : null,
-              p.content
-                ? h(RN.Text, { style: { color: fg, fontSize: 13, lineHeight: 18 } }, p.content)
-                : null,
-              Array.isArray(p.sticker_ids) && p.sticker_ids.length
-                ? h(
-                    RN.View,
-                    { style: { flexDirection: "row", flexWrap: "wrap", gap: 6 } },
-                    p.sticker_ids.map((sid, si) =>
-                      h(
-                        RN.View,
-                        {
-                          key: String(sid) + "-" + si,
-                          style: { backgroundColor: inputBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-                        },
-                        h(RN.Text, { style: { color: muted, fontSize: 11 } }, t.confirmStickerLabel(stickerNames[String(sid)] || sid))
-                      )
-                    )
-                  )
-                : null
-            )
-          )
-        ),
-        h(
-          RN.View,
-          { style: { flexDirection: "row", marginTop: 12 } },
-          h(
-            RN.TouchableOpacity,
-            {
-              onPress: () => { setPendingCombo(null); setView("list"); },
-              style: {
-                flex: 1,
-                backgroundColor: cardBg,
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: border,
-                paddingVertical: 10,
-                alignItems: "center",
-                marginRight: 8,
-              },
-            },
-            h(RN.Text, { style: { color: fg, fontSize: 13, fontWeight: "700" } }, t.cancel())
-          ),
-          h(
-            RN.TouchableOpacity,
-            {
-              onPress: () => {
-                const target = pendingCombo;
-                closeModal();
-                if (target) triggerShortcut(target, channelId);
-              },
-              style: {
-                flex: 1,
-                backgroundColor: accent,
-                borderRadius: 10,
-                paddingVertical: 10,
-                alignItems: "center",
-              },
-            },
-            h(RN.Text, { style: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" } }, t.confirmSendBtn())
-          )
-        )
-      );
+      return h(Fragment, null,
+        label(channelLabel ? t.confirmToChannel(channelLabel) : pendingCombo.name, h(Text, { style: txt(muted, 13, "500") }, t.confirmMsgCount(payloads.length))),
+        scroller(group(h(View, { style: { flexDirection: "row", padding: 12, gap: 12 } },
+          avatar
+            ? h(Image, { source: { uri: String(avatar) }, style: { width: 40, height: 40, borderRadius: 20 } })
+            : h(View, { style: { width: 40, height: 40, borderRadius: 20, backgroundColor: chipBg } }),
+          h(View, { style: { flex: 1, minWidth: 0, gap: 6 } },
+            h(Text, { style: txt(fg, 16, "600") }, myName),
+            payloads.map((p, idx) =>
+              h(View, { key: "cfm-" + idx, style: { gap: 6 } },
+                p.content ? h(Text, { style: txt(fg, 15, "400", { lineHeight: 20 }) }, p.content) : null,
+                (p.sticker_ids || []).map((sid) =>
+                  h(View, { key: String(sid) },
+                    h(Image, { source: { uri: `https://media.discordapp.net/stickers/${sid}.png?size=160` }, style: { width: 96, height: 96 } }),
+                    h(Text, { style: txt(muted, 12, "400") }, stickers[String(sid)] || ""))))))))),
+        footer(
+          button(t.cancel(), goBack),
+          button(t.confirmSendBtn(), () => { const target = pendingCombo; closeModal(); triggerShortcut(target, channelId); }, "primary")));
     })();
 
-    const panelContent = h(
-      RN.View,
-      {
+    const panelContent = h(RN.Animated.View, {
         style: {
-          width: panelW,
-          maxHeight: 440,
-          backgroundColor: bg,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: border,
-          padding: 14,
+          width: "100%", maxWidth: 560, alignSelf: "center",
+          backgroundColor: sheetBg,
+          borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          paddingHorizontal: 16,
+          paddingBottom: kbHeight ? 12 : 32,
+          transform: [{ translateY: slide }],
         },
       },
+      h(View, Object.assign({ style: { alignItems: "center", paddingTop: 8, paddingBottom: 12 } }, sheetPan.panHandlers),
+        h(View, { style: { width: 36, height: 4, borderRadius: 2, backgroundColor: muted, opacity: 0.5 } })),
       headerNode,
-      view === "confirm" ? confirmBody : view === "edit" ? editBody : view === "link" ? linkBody : listBody
-    );
+      view === "confirm" ? confirmBody : view === "edit" ? editBody : view === "link" ? linkBody : listBody);
 
-    const modalNode = h(
-      RN.Modal,
-      {
+    const modalNode = h(RN.Modal, {
         visible: open,
         transparent: true,
         animationType: "fade",
         statusBarTranslucent: true,
-        onRequestClose: closeModal,
+        onRequestClose: () => (view === "list" ? closeModal() : goBack()),
       },
-      h(
-        RN.Pressable,
-        {
-          style: {
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.45)",
-            justifyContent: "flex-end",
-            alignItems: "flex-end",
-            paddingHorizontal: 14,
-            paddingBottom: 90 + kbHeight,
-          },
-          onPress: closeModal,
-        },
-        h(RN.Pressable, { onPress: (e) => e.stopPropagation?.() }, panelContent)
-      )
-    );
+      h(View, { style: { flex: 1, justifyContent: "flex-end", paddingBottom: kbHeight } },
+        h(Pressable, { style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.6)" }, onPress: closeModal }),
+        panelContent));
 
     return h(
       Fragment,
@@ -2672,7 +2421,10 @@ function startPlugin() {
             opacity: pressed ? 0.6 : 1,
           }),
         },
-        h(RN.Text, { style: { color: muted, fontSize: 20, fontWeight: "400" } }, QM_ICON)
+        getSvg()?.Svg && getSvg()?.Path
+          ? h(getSvg().Svg, { width: 24, height: 24, viewBox: "0 0 24 24" },
+              h(getSvg().Path, { fill: muted, d: "M12 2c.6 0 1 .4 1.2 1l1.6 5.2a2 2 0 0 0 1 1L21 10.8c1.3.4 1.3 2 0 2.4l-5.2 1.6a2 2 0 0 0-1 1L13.2 21c-.4 1.3-2 1.3-2.4 0l-1.6-5.2a2 2 0 0 0-1-1L3 13.2c-1.3-.4-1.3-2 0-2.4l5.2-1.6a2 2 0 0 0 1-1L10.8 3c.2-.6.6-1 1.2-1z" }))
+          : h(RN.Text, { style: { color: muted, fontSize: 20 } }, QM_ICON)
       ),
       modalNode
     );
@@ -3003,9 +2755,9 @@ function ToggleRow({ label, description, value, onToggle, disabled = false, bran
     h(
       View,
       { style: { flex: 1, minWidth: 0, gap: 2 } },
-      h(Text, { style: { color: textPrimary, fontSize: 14, fontWeight: "600" } }, label),
+      h(Text, { style: { color: textPrimary, fontSize: 16, fontWeight: "600" } }, label),
       description
-        ? h(Text, { style: { color: textMuted, fontSize: 12, lineHeight: 16 } }, description)
+        ? h(Text, { style: { color: textMuted, fontSize: 13, lineHeight: 18 } }, description)
         : null
     ),
     h(
@@ -3464,26 +3216,22 @@ function Settings({ api }) {
     contentContainerStyle: { padding: 16, gap: 16 },
   },
     h(View, { style: { gap: 8 } },
-      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, t.settingsPositionTitle()),
+      h(Text, { style: { color: textMuted, fontSize: 13, fontWeight: "600", marginLeft: 4 } }, t.settingsPositionTitle()),
       h(View, {
         style: {
           backgroundColor: cardBg,
           borderRadius: 16,
-          padding: 14,
-          borderWidth: 1,
-          borderColor: pillBorder,
+          padding: 16,
         },
       }, positionCardBody)),
 
     h(View, { style: { gap: 8 } },
-      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, t.settingsSpacingTitle()),
+      h(Text, { style: { color: textMuted, fontSize: 13, fontWeight: "600", marginLeft: 4 } }, t.settingsSpacingTitle()),
       h(View, {
         style: {
           backgroundColor: cardBg,
           borderRadius: 16,
-          padding: 14,
-          borderWidth: 1,
-          borderColor: pillBorder,
+          padding: 16,
         },
       }, h(SpacingSlider, {
         value: spacing,
@@ -3508,15 +3256,13 @@ function Settings({ api }) {
       }))),
 
     h(View, { style: { gap: 8 } },
-      h(Text, { style: { color: textMuted, fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 } }, t.settingsSendingTitle()),
+      h(Text, { style: { color: textMuted, fontSize: 13, fontWeight: "600", marginLeft: 4 } }, t.settingsSendingTitle()),
       h(View, {
         style: {
           backgroundColor: cardBg,
           borderRadius: 16,
-          padding: 14,
-          gap: 12,
-          borderWidth: 1,
-          borderColor: pillBorder,
+          padding: 16,
+          gap: 16,
         },
       },
         h(ToggleRow, {
