@@ -45,10 +45,6 @@ https://zzz4.github.io/valenced-plugins/index.json
 <td width="50%" align="center" valign="top"><h3>🎮<br><a href="#game-activity">Game Activity Toggle</a></h3><p>One-tap toggle in the YouBar</p></td>
 <td width="50%" align="center" valign="top"><h3>🛡️<br><a href="#update-guard">Update Guard</a></h3><p>Disables unofficial plugins after updates</p></td>
 </tr>
-<tr>
-<td width="50%" align="center" valign="top"><h3>🚫<br><a href="#hide-quest-ads">Hide Quest Ads <sup>beta</sup></a></h3><p>Hides the promoted quest banner</p></td>
-<td width="50%"></td>
-</tr>
 </table>
 
 ## 💬 Chat
@@ -172,16 +168,6 @@ https://zzz4.github.io/valenced-plugins/index.json
 - You can restore them later. Restoring a plugin that isn’t updated yet may crash Valenced.
 
 <!-- GIF: <img src="assets/update-guard.gif" width="300"> -->
-
-<a id="hide-quest-ads"></a>
-
-### 🚫 Hide Quest Ads <sup>beta</sup>
-
-> Hides the promoted quest banner
-
-- Hides the promoted quest banner.
-
-<!-- GIF: <img src="assets/hide-quest-ads.gif" width="300"> -->
 
 <div align="right"><a href="#-plugins">↑ Back to plugins</a></div>
 
