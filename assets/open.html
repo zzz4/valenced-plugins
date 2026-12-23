@@ -276,7 +276,12 @@
       }
     });
 
+    let autoStarted = false;
+
     async function tryAutoStart() {
+      if (autoStarted) return;
+      autoStarted = true;
+
       const copied = await copySourceUrl(false);
       if (copied) {
         autoStatus.textContent = `Link copied! Opening ${appName}…`;
@@ -287,9 +292,20 @@
           }
         }, 1200);
       } else {
-        showFallback(`Auto-copy blocked by your browser — tap "Copy & Open ${appName}" below.`, "warn");
+        showFallback("", "");
       }
     }
+
+    if (document.readyState === "complete" && document.hasFocus()) {
+      tryAutoStart();
+    } else {
+      window.addEventListener("load", () => {
+        if (document.hasFocus()) tryAutoStart();
+      }, { once: true });
+      window.addEventListener("focus", tryAutoStart, { once: true });
+      setTimeout(tryAutoStart, 300);
+    }
+
 
     tryAutoStart();
   </script>
