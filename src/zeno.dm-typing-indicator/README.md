@@ -1,4 +1,4 @@
-[← All plugins](../../README.md#plugins)
+﻿[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
 # <img src="../../assets/icons/ChatDotsIcon.png" width="20" alt=""> DM Typing Indicator
 
