@@ -25,6 +25,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 | **Video Shrink** | Social links sent as real files |
 | **Join Soundboard** | Plays a sound when you join voice |
 | **Scrollbar** | Draggable scrollbar on chats and lists |
+| **DM Typing Indicator** | Typing dots on the DM button |
 | **Game Activity Toggle** | One-tap toggle in the YouBar |
 | **Update Guard** | Disables unofficial plugins after updates |
 | **Hide Quest Ads** (beta) | Hides the promoted quest banner |
@@ -91,6 +92,14 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 - Adds a draggable scrollbar to chats, the server list and most lists (not the DM list).
 - Shows the message date while dragging in a chat.
+
+</details>
+
+<details>
+<summary><b>DM Typing Indicator</b></summary>
+
+- Turns the DM button into typing dots when someone is typing in your DMs or group DMs.
+- Tap it to open the conversation. With several people typing, a badge shows how many and a menu lets you pick.
 
 </details>
 
