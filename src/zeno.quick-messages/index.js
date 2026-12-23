@@ -42,7 +42,7 @@ const I18N = {
     settingsSpacingTitle: "SPACING",
     settingsSendingTitle: "SENDING",
     autoSendLabel: "Send immediately",
-    autoSendDesc: "Send shortcuts right away instead of inserting them. When off, stickers cannot be attached.",
+    autoSendDesc: "Send shortcuts right away instead of inserting them into the input bar.",
     confirmAutoSendLabel: "Confirm before sending",
     confirmAutoSendDesc: "Ask for confirmation before auto-sending a shortcut to prevent accidental sends.",
     confirmAutoSendNeedAuto: "Enable Send immediately to use send confirmation.",
@@ -54,7 +54,7 @@ const I18N = {
     confirmPartLabel: (i, total) => `MESSAGE ${i}/${total}`,
     confirmStickerLabel: (name) => `Sticker: ${name}`,
     sendStickersLabel: "Attach stickers",
-    sendStickersDesc: "Include saved stickers when sending immediately (up to 3 per message).",
+    sendStickersDesc: "Include saved stickers (up to 3 per message).",
     sendStickersNeedAuto: "Enable Send immediately to attach stickers.",
     splitPartsLabel: "Send parts separately",
     splitPartsDesc: "Send each part as its own message in order. Turn off to combine text and stickers.",
@@ -64,7 +64,8 @@ const I18N = {
     toastSending: "Sending\u2026",
     toastSent: "Shortcut sent",
     toastSendFailed: (msg) => (msg ? `Send failed: ${msg}` : "Send failed"),
-    toastStickersSkipped: "Text inserted (enable Send immediately for stickers)",
+    toastStickersSkipped: "Failed to attach stickers",
+    toastStickersLimit: "Only the first 3 stickers were attached",
     toastStickerOnlyNeedAuto: "Enable Send immediately to send sticker-only shortcuts",
     toastNoChannel: "Could not detect active channel",
     toastCopied: "Copied to clipboard",
@@ -118,9 +119,9 @@ const I18N = {
     settingsSpacingTitle: "ESPACEMENT",
     settingsSendingTitle: "ENVOI",
     autoSendLabel: "Envoyer immédiatement",
-    autoSendDesc: "Envoie les raccourcis directement au lieu de remplir le champ. Si désactivé, pas d'autocollants.",
+    autoSendDesc: "Envoie les raccourcis directement au lieu de remplir le champ.",
     sendStickersLabel: "Joindre les autocollants",
-    sendStickersDesc: "Inclut les autocollants enregistrés lors de l'envoi immédiat (3 max par message).",
+    sendStickersDesc: "Inclut les autocollants enregistrés (3 max par message).",
     sendStickersNeedAuto: "Activez « Envoyer immédiatement » pour joindre les autocollants.",
     splitPartsLabel: "Envoyer les parties séparément",
     splitPartsDesc: "Envoie chaque partie dans l'ordre en messages distincts. Désactivez pour tout regrouper.",
@@ -140,7 +141,8 @@ const I18N = {
     toastSending: "Envoi\u2026",
     toastSent: "Raccourci envoyé",
     toastSendFailed: (msg) => (msg ? `Échec de l'envoi : ${msg}` : "Échec de l'envoi"),
-    toastStickersSkipped: "Texte inséré (activez l'envoi immédiat pour les autocollants)",
+    toastStickersSkipped: "Impossible de joindre les autocollants",
+    toastStickersLimit: "Seuls les 3 premiers autocollants ont été joints",
     toastStickerOnlyNeedAuto: "Activez l'envoi immédiat pour envoyer un autocollant seul",
     toastNoChannel: "Salon actif introuvable",
     toastCopied: "Copié dans le presse-papiers",
@@ -194,9 +196,9 @@ const I18N = {
     settingsSpacingTitle: "ESPACIADO",
     settingsSendingTitle: "ENVÍO",
     autoSendLabel: "Enviar al instante",
-    autoSendDesc: "Envía los atajos directamente en lugar de escribirlos. Si está desactivado, sin stickers.",
+    autoSendDesc: "Envía los atajos directamente en lugar de escribirlos.",
     sendStickersLabel: "Adjuntar stickers",
-    sendStickersDesc: "Incluye stickers guardados al enviar al instante (máx. 3 por mensaje).",
+    sendStickersDesc: "Incluye los stickers guardados (máx. 3 por mensaje).",
     sendStickersNeedAuto: "Activa Enviar al instante para adjuntar stickers.",
     splitPartsLabel: "Enviar partes por separado",
     splitPartsDesc: "Envía cada parte en orden como mensaje distinto. Desactiva para combinar texto y stickers.",
@@ -206,7 +208,8 @@ const I18N = {
     toastSending: "Enviando\u2026",
     toastSent: "Atajo enviado",
     toastSendFailed: (msg) => (msg ? `Error al enviar: ${msg}` : "Error al enviar"),
-    toastStickersSkipped: "Texto insertado (activa el envío instantáneo para stickers)",
+    toastStickersSkipped: "No se pudieron adjuntar los stickers",
+    toastStickersLimit: "Solo se adjuntaron los 3 primeros stickers",
     toastStickerOnlyNeedAuto: "Activa el envío instantáneo para enviar solo stickers",
     toastNoChannel: "No se detectó el canal activo",
     toastCopied: "Copiado al portapapeles",
@@ -260,9 +263,9 @@ const I18N = {
     settingsSpacingTitle: "ABSTAND",
     settingsSendingTitle: "SENDEN",
     autoSendLabel: "Sofort senden",
-    autoSendDesc: "Sendet Kürzel direkt statt sie nur einzufügen. Wenn aus, keine Sticker.",
+    autoSendDesc: "Sendet Kürzel direkt statt sie nur einzufügen.",
     sendStickersLabel: "Sticker anhängen",
-    sendStickersDesc: "Fügt gespeicherte Sticker beim Sofortsenden hinzu (bis zu 3 pro Nachricht).",
+    sendStickersDesc: "Fügt gespeicherte Sticker hinzu (bis zu 3 pro Nachricht).",
     sendStickersNeedAuto: "Aktiviere „Sofort senden“, um Sticker anzuhängen.",
     splitPartsLabel: "Teile getrennt senden",
     splitPartsDesc: "Sendet jeden Teil nacheinander als eigene Nachricht. Deaktivieren zum Zusammenführen.",
@@ -272,7 +275,8 @@ const I18N = {
     toastSending: "Wird gesendet\u2026",
     toastSent: "Kürzel gesendet",
     toastSendFailed: (msg) => (msg ? `Senden fehlgeschlagen: ${msg}` : "Senden fehlgeschlagen"),
-    toastStickersSkipped: "Text eingefügt (für Sticker „Sofort senden“ aktivieren)",
+    toastStickersSkipped: "Sticker konnten nicht angehängt werden",
+    toastStickersLimit: "Nur die ersten 3 Sticker wurden angehängt",
     toastStickerOnlyNeedAuto: "Für reine Sticker-Kürzel „Sofort senden“ aktivieren",
     toastNoChannel: "Aktiver Kanal nicht erkannt",
     toastCopied: "In Zwischenablage kopiert",
@@ -326,9 +330,9 @@ const I18N = {
     settingsSpacingTitle: "ESPAÇAMENTO",
     settingsSendingTitle: "ENVIO",
     autoSendLabel: "Enviar imediatamente",
-    autoSendDesc: "Envia os atalhos na hora em vez de preencher a caixa. Se desativado, sem figurinhas.",
+    autoSendDesc: "Envia os atalhos na hora em vez de preencher a caixa.",
     sendStickersLabel: "Anexar figurinhas",
-    sendStickersDesc: "Inclui figurinhas salvas ao enviar imediatamente (até 3 por mensagem).",
+    sendStickersDesc: "Inclui figurinhas salvas (até 3 por mensagem).",
     sendStickersNeedAuto: "Ative Enviar imediatamente para anexar figurinhas.",
     splitPartsLabel: "Enviar partes separadas",
     splitPartsDesc: "Envia cada parte em ordem como uma mensagem separada. Desative para juntar tudo.",
@@ -338,7 +342,8 @@ const I18N = {
     toastSending: "Enviando\u2026",
     toastSent: "Atalho enviado",
     toastSendFailed: (msg) => (msg ? `Falha ao enviar: ${msg}` : "Falha ao enviar"),
-    toastStickersSkipped: "Texto inserido (ative o envio imediato para figurinhas)",
+    toastStickersSkipped: "Não foi possível anexar as figurinhas",
+    toastStickersLimit: "Só as 3 primeiras figurinhas foram anexadas",
     toastStickerOnlyNeedAuto: "Ative o envio imediato para enviar só figurinhas",
     toastNoChannel: "Canal ativo não detectado",
     toastCopied: "Copiado para a área de transferência",
@@ -392,9 +397,9 @@ const I18N = {
     settingsSpacingTitle: "SPAZIATURA",
     settingsSendingTitle: "INVIO",
     autoSendLabel: "Invia subito",
-    autoSendDesc: "Invia subito le scorciatoie invece di inserirle. Se disattivato, niente sticker.",
+    autoSendDesc: "Invia subito le scorciatoie invece di inserirle.",
     sendStickersLabel: "Allega sticker",
-    sendStickersDesc: "Include gli sticker salvati nell'invio immediato (fino a 3 per messaggio).",
+    sendStickersDesc: "Include gli sticker salvati (fino a 3 per messaggio).",
     sendStickersNeedAuto: "Attiva Invia subito per allegare gli sticker.",
     splitPartsLabel: "Invia parti separatamente",
     splitPartsDesc: "Invia ogni parte in ordine come messaggio separato. Disattiva per unire testo e sticker.",
@@ -404,7 +409,8 @@ const I18N = {
     toastSending: "Invio\u2026",
     toastSent: "Scorciatoia inviata",
     toastSendFailed: (msg) => (msg ? `Invio fallito: ${msg}` : "Invio fallito"),
-    toastStickersSkipped: "Testo inserito (attiva Invia subito per gli sticker)",
+    toastStickersSkipped: "Impossibile allegare gli sticker",
+    toastStickersLimit: "Allegati solo i primi 3 sticker",
     toastStickerOnlyNeedAuto: "Attiva Invia subito per inviare solo sticker",
     toastNoChannel: "Canale attivo non trovato",
     toastCopied: "Copiato negli appunti",
@@ -458,9 +464,9 @@ const I18N = {
     settingsSpacingTitle: "AFSTAND",
     settingsSendingTitle: "VERZENDEN",
     autoSendLabel: "Direct verzenden",
-    autoSendDesc: "Verstuurt snelkoppelingen meteen. Als dit uit staat, worden er geen stickers ondersteund.",
+    autoSendDesc: "Verstuurt snelkoppelingen meteen in plaats van ze in te voegen.",
     sendStickersLabel: "Stickers bijvoegen",
-    sendStickersDesc: "Voegt opgeslagen stickers toe bij direct verzenden (max. 3 per bericht).",
+    sendStickersDesc: "Voegt opgeslagen stickers toe (max. 3 per bericht).",
     sendStickersNeedAuto: "Schakel Direct verzenden in om stickers bij te voegen.",
     splitPartsLabel: "Delen apart verzenden",
     splitPartsDesc: "Verstuurt elk deel op volgorde als apart bericht. Zet uit om alles te combineren.",
@@ -470,7 +476,8 @@ const I18N = {
     toastSending: "Verzenden\u2026",
     toastSent: "Snelkoppeling verzonden",
     toastSendFailed: (msg) => (msg ? `Verzenden mislukt: ${msg}` : "Verzenden mislukt"),
-    toastStickersSkipped: "Tekst ingevoegd (zet Direct verzenden aan voor stickers)",
+    toastStickersSkipped: "Stickers bijvoegen mislukt",
+    toastStickersLimit: "Alleen de eerste 3 stickers zijn bijgevoegd",
     toastStickerOnlyNeedAuto: "Zet Direct verzenden aan om alleen stickers te sturen",
     toastNoChannel: "Actief kanaal niet gevonden",
     toastCopied: "Gekopieerd naar klembord",
@@ -524,9 +531,9 @@ const I18N = {
     settingsSpacingTitle: "ОТСТУП",
     settingsSendingTitle: "ОТПРАВКА",
     autoSendLabel: "Отправлять сразу",
-    autoSendDesc: "Отправляет шаблоны напрямую вместо вставки. Если выключено — без стикеров.",
+    autoSendDesc: "Отправляет шаблоны напрямую вместо вставки.",
     sendStickersLabel: "Прикреплять стикеры",
-    sendStickersDesc: "Добавляет сохранённые стикеры при мгновенной отправке (до 3 в сообщении).",
+    sendStickersDesc: "Добавляет сохранённые стикеры (до 3 в сообщении).",
     sendStickersNeedAuto: "Включите «Отправлять сразу», чтобы прикреплять стикеры.",
     splitPartsLabel: "Отправлять части раздельно",
     splitPartsDesc: "Отправляет каждую часть по порядку отдельным сообщением.",
@@ -536,7 +543,8 @@ const I18N = {
     toastSending: "Отправка\u2026",
     toastSent: "Шаблон отправлен",
     toastSendFailed: (msg) => (msg ? `Ошибка отправки: ${msg}` : "Ошибка отправки"),
-    toastStickersSkipped: "Текст вставлен (для стикеров включите мгновенную отправку)",
+    toastStickersSkipped: "Не удалось прикрепить стикеры",
+    toastStickersLimit: "Прикреплены только первые 3 стикера",
     toastStickerOnlyNeedAuto: "Включите мгновенную отправку для отправки стикера",
     toastNoChannel: "Не удалось определить активный канал",
     toastCopied: "Скопировано в буфер обмена",
@@ -590,9 +598,9 @@ const I18N = {
     settingsSpacingTitle: "ODSTĘP",
     settingsSendingTitle: "WYSYŁANIE",
     autoSendLabel: "Wysyłaj od razu",
-    autoSendDesc: "Wysyła skróty od razu zamiast wstawiać je do pola. Gdy wyłączone — bez naklejek.",
+    autoSendDesc: "Wysyła skróty od razu zamiast wstawiać je do pola.",
     sendStickersLabel: "Dołączaj naklejki",
-    sendStickersDesc: "Dołącza zapisane naklejki przy natychmiastowym wysyłaniu (maks. 3 na wiadomość).",
+    sendStickersDesc: "Dołącza zapisane naklejki (maks. 3 na wiadomość).",
     sendStickersNeedAuto: "Włącz Wysyłaj od razu, aby dołączać naklejki.",
     splitPartsLabel: "Wysyłaj części osobno",
     splitPartsDesc: "Wysyła każdą część po kolei jako osobną wiadomość. Wyłącz, aby połączyć.",
@@ -602,7 +610,8 @@ const I18N = {
     toastSending: "Wysyłanie\u2026",
     toastSent: "Skrót wysłany",
     toastSendFailed: (msg) => (msg ? `Błąd wysyłania: ${msg}` : "Błąd wysyłania"),
-    toastStickersSkipped: "Wstawiono tekst (włącz natychmiastowe wysyłanie dla naklejek)",
+    toastStickersSkipped: "Nie udało się dołączyć naklejek",
+    toastStickersLimit: "Dołączono tylko 3 pierwsze naklejki",
     toastStickerOnlyNeedAuto: "Włącz natychmiastowe wysyłanie, aby wysłać naklejki",
     toastNoChannel: "Nie wykryto aktywnego kanału",
     toastCopied: "Skopiowano do schowka",
@@ -656,9 +665,9 @@ const I18N = {
     settingsSpacingTitle: "ARALIK",
     settingsSendingTitle: "GÖNDERME",
     autoSendLabel: "Hemen gönder",
-    autoSendDesc: "Kısayolları doğrudan gönderir. Kapalıyken çıkartma eklenmez.",
+    autoSendDesc: "Kısayolları giriş alanına eklemek yerine hemen gönderir.",
     sendStickersLabel: "Çıkartma ekle",
-    sendStickersDesc: "Hemen gönderirken kayıtlı çıkartmaları ekler (mesaj başına en fazla 3).",
+    sendStickersDesc: "Kayıtlı çıkartmaları ekler (mesaj başına en fazla 3).",
     sendStickersNeedAuto: "Çıkartma eklemek için Hemen gönder'i açın.",
     splitPartsLabel: "Bölümleri ayrı gönder",
     splitPartsDesc: "Her bölümü sırayla ayrı mesaj olarak gönderir. Birleştirmek için kapatın.",
@@ -668,7 +677,8 @@ const I18N = {
     toastSending: "Gönderiliyor\u2026",
     toastSent: "Kısayol gönderildi",
     toastSendFailed: (msg) => (msg ? `Gönderilemedi: ${msg}` : "Gönderilemedi"),
-    toastStickersSkipped: "Metin eklendi (çıkartmalar için Hemen gönder'i açın)",
+    toastStickersSkipped: "Çıkartmalar eklenemedi",
+    toastStickersLimit: "Yalnızca ilk 3 çıkartma eklendi",
     toastStickerOnlyNeedAuto: "Çıkartma göndermek için Hemen gönder'i açın",
     toastNoChannel: "Aktif kanal algılanamadı",
     toastCopied: "Panoya kopyalandı",
@@ -722,9 +732,9 @@ const I18N = {
     settingsSpacingTitle: "間隔",
     settingsSendingTitle: "送信",
     autoSendLabel: "すぐに送信",
-    autoSendDesc: "入力欄に入れる代わりにそのまま送信します。オフの場合、スタンプは送信できません。",
+    autoSendDesc: "入力欄に挿入せず、すぐに送信します。",
     sendStickersLabel: "スタンプを添付",
-    sendStickersDesc: "即時送信時に保存したスタンプを添付します（1メッセージ最大3件）。",
+    sendStickersDesc: "保存したスタンプを添付します（1メッセージにつき最大3個）。",
     sendStickersNeedAuto: "スタンプを添付するには「すぐに送信」を有効にしてください。",
     splitPartsLabel: "パートを個別に送信",
     splitPartsDesc: "各パートを順番に別々のメッセージとして送信します。",
@@ -734,7 +744,8 @@ const I18N = {
     toastSending: "送信中\u2026",
     toastSent: "ショートカットを送信しました",
     toastSendFailed: (msg) => (msg ? `送信失敗: ${msg}` : "送信失敗"),
-    toastStickersSkipped: "テキストを挿入（スタンプには「すぐに送信」を有効化）",
+    toastStickersSkipped: "スタンプを添付できませんでした",
+    toastStickersLimit: "最初の3個のスタンプのみ添付しました",
     toastStickerOnlyNeedAuto: "スタンプのみの送信には「すぐに送信」を有効にしてください",
     toastNoChannel: "チャンネルを取得できませんでした",
     toastCopied: "クリップボードにコピーしました",
@@ -788,9 +799,9 @@ const I18N = {
     settingsSpacingTitle: "간격",
     settingsSendingTitle: "전송",
     autoSendLabel: "즉시 전송",
-    autoSendDesc: "입력창에 넣는 대신 바로 전송합니다. 끄면 스티커는 포함되지 않습니다.",
+    autoSendDesc: "입력창에 넣지 않고 바로 전송합니다.",
     sendStickersLabel: "스티커 첨부",
-    sendStickersDesc: "즉시 전송 시 저장된 스티커를 함께 보냅니다(메시지당 최대 3개).",
+    sendStickersDesc: "저장한 스티커를 첨부합니다 (메시지당 최대 3개).",
     sendStickersNeedAuto: "스티커를 첨부하려면 즉시 전송을 켜세요.",
     splitPartsLabel: "항목 따로 전송",
     splitPartsDesc: "각 항목을 순서대로 별도 메시지로 전송합니다.",
@@ -800,7 +811,8 @@ const I18N = {
     toastSending: "전송 중\u2026",
     toastSent: "단축키 전송됨",
     toastSendFailed: (msg) => (msg ? `전송 실패: ${msg}` : "전송 실패"),
-    toastStickersSkipped: "텍스트 삽입됨(스티커는 즉시 전송을 켜세요)",
+    toastStickersSkipped: "스티커를 첨부하지 못했습니다",
+    toastStickersLimit: "처음 3개의 스티커만 첨부했습니다",
     toastStickerOnlyNeedAuto: "스티커만 보내려면 즉시 전송을 켜세요",
     toastNoChannel: "현재 채널을 찾을 수 없습니다",
     toastCopied: "클립보드에 복사됨",
@@ -854,9 +866,9 @@ const I18N = {
     settingsSpacingTitle: "间距",
     settingsSendingTitle: "发送",
     autoSendLabel: "立即发送",
-    autoSendDesc: "点击快捷消息后直接发送。关闭时不支持附加贴纸。",
+    autoSendDesc: "直接发送快捷消息，而不是插入输入框。",
     sendStickersLabel: "附加贴纸",
-    sendStickersDesc: "立即发送时附带已保存的贴纸（每条消息最多 3 个）。",
+    sendStickersDesc: "附带已保存的贴纸（每条消息最多 3 个）。",
     sendStickersNeedAuto: "请先开启“立即发送”以附加贴纸。",
     splitPartsLabel: "分段发送",
     splitPartsDesc: "按顺序将每部分作为单独消息发送，关闭则尽量合并。",
@@ -866,7 +878,8 @@ const I18N = {
     toastSending: "发送中\u2026",
     toastSent: "已发送快捷消息",
     toastSendFailed: (msg) => (msg ? `发送失败：${msg}` : "发送失败"),
-    toastStickersSkipped: "已填入文字（开启“立即发送”可发送贴纸）",
+    toastStickersSkipped: "无法添加贴纸",
+    toastStickersLimit: "仅添加了前 3 个贴纸",
     toastStickerOnlyNeedAuto: "请先开启“立即发送”以发送纯贴纸消息",
     toastNoChannel: "无法识别当前频道",
     toastCopied: "已复制到剪贴板",
@@ -916,6 +929,248 @@ const I18N = {
   },
 };
 
+// Holds stickers in the input bar as attachments, and turns them back into stickers on send.
+// File names start with "qm-" so GIF & Sticker Draft leaves them alone.
+const StickerDraft = (() => {
+const safe = (fn) => { try { return fn(); } catch { return null; } };
+const flux = (name) => safe(() => valenced.discord.flux.Stores[name]);
+const STICKER_FILE = /^qm-sticker-(\d+)\.(png|gif)$/;
+const stickerFormat = (id) => safe(() => flux("StickersStore").getStickerById(id).format_type);
+const lottieCache = new Map();
+
+const ownValue = (o, key) => safe(() => Object.getOwnPropertyDescriptor(o, key)?.value);
+const compName = (type) => {
+  if (!type || typeof type === "string") return type || "";
+  for (const target of [type, ownValue(type, "type"), ownValue(type, "render")]) {
+    const name = target && (ownValue(target, "displayName") || ownValue(target, "name"));
+    if (name) return name;
+  }
+  return "";
+};
+
+function moduleExports(id) {
+  const metro = valenced.modules.metro;
+  return safe(() => (metro.isModuleInitialized(id) ? metro.getInitializedModuleExports(id) : null));
+}
+
+// a native view can only be registered once, so reuse whatever already registered it
+function lottieView() {
+  const cached = globalThis.__lottieHostComp;
+  if (cached) return cached;
+  const comp = safe(() => valenced.react.ReactNative.requireNativeComponent("LottieAnimationView"));
+  if (comp) return (globalThis.__lottieHostComp = comp);
+  return moduleExports(8441)?.default || safe(() => globalThis.__r(8441).default);
+}
+
+function loadLottie(id, sticker) {
+  if (!lottieCache.has(id)) {
+    lottieCache.set(id, (async () => {
+      const urls = [`https://discord.com/stickers/${id}.json`, `https://cdn.discordapp.com/stickers/${id}.json`];
+      const own = safe(() => moduleExports(6503).getStickerAssetUrl(sticker));
+      if (typeof own === "string" && own.includes(".json")) urls.unshift(own);
+      for (const url of urls) {
+        const res = await fetch(url).catch(() => null);
+        const text = res?.ok ? await res.text() : "";
+        if (!text.trim().startsWith("{")) continue;
+        const meta = safe(() => JSON.parse(text)) || {};
+        const fr = Number(meta.fr) || 60;
+        const frames = (Number(meta.op) || 0) - (Number(meta.ip) || 0);
+        return { text, fr, duration: frames > 0 ? (frames / fr) * 1000 : 2000 };
+      }
+      lottieCache.delete(id);
+      return null;
+    })());
+  }
+  return lottieCache.get(id);
+}
+
+// replaces the thumbnail of a held Lottie sticker with its animation
+function createPreview(createElement) {
+  const React = valenced.react.React;
+  const { View } = valenced.react.ReactNative;
+  const Lottie = lottieView();
+
+  class Boundary extends React.Component {
+    constructor(props) { super(props); this.state = { failed: false }; }
+    static getDerivedStateFromError() { return { failed: true }; }
+    componentDidCatch() {}
+    render() { return this.state.failed ? this.props.fallback : this.props.children; }
+  }
+
+  return function Preview({ stickerId, type, props }) {
+    const [data, setData] = React.useState(null);
+    const [progress, setProgress] = React.useState(0);
+
+    React.useEffect(() => {
+      let alive = true;
+      setData(null);
+      const sticker = safe(() => flux("StickersStore").getStickerById(stickerId));
+      loadLottie(stickerId, sticker).then((loaded) => { if (alive) setData(loaded); }, () => lottieCache.delete(stickerId));
+      return () => { alive = false; };
+    }, [stickerId]);
+
+    React.useEffect(() => {
+      if (!data) return;
+      const duration = Math.max(200, data.duration);
+      const step = Math.max(16, Math.round(1000 / Math.min(60, Math.max(15, data.fr))));
+      const start = Date.now();
+      let last = 0;
+      let frame = null;
+      const tick = () => {
+        const now = Date.now();
+        if (now - last >= step) {
+          last = now;
+          setProgress(((now - start) % duration) / duration);
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(frame);
+    }, [data]);
+
+    const fallback = createElement(type, props);
+    if (!Lottie || !data) return fallback;
+    const width = props.width || 60;
+    const height = props.height || 60;
+    const box = { width, height, borderRadius: props.borderRadius ?? 12, overflow: "hidden", backgroundColor: "#2B2D31" };
+    return createElement(Boundary, { key: stickerId, fallback },
+      createElement(View, { style: [props.style, box] },
+        createElement(Lottie, {
+          style: { width, height },
+          sourceJson: data.text,
+          progress,
+          autoPlay: false,
+          loop: false,
+          resizeMode: "contain",
+          cacheComposition: true,
+          enableSafeModeAndroid: true,
+        })));
+  };
+}
+
+function define(obj, key, value) {
+  Object.defineProperty(obj, key, { configurable: true, writable: true, value });
+}
+
+// jsx, jsxs and createElement: swaps Lottie thumbnails
+function patchRender() {
+  const React = valenced.react.React;
+  const createElement = React.createElement;
+  let Preview = null;
+  const undo = [];
+
+  const hook = (obj, key) => {
+    const orig = obj?.[key];
+    if (typeof orig !== "function") return;
+    const wrapped = function (...args) {
+      try {
+        const [type, props] = args;
+        if (props && typeof props.fileName === "string") {
+          const id = props.fileName.match(STICKER_FILE)?.[1];
+          if (id && compName(type) === "ImageThumbnail" && stickerFormat(id) === 3) {
+            Preview = Preview || createPreview(createElement);
+            args[0] = Preview;
+            args[1] = { stickerId: id, type, props };
+          }
+        }
+      } catch {}
+      return orig.apply(this, args);
+    };
+    safe(() => {
+      define(obj, key, wrapped);
+      undo.push(() => { if (obj[key] === wrapped) define(obj, key, orig); });
+    });
+  };
+
+  for (const runtime of new Set([valenced.react.jsxRuntime, valenced.react.ReactJSXRuntime])) {
+    hook(runtime, "jsx");
+    hook(runtime, "jsxs");
+  }
+  hook(React, "createElement");
+  return undo;
+}
+
+function addStickerAttachment(channelId, id) {
+  const format = stickerFormat(id);
+  const ext = format === 4 ? "gif" : "png";
+  // Lottie has no image: this placeholder is replaced by the animation
+  const uri = format === 3
+    ? "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/72x72/1f3f7.png"
+    : `https://cdn.discordapp.com/stickers/${id}.${ext}`;
+  // the sticker picker saves the draft right after sending, so add the file afterwards
+  setTimeout(() => safe(() => flux("UserStore")._dispatcher.dispatch({
+    type: "UPLOAD_ATTACHMENT_ADD_FILES",
+    channelId,
+    draftType: 0,
+    files: [{
+      id: `qm-sticker-${id}-${Date.now()}`, origin: 0, platform: 0,
+      uri, originalUri: uri, mimeType: `image/${ext}`, width: 160, height: 160,
+      filename: `qm-sticker-${id}.${ext}`, playableDuration: 0, createdUsingInAppCamera: false,
+    }],
+  })), 300);
+}
+
+const patched = new Set();
+
+// tells GIF & Sticker Draft not to intercept what we are sending
+function pass(fn, self, args) {
+  const before = globalThis.__zenoStickerPass;
+  globalThis.__zenoStickerPass = true;
+  try { return fn.apply(self, args); } finally { globalThis.__zenoStickerPass = before; }
+}
+
+function patchModule(actions, unpatch) {
+  const sendMessageNow = actions.sendMessage;
+  const sendMessage = (...args) => {
+    const [channelId, message, wait, options] = args;
+    const uploads = options?.attachmentsToUpload || [];
+    const held = uploads.filter((u) => STICKER_FILE.test(u.filename));
+    if (!held.length) return sendMessageNow.apply(actions, args);
+    const stickerIds = [...(options.stickerIds || []), ...held.map((u) => u.filename.match(STICKER_FILE)[1])].slice(0, 3);
+    const rest = uploads.filter((u) => !held.includes(u));
+    if (rest.length) {
+      return pass(sendMessageNow, actions, [channelId, message, wait, { ...options, stickerIds, attachmentsToUpload: rest }]);
+    }
+    const { attachmentsToUpload, onAttachmentUploadError, ...next } = options;
+    return pass(actions.sendStickers, actions, [channelId, stickerIds, message, next]);
+  };
+  define(actions, "sendMessage", sendMessage);
+  patched.add(actions);
+  unpatch.push(() => { if (actions.sendMessage === sendMessage) define(actions, "sendMessage", sendMessageNow); });
+}
+
+function patchSends(unpatch) {
+  safe(() => {
+    const f = valenced.modules.finders;
+    for (const pair of f.lookupModules(f.filters.withProps("sendStickers"))) {
+      safe(() => {
+        const mod = typeof pair[0]?.sendStickers === "function" ? pair[0] : pair[0]?.default;
+        if (mod?.sendStickers && mod?.sendMessage && !patched.has(mod)) patchModule(mod, unpatch);
+      });
+    }
+  });
+}
+
+function start() {
+  const unpatch = [...patchRender()];
+  patchSends(unpatch);
+  let tries = 0;
+  // the send module may not be loaded yet when Discord starts
+  const retry = setInterval(() => {
+    patchSends(unpatch);
+    if (++tries >= 30) clearInterval(retry);
+  }, 2000);
+  return () => {
+    clearInterval(retry);
+    patched.clear();
+    unpatch.forEach((fn) => safe(fn));
+    lottieCache.clear();
+  };
+}
+
+return { start, add: addStickerAttachment, ready: () => patched.size > 0 };
+})();
+
 const getDict = () => I18N[getLang()] || I18N.en;
 const pick = (k) => (getDict()[k] !== undefined ? getDict()[k] : I18N.en[k]);
 
@@ -948,6 +1203,7 @@ const t = {
   toastSent: () => pick("toastSent"),
   toastSendFailed: (msg) => pick("toastSendFailed")(msg),
   toastStickersSkipped: () => pick("toastStickersSkipped"),
+  toastStickersLimit: () => pick("toastStickersLimit"),
   toastStickerOnlyNeedAuto: () => pick("toastStickerOnlyNeedAuto"),
   toastNoChannel: () => pick("toastNoChannel"),
   toastCopied: () => pick("toastCopied"),
@@ -1658,23 +1914,38 @@ function startPlugin() {
       return;
     }
     const mergedText = parts.map((p) => (p?.content || "").trim()).filter(Boolean).join("\n");
-    const hasStickers = parts.some((p) => Array.isArray(p?.stickers) && p.stickers.length > 0);
-    if (!mergedText) {
-      if (hasStickers) showToast(t.toastStickerOnlyNeedAuto(), "default", 2800);
-      else showToast(t.toastEmpty(), "default");
+    const stickerIds = placeCfg.sendStickers !== false
+      ? uniqueStrings(parts.flatMap((p) => (Array.isArray(p?.stickers) ? p.stickers : []).map((s) => s?.id)))
+      : [];
+    if (!mergedText && !stickerIds.length) {
+      showToast(t.toastEmpty(), "default");
       return;
     }
-    const res = fillInput(mergedText);
-    if (!res.ok) {
-      dbg.lastError = res.error;
-      showToast(res.error || t.toastEmpty(), "critical");
+    if (mergedText) {
+      const res = fillInput(mergedText);
+      if (!res.ok) {
+        dbg.lastError = res.error;
+        showToast(res.error || t.toastEmpty(), "critical");
+        return;
+      }
+      if (res.method === "clipboard") showToast(t.toastCopied(), "default");
+    }
+    if (!stickerIds.length) return;
+    const channelId =
+      btnChannelId ||
+      safe(() => Stores.SelectedChannelStore?.getChannelId?.(), null) ||
+      lastChannelId;
+    if (!channelId) {
+      showToast(t.toastNoChannel(), "critical");
       return;
     }
-    if (res.method === "clipboard") {
-      showToast(t.toastCopied(), "default");
-    } else if (hasStickers && placeCfg.sendStickers) {
+    // without the send patch the placeholder image would be sent as a file
+    if (!StickerDraft.ready()) {
       showToast(t.toastStickersSkipped(), "default", 2800);
+      return;
     }
+    stickerIds.slice(0, MAX_STICKERS_PER_MSG).forEach((id) => StickerDraft.add(channelId, id));
+    if (stickerIds.length > MAX_STICKERS_PER_MSG) showToast(t.toastStickersLimit(), "default", 2800);
   };
 
   const summarize = (combo) => {
@@ -3267,9 +3538,8 @@ function Settings({ api }) {
         h(View, { style: { height: 1, backgroundColor: pillBorder } }),
         h(ToggleRow, {
           label: t.sendStickersLabel(),
-          description: cfg.autoSend ? t.sendStickersDesc() : t.sendStickersNeedAuto(),
+          description: t.sendStickersDesc(),
           value: cfg.sendStickers,
-          disabled: !cfg.autoSend,
           onToggle: (val) => updateCfg({ sendStickers: val }),
           brand, trackBg, textPrimary, textMuted,
         }),
@@ -3308,6 +3578,7 @@ exports.default = plugin({
     cleanup(jsonStorage.subscribe(apply));
     jsonStorage.get().then(apply).catch(() => {});
     startPlugin();
+    cleanup(StickerDraft.start());
     cleanup(onUnload);
   },
 });

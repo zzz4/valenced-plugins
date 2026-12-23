@@ -5,7 +5,7 @@
     "description":  "Quick message shortcuts docked in the chat input bar with customizable icon position, optional instant send, and sticker support.",
     "author":  "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
     "icon":  "FlashIcon",
-    "version":  "1.1.1",
+    "version":  "1.1.2",
     "dependencies":  {
                          "valenced.api":  {
                                               "version":  ">=1 <2"
