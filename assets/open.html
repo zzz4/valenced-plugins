@@ -104,7 +104,6 @@
       line-height: 1.4;
     }
     #status.ok { color: #57f287; }
-    #status.warn { color: #fee75c; }
     .back {
       display: inline-block;
       margin-top: 14px;
@@ -173,7 +172,7 @@
 
     function showFallback(message, kind) {
       document.body.classList.remove("is-auto");
-      if (message) setStatus(message, kind);
+      setStatus(message || "", kind);
     }
 
     function tryExecCopySync() {
@@ -198,7 +197,6 @@
         }
       }
 
-      // Fallback hors clic quand la carte est masquée (mode auto)
       const tmp = document.createElement("textarea");
       try {
         tmp.value = sourceUrl;
@@ -261,7 +259,7 @@
         setTimeout(() => { copyOnlyBtn.textContent = "Copy"; }, 1800);
       } else {
         selectForManualCopy();
-        setStatus("Auto-copy blocked — copy the selected link above manually.", "warn");
+        setStatus("", "");
       }
     });
 
@@ -272,7 +270,7 @@
         setTimeout(() => { window.location.href = target; }, 350);
       } else {
         selectForManualCopy();
-        setStatus(`Auto-copy blocked — copy the link above, then tap "Open ${appName} only".`, "warn");
+        setStatus("", "");
       }
     });
 
@@ -305,9 +303,6 @@
       window.addEventListener("focus", tryAutoStart, { once: true });
       setTimeout(tryAutoStart, 300);
     }
-
-
-    tryAutoStart();
   </script>
 </body>
 </html>
