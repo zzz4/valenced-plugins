@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 104" width="440" height="104" role="img" aria-label="Video Shrink: Social links sent as real files">
+<rect x=".5" y=".5" width="439" height="103" rx="16" fill="#2B2D31" stroke="#3F4147"/>
+<rect x="20" y="28" width="48" height="48" rx="16" fill="#5865F2"/>
+<g transform="translate(32 40)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/></g>
+<g font-family="gg sans,Segoe UI,Helvetica,Arial,sans-serif"><text x="84" y="47" font-size="18" font-weight="700" fill="#F2F3F5">Video Shrink</text>
+<text x="84" y="71" font-size="14" fill="#B5BAC1">Social links sent as real files</text></g>
+</svg>

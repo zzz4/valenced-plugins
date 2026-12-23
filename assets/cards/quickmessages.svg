@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 104" width="440" height="104" role="img" aria-label="QuickMessages: Saved shortcuts in the input bar">
+<rect x=".5" y=".5" width="439" height="103" rx="16" fill="#2B2D31" stroke="#3F4147"/>
+<rect x="20" y="28" width="48" height="48" rx="16" fill="#5865F2"/>
+<g transform="translate(32 40)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></g>
+<g font-family="gg sans,Segoe UI,Helvetica,Arial,sans-serif"><text x="84" y="47" font-size="18" font-weight="700" fill="#F2F3F5">QuickMessages</text>
+<text x="84" y="71" font-size="14" fill="#B5BAC1">Saved shortcuts in the input bar</text></g>
+</svg>
