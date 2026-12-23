@@ -9,13 +9,13 @@
       "description": "Turns the DM button into typing dots when someone is typing in your DMs. Tap to open the conversation.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.dm-typing-indicator@1.0.0.zip",
-          "sha256": "75bd502da894097f7c4b749f06dc598a4930d5528e4de41625025231369c56ff",
-          "size": 4143,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.dm-typing-indicator@1.0.1.zip",
+          "sha256": "7127cbd5a13d7dec54a3541f75ab7ae4aae5de48f15379eacb5c9ae615551224",
+          "size": 5591,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

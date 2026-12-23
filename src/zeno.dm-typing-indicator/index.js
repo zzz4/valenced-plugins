@@ -19,8 +19,46 @@ const safe = (fn, fallback) => {
   }
 };
 
+const DEFAULTS = { groups: true, ignoreMuted: true, avatar: true };
+// [group DMs, ignore muted, avatar]
+const LABELS = {
+  en: ["Include group DMs", "Ignore muted conversations", "Show avatar on the button"],
+  fr: ["Inclure les groupes", "Ignorer les conversations en sourdine", "Avatar sur le bouton"],
+  es: ["Incluir grupos", "Ignorar conversaciones silenciadas", "Avatar en el botón"],
+  de: ["Gruppen einbeziehen", "Stummgeschaltete ignorieren", "Avatar auf dem Button"],
+  it: ["Includi i gruppi", "Ignora le conversazioni silenziate", "Avatar sul pulsante"],
+  pt: ["Incluir grupos", "Ignorar conversas silenciadas", "Avatar no botão"],
+  nl: ["Groepen meenemen", "Gedempte gesprekken negeren", "Avatar op de knop"],
+  pl: ["Uwzględniaj grupy", "Ignoruj wyciszone rozmowy", "Awatar na przycisku"],
+  ru: ["Учитывать группы", "Игнорировать заглушённые чаты", "Аватар на кнопке"],
+  tr: ["Grupları dahil et", "Sessize alınanları yok say", "Düğmede avatar"],
+  ja: ["グループDMを含める", "ミュートした会話を無視", "ボタンにアバターを表示"],
+  ko: ["그룹 DM 포함", "알림을 끈 대화 무시", "버튼에 아바타 표시"],
+  zh: ["包含群组私信", "忽略已静音的会话", "在按钮上显示头像"],
+};
+
+function Settings({ api }) {
+  const h = valenced.react.React.createElement;
+  const { ScrollView } = valenced.react.ReactNative;
+  const { TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
+  api.jsonStorage.use();
+  const cfg = { ...DEFAULTS, ...api.jsonStorage.cache };
+  const lang = String(safe(() => valenced.discord.flux.Stores.LocaleStore.locale, "en")).slice(0, 2);
+  const labels = LABELS[lang] || LABELS.en;
+  return h(ScrollView, { contentContainerStyle: { padding: 16 } },
+    h(TableRowGroup, { title: "DM Typing Indicator" },
+      ["groups", "ignoreMuted", "avatar"].map((key, i) => h(TableSwitchRow, {
+        key,
+        label: labels[i],
+        value: cfg[key],
+        onValueChange: (value) => api.jsonStorage.set({ [key]: value }),
+      }))));
+}
+
 exports.default = plugin({
-  start({ cleanup }) {
+  jsonStorage: { load: true, default: DEFAULTS },
+  SettingsComponent: Settings,
+  start({ cleanup, jsonStorage }) {
     const React = valenced.react.React, RN = valenced.react.ReactNative, h = React.createElement;
     const R = valenced.react.ReactJSXRuntime, F = valenced.discord.flux, S = F.Stores;
     const typing = new Map(); // "channelId:userId" -> { channelId, userId, timer }
@@ -29,6 +67,17 @@ exports.default = plugin({
     let navigation;
 
     const update = () => subs.forEach((f) => f());
+    const config = () => ({ ...DEFAULTS, ...jsonStorage.cache });
+    // Filtered at render time, so settings, mutes and channel changes apply immediately.
+    const visible = () => {
+      const cfg = config();
+      const current = safe(() => S.SelectedChannelStore.getChannelId());
+      return [...typing].filter(([, { channelId }]) => {
+        if (channelId === current) return false;
+        if (!cfg.groups && safe(() => S.ChannelStore.getChannel(channelId).type) === 3) return false;
+        return !(cfg.ignoreMuted && safe(() => S.UserGuildSettingsStore.isChannelMuted(null, channelId), false));
+      });
+    };
     const stop = (key) => {
       const entry = typing.get(key);
       if (!entry) return;
@@ -121,16 +170,21 @@ exports.default = plugin({
       const [, setTick] = React.useState(0);
       const [menu, setMenu] = React.useState(null); // rows shown while the menu is open
       const dots = React.useRef([0, 1, 2].map(() => new RN.Animated.Value(0))).current;
-      const count = alive ? typing.size : 0;
+      const shown = alive ? visible() : [];
+      const count = shown.length;
       const on = count > 0;
 
       React.useEffect(() => {
         const rerender = () => setTick((n) => n + 1);
+        const stores = [S.SelectedGuildStore, S.SelectedChannelStore, S.UserGuildSettingsStore, S.ThemeStore];
         subs.add(rerender);
-        S.SelectedGuildStore?.addChangeListener?.(rerender);
+        stores.forEach((s) => s?.addChangeListener?.(rerender));
+        const unsubscribe = jsonStorage.subscribe(rerender);
+        jsonStorage.get().then(rerender).catch(() => {});
         return () => {
           subs.delete(rerender);
-          S.SelectedGuildStore?.removeChangeListener?.(rerender);
+          stores.forEach((s) => s?.removeChangeListener?.(rerender));
+          unsubscribe?.();
         };
       }, []);
       React.useEffect(() => {
@@ -149,25 +203,30 @@ exports.default = plugin({
       // Rows stay in the menu once shown, so none of them moves away under your finger.
       let rows = null;
       if (menu) {
-        typing.forEach((entry, key) => menu.set(key, { channelId: entry.channelId, userId: entry.userId }));
+        shown.forEach(([key, entry]) => menu.set(key, { channelId: entry.channelId, userId: entry.userId }));
         rows = [...menu.values()];
       }
       const press = () => {
-        if (typing.size > 1) setMenu(new Map(typing));
-        else if (typing.size === 1) openChannel(typing.values().next().value.channelId);
+        if (count > 1) setMenu(new Map(shown));
+        else if (count === 1) openChannel(shown[0][1].channelId);
       };
       const inDms = !safe(() => S.SelectedGuildStore.getGuildId());
-      const background = inDms ? "#5865F2" : "#232328";
+      const light = safe(() => S.ThemeStore.theme) === "light";
+      const background = inDms ? "#5865F2" : light ? "#FFFFFF" : "#232328";
+      const dotColor = !inDms && light ? "#4E5058" : "#FFFFFF";
+      const ring = light ? "#EBEDEF" : "#1E1F22";
+      const avatar = count === 1 && config().avatar ? userInfo(shown[0][1]).avatar : null;
 
       return h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", top: BUTTON_TOP, left: 0, right: 0, alignItems: "center" } },
         on ? h(RN.Pressable, { onPress: press, style: { width: 48, height: 48, borderRadius: 16, backgroundColor: background, flexDirection: "row", alignItems: "center", justifyContent: "center" } },
           dots.map((v, i) => h(RN.Animated.View, { key: i, style: {
-            width: 5.5, height: 5.5, borderRadius: 2.75, marginHorizontal: 1.5, backgroundColor: "#fff",
+            width: 5.5, height: 5.5, borderRadius: 2.75, marginHorizontal: 1.5, backgroundColor: dotColor,
             opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
             transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }],
           } })),
-          count > 1 ? h(RN.View, { style: { position: "absolute", right: -5, bottom: -5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, borderWidth: 3, borderColor: "#1E1F22", backgroundColor: "#F23F43", alignItems: "center", justifyContent: "center" } },
-            h(RN.Text, { style: { color: "#fff", fontSize: 10, lineHeight: 13, fontWeight: "700" } }, count > 9 ? "9+" : String(count))) : null) : null,
+          count > 1 ? h(RN.View, { style: { position: "absolute", right: -5, bottom: -5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, borderWidth: 3, borderColor: ring, backgroundColor: "#F23F43", alignItems: "center", justifyContent: "center" } },
+            h(RN.Text, { style: { color: "#fff", fontSize: 10, lineHeight: 13, fontWeight: "700" } }, count > 9 ? "9+" : String(count))) : null,
+          avatar ? h(RN.Image, { source: { uri: avatar }, style: { position: "absolute", right: -5, bottom: -5, width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: ring } }) : null) : null,
         rows ? h(Menu, {
           entries: rows,
           onClose: () => setMenu(null),
