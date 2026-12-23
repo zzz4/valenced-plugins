@@ -37,6 +37,38 @@ const LABELS = {
   zh: ["包含群组私信", "忽略已静音的会话", "在按钮上显示头像"],
 };
 
+// Same order as LABELS.
+const DESCRIPTIONS = {
+  en: ["Also show typing in group DMs", "Muted conversations don't show the dots", "Shows who is typing on the DM button"],
+  fr: ["Affiche aussi l'écriture dans les MP de groupe", "Les conversations en sourdine n'affichent pas les points", "Montre qui écrit sur le bouton des MP"],
+  es: ["Muestra también quién escribe en los grupos", "Las conversaciones silenciadas no muestran los puntos", "Muestra quién escribe en el botón de MD"],
+  de: ["Auch Tippen in Gruppenchats anzeigen", "Stummgeschaltete Chats zeigen keine Punkte", "Zeigt auf dem DM-Button, wer schreibt"],
+  it: ["Mostra anche chi scrive nei gruppi", "Le conversazioni silenziate non mostrano i puntini", "Mostra chi scrive sul pulsante dei DM"],
+  pt: ["Mostra também a digitação em grupos", "Conversas silenciadas não mostram os pontos", "Mostra quem está digitando no botão de MDs"],
+  nl: ["Toon ook typen in groepsgesprekken", "Gedempte gesprekken tonen geen stippen", "Toont op de DM-knop wie er typt"],
+  pl: ["Pokazuj też pisanie w grupach", "Wyciszone rozmowy nie pokazują kropek", "Pokazuje na przycisku, kto pisze"],
+  ru: ["Показывать набор текста и в группах", "Для заглушённых чатов точки не показываются", "Показывает на кнопке, кто печатает"],
+  tr: ["Grup mesajlarındaki yazmayı da göster", "Sessize alınan sohbetlerde noktalar görünmez", "DM düğmesinde kimin yazdığını gösterir"],
+  ja: ["グループDMの入力中も表示", "ミュートした会話ではドットを表示しない", "DMボタンに入力中の人を表示"],
+  ko: ["그룹 DM의 입력 중 표시", "알림을 끈 대화는 점을 표시하지 않음", "DM 버튼에 입력 중인 사람 표시"],
+  zh: ["同时显示群组私信中的输入状态", "已静音的会话不显示圆点", "在私信按钮上显示正在输入的人"],
+};
+// Icon names differ between Discord builds: the first one found is used.
+const ICONS = {
+  groups: ["GroupIcon", "ic_group", "FriendsIcon"],
+  ignoreMuted: ["BellSlashIcon", "ic_notif_off", "BellIcon"],
+  avatar: ["UserCircleIcon", "UserIcon", "ic_profile_24px"],
+};
+const rowIcon = (names) => {
+  const Icon = safe(() => valenced.discord.design.Design.TableRow.Icon);
+  if (!Icon) return undefined;
+  for (const name of names) {
+    const source = safe(() => valenced.assets.getAssetIdByName(name));
+    if (source) return valenced.react.React.createElement(Icon, { source });
+  }
+  return undefined;
+};
+
 function Settings({ api }) {
   const h = valenced.react.React.createElement;
   const { ScrollView } = valenced.react.ReactNative;
@@ -45,11 +77,14 @@ function Settings({ api }) {
   const cfg = { ...DEFAULTS, ...api.jsonStorage.cache };
   const lang = String(safe(() => valenced.discord.flux.Stores.LocaleStore.locale, "en")).slice(0, 2);
   const labels = LABELS[lang] || LABELS.en;
+  const descriptions = DESCRIPTIONS[lang] || DESCRIPTIONS.en;
   return h(ScrollView, { contentContainerStyle: { padding: 16 } },
     h(TableRowGroup, { title: "DM Typing Indicator" },
       ["groups", "ignoreMuted", "avatar"].map((key, i) => h(TableSwitchRow, {
         key,
         label: labels[i],
+        subLabel: descriptions[i],
+        icon: rowIcon(ICONS[key]),
         value: cfg[key],
         onValueChange: (value) => api.jsonStorage.set({ [key]: value }),
       }))));
@@ -68,12 +103,10 @@ exports.default = plugin({
 
     const update = () => subs.forEach((f) => f());
     const config = () => ({ ...DEFAULTS, ...jsonStorage.cache });
-    // Filtered at render time, so settings, mutes and channel changes apply immediately.
+    // Filtered at render time, so settings, and mutes apply immediately.
     const visible = () => {
       const cfg = config();
-      const current = safe(() => S.SelectedChannelStore.getChannelId());
       return [...typing].filter(([, { channelId }]) => {
-        if (channelId === current) return false;
         if (!cfg.groups && safe(() => S.ChannelStore.getChannel(channelId).type) === 3) return false;
         return !(cfg.ignoreMuted && safe(() => S.UserGuildSettingsStore.isChannelMuted(null, channelId), false));
       });
@@ -176,7 +209,7 @@ exports.default = plugin({
 
       React.useEffect(() => {
         const rerender = () => setTick((n) => n + 1);
-        const stores = [S.SelectedGuildStore, S.SelectedChannelStore, S.UserGuildSettingsStore, S.ThemeStore];
+        const stores = [S.SelectedGuildStore, S.UserGuildSettingsStore, S.ThemeStore];
         subs.add(rerender);
         stores.forEach((s) => s?.addChangeListener?.(rerender));
         const unsubscribe = jsonStorage.subscribe(rerender);
@@ -215,7 +248,9 @@ exports.default = plugin({
       const background = inDms ? "#5865F2" : light ? "#FFFFFF" : "#232328";
       const dotColor = !inDms && light ? "#4E5058" : "#FFFFFF";
       const ring = light ? "#EBEDEF" : "#1E1F22";
-      const avatar = count === 1 && config().avatar ? userInfo(shown[0][1]).avatar : null;
+      // One avatar per person, even if they type in several conversations.
+      const people = [...new Map(shown.map(([, entry]) => [entry.userId, entry])).values()];
+      const faces = config().avatar && people.length <= 5 ? people : [];
 
       return h(RN.View, { pointerEvents: "box-none", style: { position: "absolute", top: BUTTON_TOP, left: 0, right: 0, alignItems: "center" } },
         on ? h(RN.Pressable, { onPress: press, style: { width: 48, height: 48, borderRadius: 16, backgroundColor: background, flexDirection: "row", alignItems: "center", justifyContent: "center" } },
@@ -224,9 +259,12 @@ exports.default = plugin({
             opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }),
             transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }],
           } })),
-          count > 1 ? h(RN.View, { style: { position: "absolute", right: -5, bottom: -5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, borderWidth: 3, borderColor: ring, backgroundColor: "#F23F43", alignItems: "center", justifyContent: "center" } },
+          !faces.length && count > 1 ? h(RN.View, { style: { position: "absolute", right: -5, bottom: -5, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: 10, borderWidth: 3, borderColor: ring, backgroundColor: "#F23F43", alignItems: "center", justifyContent: "center" } },
             h(RN.Text, { style: { color: "#fff", fontSize: 10, lineHeight: 13, fontWeight: "700" } }, count > 9 ? "9+" : String(count))) : null,
-          avatar ? h(RN.Image, { source: { uri: avatar }, style: { position: "absolute", right: -5, bottom: -5, width: 22, height: 22, borderRadius: 11, borderWidth: 3, borderColor: ring } }) : null) : null,
+          faces.length ? h(RN.View, { style: { position: "absolute", right: -6, bottom: -6, flexDirection: "row" } },
+            // The ring is a wrapper: a border on the Image itself would crop the picture.
+            faces.map((entry, i) => h(RN.View, { key: entry.userId, style: { width: 22, height: 22, borderRadius: 11, marginLeft: i ? -13 : 0, backgroundColor: ring, alignItems: "center", justifyContent: "center" } },
+              h(RN.Image, { source: { uri: userInfo(entry).avatar }, resizeMode: "cover", style: { width: 18, height: 18, borderRadius: 9 } })))) : null) : null,
         rows ? h(Menu, {
           entries: rows,
           onClose: () => setMenu(null),
