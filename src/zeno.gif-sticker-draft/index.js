@@ -5,7 +5,6 @@ const GIF_URL = /^https?:\/\/(?:(?:www\.)?tenor\.com\/view\/|(?:media\d*|c)\.ten
 let cfg = { ...DEFAULT_CFG };
 let input = null;
 const allowed = new Set(); // GIF links already placed in the input bar
-const pending = new Map(); // channelId -> [{ marker, id }]
 
 const calls = []; // shapes only, never message text
 const note = (name, content, ids) => {
@@ -39,25 +38,145 @@ function findMessageActions() {
 
 const flux = (name) => safe(() => valenced.discord.flux.Stores[name]);
 
+const STICKER_FILE = /^sticker-(\d+)\.(png|gif)$/;
+
+// shows the sticker as an attachment; it is swapped for the real sticker on send
 function holdSticker(channelId, id) {
-  if (!input) return false;
-  const marker = `[sticker: ${safe(() => flux("StickersStore").getStickerById(id).name) || id}]`;
-  const draft = safe(() => flux("DraftStore").getDraft(channelId, 0)) || "";
-  const list = (pending.get(channelId) || []).filter((s) => s.marker !== marker);
-  pending.set(channelId, [...list, { marker, id }]);
-  // the sticker picker saves the draft right after this call, so write afterwards
-  setTimeout(() => safe(() => {
-    const before = draft.replace(marker, "").trim();
-    input.setText(before ? `${before} ${marker}` : marker);
-    input.flushPendingDraftSave?.();
-  }), 300);
+  const dispatcher = flux("UserStore")?._dispatcher;
+  if (!dispatcher) return false;
+  const format = safe(() => flux("StickersStore").getStickerById(id).format_type);
+  const ext = format === 4 ? "gif" : "png";
+  // Lottie has no image: this placeholder is replaced by the animation (see thumbnail)
+  const uri = format === 3
+    ? "https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/72x72/1f3f7.png"
+    : `https://cdn.discordapp.com/stickers/${id}.${ext}`;
+  // the sticker picker saves the draft right after this call, so add the file afterwards
+  setTimeout(() => safe(() => dispatcher.dispatch({
+    type: "UPLOAD_ATTACHMENT_ADD_FILES",
+    channelId,
+    draftType: 0,
+    files: [{
+      id: `sticker-${id}-${Date.now()}`, origin: 0, platform: 0,
+      uri, originalUri: uri, mimeType: `image/${ext}`, width: 160, height: 160,
+      filename: `sticker-${id}.${ext}`, playableDuration: 0, createdUsingInAppCamera: false,
+    }],
+  })), 300);
   return true;
+}
+
+// ---------- animated preview for Lottie stickers ----------
+
+let createElement = null; // the original one, taken before patching
+let LottiePreview = null;
+const lottieJson = new Map();
+
+function lottieView() {
+  // registering a native view twice throws, so keep it across plugin restarts
+  return globalThis.__zenoLottieView
+    || (globalThis.__zenoLottieView = safe(() => valenced.react.ReactNative.requireNativeComponent("LottieAnimationView")))
+    || safe(() => valenced.modules.metro.getInitializedModuleExports(8441).default);
+}
+
+function loadLottie(id) {
+  if (!lottieJson.has(id)) {
+    lottieJson.set(id, (async () => {
+      for (const host of ["https://discord.com", "https://cdn.discordapp.com"]) {
+        const res = await fetch(`${host}/stickers/${id}.json`).catch(() => null);
+        const text = res?.ok ? await res.text() : "";
+        if (text.trim().startsWith("{")) {
+          const meta = safe(() => JSON.parse(text)) || {};
+          const fr = Number(meta.fr) || 60;
+          const frames = (Number(meta.op) || 0) - (Number(meta.ip) || 0);
+          return { text, fr, duration: frames > 0 ? (frames / fr) * 1000 : 2000 };
+        }
+      }
+      lottieJson.delete(id);
+      return null;
+    })());
+  }
+  return lottieJson.get(id);
+}
+
+function createPreview() {
+  const React = valenced.react.React;
+  const { View } = valenced.react.ReactNative;
+  const Lottie = lottieView();
+
+  class Boundary extends React.Component {
+    constructor(props) { super(props); this.state = { failed: false }; }
+    static getDerivedStateFromError() { return { failed: true }; }
+    componentDidCatch() {}
+    render() { return this.state.failed ? this.props.fallback : this.props.children; }
+  }
+
+  return function Preview({ stickerId, type, props }) {
+    const [data, setData] = React.useState(null);
+    const [progress, setProgress] = React.useState(0);
+    React.useEffect(() => {
+      let alive = true;
+      setData(null);
+      setProgress(0);
+      loadLottie(stickerId).then((loaded) => { if (alive) setData(loaded); }, () => lottieJson.delete(stickerId));
+      return () => { alive = false; };
+    }, [stickerId]);
+
+    // autoPlay does not animate here, so the progress is driven frame by frame
+    React.useEffect(() => {
+      if (!data) return;
+      const duration = Math.max(200, data.duration);
+      const step = Math.max(16, Math.round(1000 / Math.min(60, Math.max(15, data.fr))));
+      const start = Date.now();
+      let last = 0;
+      let frame = null;
+      const tick = () => {
+        const now = Date.now();
+        if (now - last >= step) {
+          last = now;
+          setProgress(((now - start) % duration) / duration);
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(frame);
+    }, [data]);
+
+    const fallback = createElement(type, props);
+    if (!Lottie || !data) return fallback;
+    const width = props.width || 60;
+    const height = props.height || 60;
+    const box = { width, height, borderRadius: props.borderRadius ?? 12, overflow: "hidden", backgroundColor: "#2B2D31" };
+    return createElement(Boundary, { fallback },
+      createElement(View, { style: [props.style, box] },
+        createElement(Lottie, {
+          style: { width, height },
+          sourceJson: data.text,
+          progress,
+          autoPlay: false,
+          loop: false,
+          resizeMode: "contain",
+          cacheComposition: true,
+          enableSafeModeAndroid: true,
+        })));
+  };
+}
+
+// returns [Preview, props] for the thumbnail of a held Lottie sticker, otherwise null
+function thumbnail(type, props) {
+  const id = typeof props?.fileName === "string" && props.fileName.match(STICKER_FILE)?.[1];
+  if (!id) return null;
+  const name = type?.displayName || type?.name || type?.type?.name || type?.render?.name;
+  if (name !== "ImageThumbnail") return null;
+  if (safe(() => flux("StickersStore").getStickerById(id).format_type) !== 3) return null;
+  LottiePreview = LottiePreview || createPreview();
+  return [LottiePreview, { stickerId: id, type, props }];
 }
 
 function patchInput() {
   const R = valenced.react.ReactJSXRuntime;
   const hook = (args, orig) => {
     const [type, props] = args;
+    const preview = safe(() => thumbnail(type, props));
+    if (preview) return Reflect.apply(orig, R, [...preview, args[2]]);
     const name = type?.displayName || type?.name || type?.type?.name || type?.render?.name;
     if (name === "ChatInput" && props) {
       const ref = props.ref;
@@ -73,7 +192,20 @@ function patchInput() {
     }
     return Reflect.apply(orig, R, args);
   };
-  return [valenced.patcher.instead(R, "jsx", hook), valenced.patcher.instead(R, "jsxs", hook)];
+  const React = valenced.react.React;
+  createElement = React.createElement;
+  const patched = (type, props, ...children) => {
+    const preview = safe(() => thumbnail(type, props));
+    if (preview) return createElement(...preview, ...children);
+    return createElement(type, props, ...children);
+  };
+  const set = (value) => Object.defineProperty(React, "createElement", { configurable: true, writable: true, value });
+  safe(() => set(patched));
+  return [
+    valenced.patcher.instead(R, "jsx", hook),
+    valenced.patcher.instead(R, "jsxs", hook),
+    () => { if (React.createElement === patched) set(createElement); },
+  ];
 }
 
 // Valenced's patcher cannot wrap these functions (proxy error), so replace them by hand
@@ -97,22 +229,22 @@ function replace(obj, key, hook) {
 
 function patchSends(actions) {
   const unpatch = [];
+  const sendStickersNow = actions.sendStickers;
   if (typeof actions.sendMessage === "function") {
     unpatch.push(replace(actions, "sendMessage", (args, orig) => {
       const [channelId, message, wait, options] = args;
-      let content = message?.content ?? "";
-      const ids = options?.stickerIds || message?.stickerIds;
-      note("sendMessage", content, ids);
-      const queued = (pending.get(channelId) || []).filter((s) => content.includes(s.marker));
-      if (queued.length) {
-        for (const s of queued) content = content.replace(s.marker, "");
-        pending.delete(channelId);
-        const stickerIds = queued.map((s) => s.id).slice(0, 3);
-        return orig(channelId, { ...message, content: content.trim() }, wait, { ...options, stickerIds });
-      }
-      // the mobile sticker picker can go straight through sendMessage
-      if (cfg.stickers && !content.trim() && ids?.length === 1 && holdSticker(channelId, ids[0])) {
-        return Promise.resolve();
+      const content = message?.content ?? "";
+      const uploads = options?.attachmentsToUpload || [];
+      note("sendMessage", content, options?.stickerIds);
+      const held = uploads.filter((u) => STICKER_FILE.test(u.filename));
+      if (held.length && sendStickersNow) {
+        const stickerIds = held.slice(0, 3).map((u) => u.filename.match(STICKER_FILE)[1]);
+        const rest = uploads.filter((u) => !held.includes(u));
+        if (rest.length) {
+          return orig(channelId, message, wait, { ...options, stickerIds, attachmentsToUpload: rest });
+        }
+        const { attachmentsToUpload, onAttachmentUploadError, ...next } = options;
+        return sendStickersNow.call(actions, channelId, stickerIds, message, next);
       }
       const url = content.trim();
       if (allowed.delete(url)) return orig(...args);
@@ -204,7 +336,7 @@ function Settings({ api }) {
   return h(ScrollView, { contentContainerStyle: { padding: 16 } },
     h(TableRowGroup, { title: "Intercept" },
       row("gifs", "GIFs", "Put the GIF in the input bar", "GifIcon"),
-      row("stickers", "Stickers", "Put the sticker in the input bar", "StickerIcon")),
+      row("stickers", "Stickers", "Add the sticker as an attachment", "StickerIcon")),
     // hidden diagnostic: long press the empty area under the switches
     h(Pressable, {
       style: { height: 120 },
@@ -230,7 +362,8 @@ exports.default = plugin({
       input = null;
       calls.length = 0;
       allowed.clear();
-      pending.clear();
+      lottieJson.clear();
+      LottiePreview = null;
     });
   },
 });
