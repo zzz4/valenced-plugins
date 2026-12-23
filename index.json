@@ -1,8 +1,8 @@
-{
+﻿{
   "format": 1,
   "name": "Zeno's Plugins",
   "description": "Custom plugins for Valenced.",
-  "icon": "SlashIcon",
+  "icon": "ic_profile_badge_active_developer",
   "plugins": {
     "zeno.game-activity-toggle": {
       "name": "Game Activity Toggle",
