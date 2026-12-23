@@ -37,12 +37,20 @@ function findMessageActions() {
   return [...found];
 }
 
+const flux = (name) => safe(() => valenced.discord.flux.Stores[name]);
+
 function holdSticker(channelId, id) {
-  const sticker = safe(() => valenced.discord.flux.getStore("StickersStore").getStickerById(id));
-  const marker = `[sticker: ${sticker?.name || id}]`;
-  if (!insert(marker)) return false;
+  if (!input) return false;
+  const marker = `[sticker: ${safe(() => flux("StickersStore").getStickerById(id).name) || id}]`;
+  const draft = safe(() => flux("DraftStore").getDraft(channelId, 0)) || "";
   const list = (pending.get(channelId) || []).filter((s) => s.marker !== marker);
   pending.set(channelId, [...list, { marker, id }]);
+  // the sticker picker saves the draft right after this call, so write afterwards
+  setTimeout(() => safe(() => {
+    const before = draft.replace(marker, "").trim();
+    input.setText(before ? `${before} ${marker}` : marker);
+    input.flushPendingDraftSave?.();
+  }), 300);
   return true;
 }
 
@@ -118,10 +126,10 @@ function patchSends(actions) {
   }
   if (typeof actions.sendStickers === "function") {
     unpatch.push(replace(actions, "sendStickers", (args, orig) => {
-      const [channelId, ids, message] = args;
+      const [channelId, ids, message, options] = args;
       note("sendStickers", message?.content, ids);
-      // messages that already carry text (e.g. QuickMessages) are sent as usual
-      if (cfg.stickers && !message?.content && ids?.length === 1 && holdSticker(channelId, ids[0])) {
+      // "sticker_reply" is what QuickMessages sends: leave it alone
+      if (cfg.stickers && options?.location !== "sticker_reply" && ids?.length === 1 && holdSticker(channelId, ids[0])) {
         return Promise.resolve();
       }
       return orig(...args);
