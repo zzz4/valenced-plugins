@@ -1608,20 +1608,15 @@ const getSvg = () => {
 
 function EditIcon({ color }) {
   const h = valenced.react.React.createElement;
-  const RN = valenced.react.ReactNative;
-  const svgMod = getSvg();
-  if (svgMod?.Svg && svgMod?.Path) {
-    // crayon plein, style des icônes Discord
-    return h(
-      svgMod.Svg,
-      { width: 20, height: 20, viewBox: "0 0 24 24" },
-      h(svgMod.Path, {
-        fill: color,
-        d: "M15.3 4.3a2.9 2.9 0 0 1 4.1 0l.3.3a2.9 2.9 0 0 1 0 4.1l-.9.9-4.4-4.4.9-.9zM13 6.6l4.4 4.4-8.3 8.3a2 2 0 0 1-.9.5l-3.6 1a1 1 0 0 1-1.3-1.3l1-3.6a2 2 0 0 1 .5-.9L13 6.6z",
-      })
-    );
-  }
-  return h(RN.Text, { style: { color, fontSize: 13, fontWeight: "700" } }, "\u270E");
+  const { View } = valenced.react.ReactNative;
+  // l'icône crayon de Discord (le module Svg n'est pas toujours trouvé)
+  const Pencil = safe(() => valenced.utils.discord.lookupGeneratedIconComponent("PencilIcon"), null);
+  if (Pencil) return h(Pencil, { size: "sm", color });
+  // secours : crayon dessiné avec des vues
+  return h(View, { style: { width: 20, height: 20, alignItems: "center", justifyContent: "center", transform: [{ rotate: "45deg" }] } },
+    h(View, { style: { width: 6, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: color, marginBottom: 1 } }),
+    h(View, { style: { width: 6, height: 10, backgroundColor: color } }),
+    h(View, { style: { width: 0, height: 0, borderLeftWidth: 3, borderRightWidth: 3, borderTopWidth: 5, borderLeftColor: "transparent", borderRightColor: "transparent", borderTopColor: color } }));
 }
 
 function saveIconCap(slot, comp, props) {
