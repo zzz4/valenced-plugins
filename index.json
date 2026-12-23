@@ -105,13 +105,13 @@
       "description": "Shows what someone recently reacted with: hold one of their messages.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.2.6"
+        "latest": "1.2.7"
       },
       "versions": {
-        "1.2.6": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reaction-tracker@1.2.6.zip",
-          "sha256": "2bbe6e18ebeaed10baae4ed0b9556170cd43ac5f14743aad488566aa95d21834",
-          "size": 20192,
+        "1.2.7": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reaction-tracker@1.2.7.zip",
+          "sha256": "e379e9c45711fed2decf0faa41761677964af4be68aea906a328e78b74b434b2",
+          "size": 20596,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

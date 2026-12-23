@@ -1268,7 +1268,14 @@
       const messages = findModule(v, ['jumpToMessage'])
       if (router && messages) {
         router.transitionToChannel(channelId)
-        messages.jumpToMessage({ channelId: channelId, messageId: messageId, flash: true, jumpType: 'ANIMATED' })
+        // wait for the channel to be on screen, otherwise the flash is lost
+        setTimeout(function () {
+          try {
+            messages.jumpToMessage({ channelId: channelId, messageId: messageId, flash: true, jumpType: 'ANIMATED' })
+          } catch (e) {
+            console.warn('[Reaction Tracker] highlight failed', e)
+          }
+        }, 600)
         return
       }
       const navigation = findModule(v, ['transitionTo', 'replaceWith'])
@@ -1372,20 +1379,44 @@
 
   function findProfileOpener(v) {
     const finders = safeGet(function () { return v.modules.finders })
-    return safeGet(function () {
-      const res = finders.lookupModule(finders.filters.withName('showUserProfileActionSheet'))
-      // lookupModule returns [exports, id], and here the export is a function
-      let hit = Array.isArray(res) ? res[0] : res
-      if (hit && !isFn(hit)) hit = hit.default
-      return isFn(hit) ? hit : null
-    })
+    const tries = [
+      ['showUserProfileActionSheet', function () { return finders.filters.withName('showUserProfileActionSheet') }],
+      ['showUserProfileActionSheet', function () { return finders.filters.withProps('showUserProfileActionSheet') }],
+      ['openUserProfileModal', function () { return finders.filters.withProps('openUserProfileModal') }],
+    ]
+    for (let i = 0; i < tries.length; i++) {
+      const name = tries[i][0]
+      const fn = safeGet(function () {
+        const res = finders.lookupModule(tries[i][1]())
+        // lookupModule returns [exports, id]
+        const mod = Array.isArray(res) ? res[0] : res
+        const hit = [mod, mod && mod[name], mod && mod.default, mod && mod.default && mod.default[name]].find(isFn)
+        return hit ? hit.bind(mod) : null
+      })
+      if (fn) return { fn: fn, how: i + ':' + name }
+    }
+    return null
   }
 
-  function openProfile(v, userId) {
-    const show = findProfileOpener(v)
-    if (!show) return console.warn('[Reaction Tracker] profile function not found')
-    const channelId = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
-    show({ userId: userId, channelId: channelId })
+  async function openProfile(v, userId) {
+    const opener = findProfileOpener(v)
+    if (!opener) {
+      console.warn('[Reaction Tracker] profile function not found')
+      return 'not found'
+    }
+    try {
+      // the profile sheet needs the user to be loaded
+      const loaded = safeGet(function () { return state.deps.UserStore.getUser(userId) })
+      const actions = loaded ? null : findModule(v, ['getUser', 'fetchProfile'])
+      if (actions) await Promise.resolve(actions.getUser(userId)).catch(function () {})
+      const channelId = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
+      await opener.fn({ userId: userId, channelId: channelId })
+      console.log('[Reaction Tracker] profile opened with ' + opener.how)
+      return 'called ' + opener.how
+    } catch (e) {
+      console.warn('[Reaction Tracker] profile failed', e)
+      return 'error ' + opener.how + ': ' + String((e && e.message) || e)
+    }
   }
 
   function guildInfo(link) {
@@ -1567,7 +1598,11 @@
         RN.View,
         { style: { padding: 16, gap: 12 } },
         ui.title(t(v, 'sheetTitle', { user: name }), t(v, 'sheetSub')),
-        ui.mention(name, function () { hide(); openProfile(v, props.userId) }),
+        ui.mention(name, function () {
+          hide()
+          // let this panel finish closing, or it takes the profile down with it
+          setTimeout(function () { openProfile(v, props.userId) }, 400)
+        }),
         ui.label(t(v, 'liveTitle')),
         ui.segmented(WINDOWS, mins[0], mins[1]),
         live.length
@@ -1953,8 +1988,11 @@
         if (typeof globalThis !== 'undefined') {
           globalThis.__rxPluginStop = stopPlugin
           globalThis.__rxPlugin = {
+            profile: function (userId) {
+              return openProfile(v, userId || state.deps.UserStore.getCurrentUser().id)
+            },
             debug: async function () {
-              const out = { version: '1.7.1', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
+              const out = { version: '1.7.2', hasRest: Boolean(ensureDeps(v).RestAPI), subscribed: state.subscribed, menuHook: Boolean(state.unpatchSheet) }
               try {
                 const guildId = state.deps.SelectedGuildStore.getGuildId()
                 const list = searchableChannels(guildId)
@@ -1962,7 +2000,7 @@
                 list.forEach(function (c) { out.channelsByType[c.type] = (out.channelsByType[c.type] || 0) + 1 })
                 out.modules = {
                   router: Boolean(findModule(v, ['transitionToChannel', 'transitionToThread'])),
-                  profile: Boolean(findProfileOpener(v)),
+                  profile: (findProfileOpener(v) || {}).how || false,
                   lastRoutes: state.lastRoutes,
                   userFetch: Boolean(findModule(v, ['getUser', 'fetchProfile'])),
                   jump: Boolean(findModule(v, ['jumpToMessage'])),
