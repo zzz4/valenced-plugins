@@ -1253,7 +1253,13 @@
     }
   }
 
+  // Discord fixes how long one flash lasts, so replay it to keep the message lit
+  const REFLASH_EVERY_MS = 1500
+  const REFLASH_TIMES = 4
+  let jumpSeq = 0
+
   function jumpTo(v, link) {
+    const seq = ++jumpSeq
     const parts = link.split('/channels/')[1].split('/')
     const channelId = parts[1]
     const messageId = parts[2]
@@ -1269,13 +1275,21 @@
       if (router && messages) {
         router.transitionToChannel(channelId)
         // wait for the channel to be on screen, otherwise the flash is lost
-        setTimeout(function () {
+        const flash = function (left) {
+          // a newer jump replaces this one
+          if (seq !== jumpSeq) return
+          // stop replaying if you moved to another channel
+          const current = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
+          if (left < REFLASH_TIMES && current && current !== channelId) return
           try {
             messages.jumpToMessage({ channelId: channelId, messageId: messageId, flash: true, jumpType: 'ANIMATED' })
           } catch (e) {
             console.warn('[Reaction Tracker] highlight failed', e)
+            return
           }
-        }, 600)
+          if (left > 0) setTimeout(function () { flash(left - 1) }, REFLASH_EVERY_MS)
+        }
+        setTimeout(function () { flash(REFLASH_TIMES) }, 600)
         return
       }
       const navigation = findModule(v, ['transitionTo', 'replaceWith'])
@@ -1377,6 +1391,42 @@
     return name
   }
 
+  const PROFILE_NAMES = [
+    'showuserprofile', 'openuserprofile', 'openuserprofilemodal', 'showuserprofilemodal',
+    'showuserprofileactionsheet', 'openuserprofileactionsheet', 'openuserprofilesheet',
+    'showuserprofilesheet', 'openprofile', 'openprofilemodal', 'openprofilesheet', 'showprofile',
+  ]
+  // module ids depend on the Discord build: last resort only
+  const PROFILE_MODULE_IDS = [16273, 16333, 16298, 16334]
+
+  function findProfileOpenerById(v) {
+    const metro = safeGet(function () { return v.modules.metro })
+    const req = [globalThis.__r, globalThis.metroRequire].find(isFn)
+    for (let i = 0; i < PROFILE_MODULE_IDS.length; i++) {
+      const id = PROFILE_MODULE_IDS[i]
+      const exp = safeGet(function () {
+        if (metro && metro.isModuleInitialized(id)) return metro.getInitializedModuleExports(id)
+        return req ? req(id) : null
+      })
+      const roots = [exp, safeGet(function () { return exp.default })]
+      for (let j = 0; j < roots.length; j++) {
+        const root = roots[j]
+        if (!root || (typeof root !== 'object' && !isFn(root))) continue
+        const keys = safeGet(function () { return Object.getOwnPropertyNames(root) }) || []
+        for (let k = 0; k < keys.length; k++) {
+          if (['prototype', 'constructor', 'caller', 'callee', 'arguments'].indexOf(keys[k]) !== -1) continue
+          const val = safeGet(function () { return root[keys[k]] })
+          if (!isFn(val)) continue
+          const names = [keys[k], val.name || ''].map(function (n) { return n.toLowerCase() })
+          if (names.some(function (n) { return PROFILE_NAMES.indexOf(n) !== -1 })) {
+            return { fn: val.bind(root), how: 'metro ' + id + ':' + keys[k] }
+          }
+        }
+      }
+    }
+    return null
+  }
+
   function findProfileOpener(v) {
     const finders = safeGet(function () { return v.modules.finders })
     const tries = [
@@ -1395,7 +1445,7 @@
       })
       if (fn) return { fn: fn, how: i + ':' + name }
     }
-    return null
+    return findProfileOpenerById(v)
   }
 
   async function openProfile(v, userId) {
@@ -1410,7 +1460,11 @@
       const actions = loaded ? null : findModule(v, ['getUser', 'fetchProfile'])
       if (actions) await Promise.resolve(actions.getUser(userId)).catch(function () {})
       const channelId = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
-      await opener.fn({ userId: userId, channelId: channelId })
+      const guildId = safeGet(function () { return v.discord.flux.Stores.SelectedGuildStore.getGuildId() })
+      const payload = { userId: userId }
+      if (guildId) payload.guildId = guildId
+      if (channelId) payload.channelId = channelId
+      await opener.fn(payload)
       console.log('[Reaction Tracker] profile opened with ' + opener.how)
       return 'called ' + opener.how
     } catch (e) {
