@@ -51,8 +51,20 @@ function patchInput() {
   return [valenced.patcher.instead(R, "jsx", hook), valenced.patcher.instead(R, "jsxs", hook)];
 }
 
+// Valenced's patcher cannot wrap these functions (proxy error), so replace them by hand
+function replace(obj, key, hook) {
+  const orig = obj[key];
+  const wrapper = function (...args) { return hook(args, orig); };
+  const set = (value) => {
+    safe(() => { obj[key] = value; });
+    if (obj[key] !== value) Object.defineProperty(obj, key, { configurable: true, writable: true, value });
+  };
+  set(wrapper);
+  return () => { if (obj[key] === wrapper) set(orig); };
+}
+
 function patchSends(actions) {
-  const sendMessage = valenced.patcher.instead(actions, "sendMessage", (args, orig) => {
+  const sendMessage = replace(actions, "sendMessage", (args, orig) => {
     const [channelId, message, wait, options] = args;
     let content = message?.content ?? "";
     const queued = (pending.get(channelId) || []).filter((s) => content.includes(s.marker));
@@ -71,7 +83,7 @@ function patchSends(actions) {
     return Reflect.apply(orig, actions, args);
   });
 
-  const sendStickers = valenced.patcher.instead(actions, "sendStickers", (args, orig) => {
+  const sendStickers = replace(actions, "sendStickers", (args, orig) => {
     const [channelId, ids, message] = args;
     // messages that already carry text (e.g. QuickMessages) are sent as usual
     if (cfg.stickers && !message?.content && ids?.length === 1) {
