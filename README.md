@@ -9,8 +9,14 @@
 </div>
 
 ```text
-https://zzz4.github.io/valenced-plugins/index.json
+[https://zzz4.github.io/valenced-plugins/index.json](https://zzz4.github.io/valenced-plugins/index.json)
 ```
+
+<p align="center">
+  <a href="https://zzz4.github.io/valenced-plugins/assets/open.html">
+    <img src="https://img.shields.io/badge/Open_Valenced-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Open Valenced">
+  </a>
+</p>
 
 <br>
 <div align="center">
