@@ -1180,7 +1180,7 @@ function start() {
   };
 }
 
-return { start, add: addStickerAttachment, ready: () => patched.size > 0, lottiePreview: createPreview };
+return { start, add: addStickerAttachment, ready: () => patched.size > 0, loadLottie, lottieView };
 })();
 
 const getDict = () => I18N[getLang()] || I18N.en;
@@ -1747,23 +1747,39 @@ function PreviewMessage({ content, restApi, textStyle, linkColor }) {
     media.map((u) => h(PreviewMedia, { key: u, url: u, restApi, onReady: (k) => setReady((r) => Object.assign({}, r, { [k]: true })) })));
 }
 
-let LottieSticker = null;
 function PreviewSticker({ id, name, textStyle }) {
   const React = valenced.react.React;
   const { Image, Text, View } = valenced.react.ReactNative;
   const h = React.createElement;
-  const format = safe(() => valenced.discord.flux.Stores.StickersStore.getStickerById(id).format_type, null);
+  const sticker = safe(() => valenced.discord.flux.Stores.StickersStore.getStickerById(id), null);
+  const format = sticker?.format_type;
+  const [lottie, setLottie] = React.useState(null);
   const size = { width: 120, height: 120 };
 
-  if (format === 3) {
-    if (!LottieSticker) LottieSticker = StickerDraft.lottiePreview(h);
-    const Fallback = () => h(View, { style: [size, { alignItems: "center", justifyContent: "center" }] }, h(Text, { style: textStyle }, name));
-    return h(LottieSticker, { stickerId: id, type: Fallback, props: size });
+  // format inconnu (autocollant pas en cache) : on tente aussi le JSON Lottie
+  React.useEffect(() => {
+    let live = true;
+    setLottie(null);
+    if (format === 3 || format == null) {
+      StickerDraft.loadLottie(id, sticker).then((d) => { if (live) setLottie(d); }).catch(() => {});
+    }
+    return () => { live = false; };
+  }, [id, format]);
+
+  const Lottie = lottie ? StickerDraft.lottieView() : null;
+  let visual;
+  if (Lottie) {
+    // lecture par le moteur natif, en boucle
+    visual = h(Lottie, { style: size, sourceJson: lottie.text, autoPlay: true, loop: true, speed: 1, resizeMode: "contain" });
+  } else if (format === 3) {
+    visual = h(View, { style: size });
+  } else {
+    const uri = format === 4
+      ? `https://media.discordapp.net/stickers/${id}.gif`
+      : `https://media.discordapp.net/stickers/${id}.png?passthrough=true`;
+    visual = h(Image, { source: { uri }, resizeMode: "contain", style: size });
   }
-  const uri = format === 4
-    ? `https://media.discordapp.net/stickers/${id}.gif`
-    : `https://media.discordapp.net/stickers/${id}.png?passthrough=true`;
-  return h(Image, { source: { uri }, resizeMode: "contain", style: size });
+  return h(View, { style: { alignSelf: "flex-start", alignItems: "center" } }, visual, h(Text, { style: textStyle }, name));
 }
 
 function startPlugin() {
