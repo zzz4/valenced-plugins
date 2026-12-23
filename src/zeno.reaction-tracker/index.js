@@ -1261,10 +1261,85 @@
     }
   }
 
-  // Discord fixes how long one flash lasts, so replay it to keep the message lit
-  const REFLASH_EVERY_MS = 1500
-  const REFLASH_TIMES = 4
+  // The chat rows are recoloured on their way to the native list
+  const HIGHLIGHT_MS = 3000
   let jumpSeq = 0
+  let endHighlight = null
+
+  function highlight(v, channelId, messageId) {
+    if (endHighlight) endHighlight()
+    const finders = v.modules.finders
+    const RN = v.react.ReactNative
+    const blue = {
+      backgroundColor: RN.processColor('rgba(88,101,242,0.25)'),
+      gutterColor: RN.processColor('#5865f2'),
+    }
+    const targets = []
+    const seen = new Set()
+    const pairs = safeGet(function () { return finders.lookupModules(finders.filters.withProps('updateRows')) }) || []
+    for (const pair of pairs) {
+      const obj = Array.isArray(pair) ? pair[0] : pair
+      if (!obj || seen.has(obj) || !isFn(obj.updateRows)) continue
+      seen.add(obj)
+      const orig = obj.updateRows
+      const hooked = function (...args) {
+        const rows = args[1] && args[1].rows
+        if (Array.isArray(rows)) {
+          args[1] = Object.assign({}, args[1], {
+            rows: rows.map(function (r) {
+              return r && r.message && r.message.id === messageId ? Object.assign({}, r, { backgroundHighlight: blue }) : r
+            }),
+          })
+        }
+        return orig.apply(this, args)
+      }
+      safeGet(function () { obj.updateRows = hooked })
+      if (obj.updateRows === hooked) targets.push({ obj: obj, orig: orig, hooked: hooked })
+    }
+    if (!targets.length) {
+      console.warn('[Reaction Tracker] chat rows not found, no highlight')
+      return
+    }
+
+    // an invisible character in the text, on this phone only, makes the row redraw
+    let original = null
+    let marked = null
+    const current = function () {
+      return safeGet(function () { return v.discord.flux.Stores.MessageStore.getMessage(channelId, messageId) })
+    }
+    const setContent = function (content) {
+      safeGet(function () {
+        v.discord.flux.FluxDispatcher.dispatch({ type: 'MESSAGE_UPDATE', message: { id: messageId, channel_id: channelId, content: content }, log_edit: false })
+      })
+    }
+    const mark = function () {
+      const message = current()
+      if (!message || typeof message.content !== 'string') return
+      original = message.content
+      marked = original + '\u200B'
+      setContent(marked)
+    }
+    // leaves the text alone if the message was really edited meanwhile
+    const unmark = function () {
+      const message = current()
+      if (marked !== null && message && message.content === marked) setContent(original)
+    }
+
+    let startTimer = null
+    let endTimer = null
+    const end = function () {
+      clearTimeout(startTimer)
+      clearTimeout(endTimer)
+      endHighlight = null
+      targets.forEach(function (x) { if (x.obj.updateRows === x.hooked) x.obj.updateRows = x.orig })
+      unmark()
+    }
+    endHighlight = end
+    startTimer = setTimeout(function () {
+      mark()
+      endTimer = setTimeout(end, HIGHLIGHT_MS)
+    }, 700)
+  }
 
   function jumpTo(v, link, afterSettings) {
     const seq = ++jumpSeq
@@ -1284,22 +1359,16 @@
       if (router && messages) {
         router.transitionToChannel(channelId)
         // wait for the channel to be on screen, otherwise the flash is lost
-        const flash = function (left) {
+        setTimeout(function () {
           // a newer jump replaces this one
           if (seq !== jumpSeq) return
-          // stop replaying if you moved to another channel
-          const current = safeGet(function () { return state.deps.SelectedChannelStore.getChannelId() })
-          if (left < REFLASH_TIMES && current && current !== channelId) return
           try {
-            messages.jumpToMessage({ channelId: channelId, messageId: messageId, flash: true, jumpType: 'ANIMATED' })
+            highlight(v, channelId, messageId)
+            messages.jumpToMessage({ channelId: channelId, messageId: messageId, flash: false, jumpType: 'ANIMATED' })
           } catch (e) {
             console.warn('[Reaction Tracker] highlight failed', e)
-            return
           }
-          if (left > 0) setTimeout(function () { flash(left - 1) }, REFLASH_EVERY_MS)
-        }
-        // the chat takes longer to show up after leaving settings
-        setTimeout(function () { flash(REFLASH_TIMES) }, afterSettings ? 1500 : 600)
+        }, afterSettings ? 1500 : 600)
         return
       }
       const navigation = findModule(v, ['transitionTo', 'replaceWith'])
@@ -1809,6 +1878,7 @@
   }
 
   function stopPlugin() {
+    if (endHighlight) endHighlight()
     state.abortScan = true
     state.cancelServer = true
     state.running = false
