@@ -1747,9 +1747,9 @@ function PreviewMessage({ content, restApi, textStyle, linkColor }) {
     media.map((u) => h(PreviewMedia, { key: u, url: u, restApi, onReady: (k) => setReady((r) => Object.assign({}, r, { [k]: true })) })));
 }
 
-function PreviewSticker({ id, name, textStyle }) {
+function PreviewSticker({ id }) {
   const React = valenced.react.React;
-  const { Image, Text, View } = valenced.react.ReactNative;
+  const { Image, View } = valenced.react.ReactNative;
   const h = React.createElement;
   const sticker = safe(() => valenced.discord.flux.Stores.StickersStore.getStickerById(id), null);
   const format = sticker?.format_type;
@@ -1766,11 +1766,31 @@ function PreviewSticker({ id, name, textStyle }) {
     return () => { live = false; };
   }, [id, format]);
 
+  // comme Draft GIF & Stickers : on avance progress image par image
+  const [progress, setProgress] = React.useState(0);
+  React.useEffect(() => {
+    if (!lottie) return;
+    const duration = Math.max(200, lottie.duration);
+    const step = Math.max(16, Math.round(1000 / Math.min(60, Math.max(15, lottie.fr))));
+    const start = Date.now();
+    let last = 0;
+    let frame = null;
+    const tick = () => {
+      const now = Date.now();
+      if (now - last >= step) {
+        last = now;
+        setProgress(((now - start) % duration) / duration);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [lottie]);
+
   const Lottie = lottie ? StickerDraft.lottieView() : null;
   let visual;
   if (Lottie) {
-    // lecture par le moteur natif, en boucle
-    visual = h(Lottie, { style: size, sourceJson: lottie.text, autoPlay: true, loop: true, speed: 1, resizeMode: "contain" });
+    visual = h(Lottie, { style: size, sourceJson: lottie.text, progress, autoPlay: false, loop: false, resizeMode: "contain", cacheComposition: true, enableSafeModeAndroid: true });
   } else if (format === 3) {
     visual = h(View, { style: size });
   } else {
@@ -1779,7 +1799,7 @@ function PreviewSticker({ id, name, textStyle }) {
       : `https://media.discordapp.net/stickers/${id}.png?passthrough=true`;
     visual = h(Image, { source: { uri }, resizeMode: "contain", style: size });
   }
-  return h(View, { style: { alignSelf: "flex-start", alignItems: "center" } }, visual, h(Text, { style: textStyle }, name));
+  return h(View, { style: { alignSelf: "flex-start" } }, visual);
 }
 
 function startPlugin() {
@@ -2477,10 +2497,6 @@ function startPlugin() {
       const me = safe(() => Stores.UserStore.getCurrentUser(), null);
       const myName = me?.globalName || me?.username || "";
       const avatar = safe(() => me.getAvatarURL(null, 80), null);
-      const stickers = {};
-      for (const part of pendingCombo.parts || []) {
-        for (const st of part?.stickers || []) if (st?.id != null) stickers[String(st.id)] = st.name;
-      }
 
       return h(Fragment, null,
         label(channelLabel ? t.confirmToChannel(channelLabel) : pendingCombo.name, h(Text, { style: txt(muted, 13, "500") }, t.confirmMsgCount(payloads.length))),
@@ -2495,7 +2511,7 @@ function startPlugin() {
                 p.content ? h(PreviewMessage, { content: p.content, restApi: restApiSafe(), linkColor: link, textStyle: txt(fg, 15, "400", { lineHeight: 20 }) }) : null,
                 (p.sticker_ids || []).map((sid) =>
                   h(SafeBox, { key: String(sid) },
-                    h(PreviewSticker, { id: String(sid), name: stickers[String(sid)] || "Sticker", textStyle: txt(muted, 12, "400") }))))))))),
+                    h(PreviewSticker, { id: String(sid) }))))))))),
         footer(
           button(t.cancel(), goBack),
           button(t.confirmSendBtn(), () => { const target = pendingCombo; closeModal(); triggerShortcut(target, channelId); }, "primary")));
