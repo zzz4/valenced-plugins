@@ -16,7 +16,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <p align="center">
   <a href="https://zzz4.github.io/valenced-plugins/assets/open.html">
-    <img src="assets/readme/copy&open-discord.svg" alt="Open Discord" width="240">
+    <img src="assets/readme/copy&open-discord.svg" alt="Copy &amp; Open Valenced" width="255">
   </a>
 </p>
 
