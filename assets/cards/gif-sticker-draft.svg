@@ -1,10 +1,114 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 104" width="440" height="104" role="img" aria-label="GIF &amp; Sticker Draft: Holds GIFs and stickers before sending">
-<rect x=".5" y=".5" width="439" height="103" rx="16" fill="#2B2D31" stroke="#3F4147" />
-<rect x="20" y="28" width="48" height="48" rx="16" fill="#5865F2" />
-<g transform="translate(30 38) scale(1.1667)" fill="#FFFFFF">
-  <path fill-rule="evenodd" d="M6.2 2H17.8A4.2 4.2 0 0 1 22 6.2V13.7A0.6 0.6 0 0 1 21.4 14.3H19.9A5.6 5.6 0 0 0 14.3 19.9V21.4A0.6 0.6 0 0 1 13.7 22H6.2A4.2 4.2 0 0 1 2 17.8V6.2A4.2 4.2 0 0 1 6.2 2ZM5.05 8.7A1.75 1.75 0 1 0 8.55 8.7A1.75 1.75 0 1 0 5.05 8.7ZM15.45 8.7A1.75 1.75 0 1 0 18.95 8.7A1.75 1.75 0 1 0 15.45 8.7ZM16.55 13.38A5.55 5.55 0 0 1 7.45 13.38A1.05 1.05 0 0 1 9.17 12.18A3.45 3.45 0 0 0 14.83 12.18A1.05 1.05 0 0 1 16.55 13.38Z" />
-  <path d="M16.2 21.55V19.9A3.7 3.7 0 0 1 19.9 16.2H21.55A0.45 0.45 0 0 1 21.87 16.97Q19.8 19.8 16.97 21.87A0.45 0.45 0 0 1 16.2 21.55Z" />
-</g>
-<g font-family="gg sans,Segoe UI,Helvetica,Arial,sans-serif"><text x="84" y="47" font-size="18" font-weight="700" fill="#F2F3F5">GIF &amp; Sticker Draft</text>
-<text x="84" y="71" font-size="14" fill="#B5BAC1">Holds GIFs and stickers before sending</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 236" width="440" height="236" role="img" aria-label="GIF &amp; Sticker Draft: Holds GIFs and stickers before sending" font-family="gg sans,Segoe UI,Helvetica,Arial,sans-serif">
+  <defs>
+    <clipPath id="gsd-earL">
+      <rect x="14.6" y="39.1" width="10.2" height="14.2" rx="3.8" />
+    </clipPath>
+    <clipPath id="gsd-earR">
+      <rect x="75.2" y="39.1" width="10.2" height="14.2" rx="3.8" />
+    </clipPath>
+    <clipPath id="gsd-head">
+      <path d="M50 25.5C65.5 25.5 73.5 26.6 76 30.8C78.2 34.4 78.6 40.5 78.3 46.5C77.9 52.8 76.9 56.8 73.8 59.4C70.4 62.2 62.8 62.8 50 62.8C37.2 62.8 29.6 62.2 26.2 59.4C23.1 56.8 22.1 52.8 21.7 46.5C21.4 40.5 21.8 34.4 24 30.8C26.5 26.6 34.5 25.5 50 25.5Z" />
+    </clipPath>
+    <clipPath id="gsd-snout">
+      <path d="M50 39.4C58 39.4 61.5 40.4 62.6 43C63.5 45.2 63.5 51.2 62.6 53.6C61.4 56.3 57.5 57.2 50 57.2C42.5 57.2 38.6 56.3 37.4 53.6C36.5 51.2 36.5 45.2 37.4 43C38.5 40.4 42 39.4 50 39.4Z" />
+    </clipPath>
+    <clipPath id="gsd-body">
+      <path d="M40.2 60.5C37 65.5 36.4 71.8 38 76.5C39.6 81 44 82.8 50 82.8C56 82.8 60.4 81 62 76.5C63.6 71.8 63 65.5 59.8 60.5Z" />
+    </clipPath>
+    <clipPath id="gsd-leaf">
+      <path d="M38.2 9.4C39.2 8.7 40.3 9.4 40.1 10.9C40 11.9 40.2 12.6 41.2 12.8C43.6 13.3 46.8 14.3 49.4 16.2C50.7 13.6 50.8 9.2 48.8 5.8C53.2 7.5 56.6 11.8 57.6 16.4C58.2 19.1 56.4 21.1 53.5 21.5C49.5 22.1 45 21.8 41.6 19.7C40.1 18.8 39.8 17.5 40.1 16.3C39.2 15.2 37.9 13.5 37.4 11.8C37.1 10.7 37.4 9.9 38.2 9.4Z" />
+    </clipPath>
+    <linearGradient id="gsd-armR" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8FA8FF" />
+      <stop offset="100%" stop-color="#7290F0" />
+    </linearGradient>
+    <linearGradient id="gsd-earR-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8FA8FF" />
+      <stop offset="100%" stop-color="#7391F2" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="440" height="236" rx="16" fill="#2B2D31" />
+  <rect x="8" y="8" width="424" height="150" rx="11" fill="#1E1F22" />
+  <rect x="44" y="22" width="86" height="70" rx="10" fill="#2B2D31" />
+  <text x="87" y="64" font-size="20" font-weight="800" fill="#F2F3F5" text-anchor="middle">GIF</text>
+  <rect x="142" y="22" width="70" height="70" rx="10" fill="#2B2D31" />
+  <g transform="translate(141.5 23) scale(0.71)" stroke-linejoin="round" stroke-linecap="round">
+    
+    <ellipse cx="50" cy="90.5" rx="19" ry="3.2" fill="#000000" opacity="0.28" />
+    
+    <path d="M42.6 79.5V85.3C42.6 86.7 40.2 87.3 40.4 89C40.6 90.6 43.8 91.1 46.8 90.7C49.3 90.4 50 89.2 50 87.2V79.5Z" fill="#8FA8FF" stroke="#000000" stroke-width="2" />
+    <path d="M57.4 79.5V85.3C57.4 86.7 59.8 87.3 59.6 89C59.4 90.6 56.2 91.1 53.2 90.7C50.7 90.4 50 89.2 50 87.2V79.5Z" fill="#7D9AF4" stroke="#000000" stroke-width="2" />
+    
+    <path d="M40.5 61.5C36 63.8 31.8 69.8 31.3 74.2C30.9 77 33 78.6 35.4 77.6C37.8 76.6 39.8 73.5 41.8 70Z" fill="#8FA8FF" stroke="#000000" stroke-width="2" />
+    <path d="M59.5 61.5C64 63.8 68.2 69.8 68.7 74.2C69.1 77 67 78.6 64.6 77.6C62.2 76.6 60.2 73.5 58.2 70Z" fill="url(#gsd-armR)" stroke="#000000" stroke-width="2" />
+    
+    <g clip-path="url(#gsd-body)">
+      <rect x="35" y="59" width="30" height="25" fill="#8FA8FF" />
+      <path d="M56 60C59 66 59 73.5 56 79C54 81.6 51.2 82.6 48 82.8H66V60Z" fill="#6E8CF0" />
+    </g>
+    <path d="M40.2 60.5C37 65.5 36.4 71.8 38 76.5C39.6 81 44 82.8 50 82.8C56 82.8 60.4 81 62 76.5C63.6 71.8 63 65.5 59.8 60.5Z" fill="none" stroke="#000000" stroke-width="2" />
+    
+    <rect x="11.5" y="36" width="16" height="20.5" rx="6.5" fill="#8FA8FF" stroke="#000000" stroke-width="2" />
+    <g clip-path="url(#gsd-earL)">
+      <rect x="14" y="38.5" width="12" height="15.5" fill="#C6D3FC" />
+      <rect x="14" y="49.8" width="12" height="4.5" fill="#8FA8FF" />
+      <path d="M14 49.8H26" fill="none" stroke="#000000" stroke-width="1.2" />
+    </g>
+    <rect x="14.6" y="39.1" width="10.2" height="14.2" rx="3.8" fill="none" stroke="#000000" stroke-width="1.3" />
+    <rect x="72.5" y="36" width="16" height="20.5" rx="6.5" fill="url(#gsd-earR-grad)" stroke="#000000" stroke-width="2" />
+    <g clip-path="url(#gsd-earR)">
+      <rect x="74" y="38.5" width="12" height="15.5" fill="#C6D3FC" />
+      <rect x="74" y="49.8" width="12" height="4.5" fill="#7D9AF4" />
+      <path d="M74 49.8H86" fill="none" stroke="#000000" stroke-width="1.2" />
+    </g>
+    <rect x="75.2" y="39.1" width="10.2" height="14.2" rx="3.8" fill="none" stroke="#000000" stroke-width="1.3" />
+    
+    <g clip-path="url(#gsd-head)">
+      <rect x="20" y="24" width="60" height="40" fill="#8FA8FF" />
+      <path d="M66 25C72.2 31.5 73.5 42 71.2 52C69.4 58.6 64 61.8 56 62.8H80V25Z" fill="#6E8CF0" />
+    </g>
+    <path d="M50 25.5C65.5 25.5 73.5 26.6 76 30.8C78.2 34.4 78.6 40.5 78.3 46.5C77.9 52.8 76.9 56.8 73.8 59.4C70.4 62.2 62.8 62.8 50 62.8C37.2 62.8 29.6 62.2 26.2 59.4C23.1 56.8 22.1 52.8 21.7 46.5C21.4 40.5 21.8 34.4 24 30.8C26.5 26.6 34.5 25.5 50 25.5Z" fill="none" stroke="#000000" stroke-width="2" />
+    
+    <path d="M27.5 31.2Q30.8 28.8 34.5 29.5" fill="none" stroke="#000000" stroke-width="1.2" />
+    <path d="M65.5 29.5Q69.2 28.8 72.5 31.2" fill="none" stroke="#000000" stroke-width="1.2" />
+    
+    <ellipse cx="31.2" cy="44.2" rx="3.4" ry="2.8" fill="#000000" />
+    <ellipse cx="68.8" cy="44.2" rx="3.4" ry="2.8" fill="#000000" />
+    
+    <g clip-path="url(#gsd-snout)">
+      <rect x="36" y="38.5" width="28" height="20" fill="#CCD9FE" />
+      <path d="M43 39C40 43.5 40 52.5 43.5 57.5H36V39Z" fill="#AFC1F4" />
+    </g>
+    <path d="M50 39.4C58 39.4 61.5 40.4 62.6 43C63.5 45.2 63.5 51.2 62.6 53.6C61.4 56.3 57.5 57.2 50 57.2C42.5 57.2 38.6 56.3 37.4 53.6C36.5 51.2 36.5 45.2 37.4 43C38.5 40.4 42 39.4 50 39.4Z" fill="none" stroke="#000000" stroke-width="1.5" />
+    <ellipse cx="44.2" cy="51.6" rx="2.65" ry="1.6" fill="#4D70D8" />
+    <ellipse cx="55.8" cy="51.6" rx="2.65" ry="1.6" fill="#4D70D8" />
+    
+    <g transform="translate(-2.5 0)">
+      <g clip-path="url(#gsd-leaf)">
+        <rect x="36" y="5" width="23" height="18" fill="#8BF719" />
+        <path d="M39.5 13.2C43 13.8 46.8 14.7 50.2 16.6L49.2 19.2C45.5 17.8 42.3 17.2 40.2 16.5Z" fill="#1FC20B" />
+        <path d="M48.8 5.8C52 8.8 54 13.2 53.7 21.5L51.2 21.6C51.6 14.5 50.4 9.5 48.8 5.8Z" fill="#A5FF2E" opacity="0.65" />
+      </g>
+      <path d="M38.2 9.4C39.2 8.7 40.3 9.4 40.1 10.9C40 11.9 40.2 12.6 41.2 12.8C43.6 13.3 46.8 14.3 49.4 16.2C50.7 13.6 50.8 9.2 48.8 5.8C53.2 7.5 56.6 11.8 57.6 16.4C58.2 19.1 56.4 21.1 53.5 21.5C49.5 22.1 45 21.8 41.6 19.7C40.1 18.8 39.8 17.5 40.1 16.3C39.2 15.2 37.9 13.5 37.4 11.8C37.1 10.7 37.4 9.9 38.2 9.4Z" fill="none" stroke="#000000" stroke-width="1.35" />
+      <path d="M40.3 13.4C43.5 14.2 46.8 16.8 48.5 21.4" fill="none" stroke="#000000" stroke-width="1.1" />
+      <path d="M48.8 5.8C52.6 9.8 54.8 15.2 54.1 21.3" fill="none" stroke="#000000" stroke-width="1.1" />
+    </g>
+  </g>
+  <circle cx="128" cy="26" r="10" fill="#4E5058" />
+  <text x="128" y="30" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">×</text>
+  <circle cx="210" cy="26" r="10" fill="#4E5058" />
+  <text x="210" y="30" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">×</text>
+  <rect x="44" y="108" width="352" height="36" rx="18" fill="#383A40" />
+  <text x="62" y="131" font-size="13" font-weight="400" fill="#F2F3F5">look at this</text>
+  <circle cx="374" cy="126" r="14" fill="#5865F2" />
+  <text x="374" y="131" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">➤</text>
+  <rect x="20" y="175" width="44" height="44" rx="14" fill="#5865F2" />
+
+    <g transform="translate(28 183) scale(1.1667)" fill="#FFFFFF">
+      <path fill-rule="evenodd" d="M6.2 2H17.8A4.2 4.2 0 0 1 22 6.2V13.7A0.6 0.6 0 0 1 21.4 14.3H19.9A5.6 5.6 0 0 0 14.3 19.9V21.4A0.6 0.6 0 0 1 13.7 22H6.2A4.2 4.2 0 0 1 2 17.8V6.2A4.2 4.2 0 0 1 6.2 2ZM5.05 8.7A1.75 1.75 0 1 0 8.55 8.7A1.75 1.75 0 1 0 5.05 8.7ZM15.45 8.7A1.75 1.75 0 1 0 18.95 8.7A1.75 1.75 0 1 0 15.45 8.7ZM16.55 13.38A5.55 5.55 0 0 1 7.45 13.38A1.05 1.05 0 0 1 9.17 12.18A3.45 3.45 0 0 0 14.83 12.18A1.05 1.05 0 0 1 16.55 13.38Z" />
+      <path d="M16.2 21.55V19.9A3.7 3.7 0 0 1 19.9 16.2H21.55A0.45 0.45 0 0 1 21.87 16.97Q19.8 19.8 16.97 21.87A0.45 0.45 0 0 1 16.2 21.55Z" />
+    </g>
+
+  <text x="78" y="194" font-size="18" font-weight="700" fill="#F2F3F5">GIF &amp; Sticker Draft</text>
+  <text x="78" y="214" font-size="14" font-weight="400" fill="#B5BAC1">Holds GIFs and stickers before sending</text>
 </svg>
