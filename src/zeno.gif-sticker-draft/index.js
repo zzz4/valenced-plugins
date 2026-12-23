@@ -4,9 +4,14 @@ const GIF_URL = /^https?:\/\/(?:(?:www\.)?tenor\.com\/view\/|(?:media\d*|c)\.ten
 
 let cfg = { ...DEFAULT_CFG };
 let input = null;
-let lastEvent = "Nothing intercepted yet";
 const allowed = new Set(); // GIF links already placed in the input bar
 const pending = new Map(); // channelId -> [{ marker, id }]
+
+const calls = []; // shapes only, never message text
+const note = (name, content, ids) => {
+  calls.unshift(`${name}: text=${content ? "yes" : "no"} stickers=${ids?.length || 0}`);
+  calls.length = Math.min(calls.length, 8);
+};
 
 const safe = (fn) => { try { return fn(); } catch { return null; } };
 
@@ -22,11 +27,23 @@ function insert(text) {
 
 function findMessageActions() {
   const f = valenced.modules.finders;
-  for (const pair of f.lookupModules(f.filters.withProps("sendMessage", "sendStickers"))) {
-    const mod = pair[0]?.sendMessage ? pair[0] : pair[0]?.default;
-    if (mod?.sendMessage && mod?.sendStickers) return mod;
+  const found = new Set();
+  for (const key of ["sendMessage", "sendStickers"]) {
+    for (const pair of f.lookupModules(f.filters.withProps(key))) {
+      const mod = typeof pair[0]?.[key] === "function" ? pair[0] : pair[0]?.default;
+      if (typeof mod?.[key] === "function") found.add(mod);
+    }
   }
-  return null;
+  return [...found];
+}
+
+function holdSticker(channelId, id) {
+  const sticker = safe(() => valenced.discord.flux.getStore("StickersStore").getStickerById(id));
+  const marker = `[sticker: ${sticker?.name || id}]`;
+  if (!insert(marker)) return false;
+  const list = (pending.get(channelId) || []).filter((s) => s.marker !== marker);
+  pending.set(channelId, [...list, { marker, id }]);
+  return true;
 }
 
 function patchInput() {
@@ -64,66 +81,97 @@ function replace(obj, key, hook) {
 }
 
 function patchSends(actions) {
-  const sendMessage = replace(actions, "sendMessage", (args, orig) => {
-    const [channelId, message, wait, options] = args;
-    let content = message?.content ?? "";
-    const queued = (pending.get(channelId) || []).filter((s) => content.includes(s.marker));
-    if (queued.length) {
-      for (const s of queued) content = content.replace(s.marker, "");
-      pending.delete(channelId);
-      const stickerIds = queued.map((s) => s.id).slice(0, 3);
-      return Reflect.apply(orig, actions, [channelId, { ...message, content: content.trim() }, wait, { ...options, stickerIds }]);
-    }
-    const url = content.trim();
-    if (cfg.gifs && GIF_URL.test(url) && !allowed.has(url) && insert(url + " ")) {
-      allowed.add(url);
-      lastEvent = "GIF placed in the input bar";
-      return Promise.resolve();
-    }
-    return Reflect.apply(orig, actions, args);
-  });
-
-  const sendStickers = replace(actions, "sendStickers", (args, orig) => {
-    const [channelId, ids, message] = args;
-    // messages that already carry text (e.g. QuickMessages) are sent as usual
-    if (cfg.stickers && !message?.content && ids?.length === 1) {
-      const id = ids[0];
-      const sticker = safe(() => valenced.discord.flux.getStore("StickersStore").getStickerById(id));
-      const marker = `[sticker: ${sticker?.name || id}]`;
-      if (insert(marker)) {
-        const list = (pending.get(channelId) || []).filter((s) => s.marker !== marker);
-        pending.set(channelId, [...list, { marker, id }]);
-        lastEvent = "Sticker placed in the input bar";
+  const unpatch = [];
+  if (typeof actions.sendMessage === "function") {
+    unpatch.push(replace(actions, "sendMessage", (args, orig) => {
+      const [channelId, message, wait, options] = args;
+      let content = message?.content ?? "";
+      const ids = options?.stickerIds || message?.stickerIds;
+      note("sendMessage", content, ids);
+      const queued = (pending.get(channelId) || []).filter((s) => content.includes(s.marker));
+      if (queued.length) {
+        for (const s of queued) content = content.replace(s.marker, "");
+        pending.delete(channelId);
+        const stickerIds = queued.map((s) => s.id).slice(0, 3);
+        return Reflect.apply(orig, actions, [channelId, { ...message, content: content.trim() }, wait, { ...options, stickerIds }]);
+      }
+      // the mobile sticker picker can go straight through sendMessage
+      if (cfg.stickers && !content.trim() && ids?.length === 1 && holdSticker(channelId, ids[0])) {
         return Promise.resolve();
       }
-    }
-    return Reflect.apply(orig, actions, args);
-  });
-  return [sendMessage, sendStickers];
+      const url = content.trim();
+      if (cfg.gifs && GIF_URL.test(url) && !allowed.has(url) && insert(url + " ")) {
+        allowed.add(url);
+        return Promise.resolve();
+      }
+      return Reflect.apply(orig, actions, args);
+    }));
+  }
+  if (typeof actions.sendStickers === "function") {
+    unpatch.push(replace(actions, "sendStickers", (args, orig) => {
+      const [channelId, ids, message] = args;
+      note("sendStickers", message?.content, ids);
+      // messages that already carry text (e.g. QuickMessages) are sent as usual
+      if (cfg.stickers && !message?.content && ids?.length === 1 && holdSticker(channelId, ids[0])) {
+        return Promise.resolve();
+      }
+      return Reflect.apply(orig, actions, args);
+    }));
+  }
+  return unpatch;
+}
+
+function offerDisable() {
+  valenced.react.ReactNative.Alert.alert(
+    "GIF & Sticker Draft",
+    "Everything is turned off, so the plugin does nothing. Disable it instead?",
+    [
+      { text: "Keep it", style: "cancel" },
+      {
+        text: "Disable plugin",
+        style: "destructive",
+        onPress: () => safe(() => valenced.modules.native.callNativeMethod(
+          "valenced.plugins.setEnabled", ["zeno.gif-sticker-draft", false, false])),
+      },
+    ]);
 }
 
 function Settings({ api }) {
   const React = valenced.react.React;
   const h = React.createElement;
-  const { View, Text, Switch } = valenced.react.ReactNative;
+  const { ScrollView, Pressable, Alert } = valenced.react.ReactNative;
+  const { TableRowGroup, TableSwitchRow, TableRow } = valenced.discord.design.Design;
   const [, setTick] = React.useState(0);
   api.jsonStorage.use();
-  const row = (key, label) =>
-    h(View, { style: { flexDirection: "row", alignItems: "center", padding: 16 } },
-      h(Text, { style: { flex: 1, color: "#F2F3F5", fontSize: 16 } }, label),
-      h(Switch, {
-        value: cfg[key],
-        onValueChange: (v) => {
-          cfg = { ...cfg, [key]: v };
-          safe(() => api.jsonStorage.set(cfg));
-          setTick((n) => n + 1);
-        },
-      }));
-  return h(View, null,
-    row("gifs", "Hold GIFs"),
-    row("stickers", "Hold stickers"),
-    h(Text, { style: { color: "#B5BAC1", padding: 16 } },
-      `${lastEvent}. Input bar ${input ? "found" : "not found, open a chat first"}.`));
+  // on leaving the settings page
+  React.useEffect(() => () => {
+    if (!cfg.gifs && !cfg.stickers) setTimeout(offerDisable, 300);
+  }, []);
+
+  const row = (key, label, subLabel, icon) => {
+    const source = safe(() => valenced.assets.getAssetIdByName(icon));
+    return h(TableSwitchRow, {
+      label,
+      subLabel,
+      icon: source ? h(TableRow.Icon, { source }) : undefined,
+      value: cfg[key],
+      onValueChange: (v) => {
+        cfg = { ...cfg, [key]: v };
+        safe(() => api.jsonStorage.set(cfg));
+        setTick((n) => n + 1);
+      },
+    });
+  };
+
+  return h(ScrollView, { contentContainerStyle: { padding: 16 } },
+    h(TableRowGroup, { title: "Intercept" },
+      row("gifs", "GIFs", "Put the GIF in the input bar", "GifIcon"),
+      row("stickers", "Stickers", "Put the sticker in the input bar", "StickerIcon")),
+    // hidden diagnostic: long press the empty area under the switches
+    h(Pressable, {
+      style: { height: 120 },
+      onLongPress: () => Alert.alert("Last calls", calls.join("\n") || "None"),
+    }));
 }
 
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
@@ -137,13 +185,12 @@ exports.default = plugin({
     if (loaded?.then) loaded.then(apply).catch(() => {});
     else apply(loaded);
 
-    const actions = findMessageActions();
-    const unpatch = [...patchInput(), ...(actions ? patchSends(actions) : [])];
-    if (!actions) lastEvent = "Message functions not found";
+    const unpatch = [...patchInput(), ...findMessageActions().flatMap(patchSends)];
 
     cleanup(() => {
       unpatch.forEach((fn) => safe(fn));
       input = null;
+      calls.length = 0;
       allowed.clear();
       pending.clear();
     });
