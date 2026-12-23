@@ -12,7 +12,12 @@
 https://zzz4.github.io/valenced-plugins/index.json
 ```
 
-<h2 align="center">Plugins <sup>10</sup></h2>
+<br>
+<div align="center">
+  <img src="assets/plugins-header.svg" alt="Plugins (10)" width="100%">
+</div>
+<br>
+
 
 <p align="center">
   <a href="src/zeno.reply-ping-highlight/README.md"><img src="assets/cards/always-ping.svg" alt="Always Ping Replies" width="49%"></a>&nbsp;<a href="src/zeno.quick-messages/README.md"><img src="assets/cards/quickmessages.svg" alt="QuickMessages" width="49%"></a>
