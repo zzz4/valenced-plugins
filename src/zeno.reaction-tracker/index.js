@@ -1236,7 +1236,7 @@
   }
 
   // Settings is a screen of the root navigator, not only a modal
-  function closeSettings(v) {
+  function closeSettings(v, done) {
     safeGet(function () { findModule(v, ['popAllModals', 'pushModal']).popAllModals() })
     try {
       const ref = findModule(v, ['getRootNavigationRef']).getRootNavigationRef()
@@ -1247,9 +1247,17 @@
       }
       state.lastRoutes = names
       if (root.index > 0) ref.dispatch({ type: 'POP_TO_TOP' })
-      else if (ref.canGoBack()) ref.goBack()
+      // settings pages are nested: one goBack only leaves the last one
+      const back = function (left) {
+        if (left > 0 && safeGet(function () { return ref.canGoBack() })) {
+          safeGet(function () { ref.goBack() })
+          setTimeout(function () { back(left - 1) }, 100)
+        } else done()
+      }
+      back(8)
     } catch (e) {
       console.warn('[Reaction Tracker] could not close settings', e)
+      done()
     }
   }
 
@@ -1258,16 +1266,17 @@
   const REFLASH_TIMES = 4
   let jumpSeq = 0
 
-  function jumpTo(v, link) {
+  function jumpTo(v, link, afterSettings) {
     const seq = ++jumpSeq
     const parts = link.split('/channels/')[1].split('/')
     const channelId = parts[1]
     const messageId = parts[2]
     if (state.fromSettings) {
       state.fromSettings = false
-      closeSettings(v)
-      // let the screen close before moving to the message
-      return setTimeout(function () { jumpTo(v, link) }, 400)
+      // let the screens close before moving to the message
+      return closeSettings(v, function () {
+        setTimeout(function () { jumpTo(v, link, true) }, 400)
+      })
     }
     try {
       const router = findModule(v, ['transitionToChannel', 'transitionToThread'])
@@ -1289,7 +1298,8 @@
           }
           if (left > 0) setTimeout(function () { flash(left - 1) }, REFLASH_EVERY_MS)
         }
-        setTimeout(function () { flash(REFLASH_TIMES) }, 600)
+        // the chat takes longer to show up after leaving settings
+        setTimeout(function () { flash(REFLASH_TIMES) }, afterSettings ? 1500 : 600)
         return
       }
       const navigation = findModule(v, ['transitionTo', 'replaceWith'])
@@ -1853,25 +1863,30 @@
       return function () { state.uiListeners.delete(rerender) }
     }, [])
 
-    const toggle = function (key, title, sub) {
-      return h(
-        RN.View,
-        { style: { flexDirection: 'row', alignItems: 'center', gap: 12 } },
-        h(
-          RN.View,
-          { style: { flex: 1, gap: 2 } },
-          h(RN.Text, { style: { color: ui.c.text, fontSize: 15, fontWeight: '600' } }, t(v, title)),
-          ui.note(t(v, sub))
-        ),
-        h(RN.Switch, {
-          value: state.config[key],
-          onValueChange: function (value) {
-            const patch = {}
-            patch[key] = value
-            updateConfig(v, patch)
-          },
-        })
-      )
+    const Design = v.discord.design.Design
+    // first icon name this Discord build knows, or no icon
+    const icon = function (names) {
+      const Icon = safeGet(function () { return Design.TableRow.Icon })
+      if (!Icon) return undefined
+      for (let i = 0; i < names.length; i++) {
+        const source = safeGet(function () { return v.assets.getAssetIdByName(names[i]) })
+        if (source) return h(Icon, { source: source })
+      }
+      return undefined
+    }
+    const toggle = function (key, title, sub, icons) {
+      return h(Design.TableSwitchRow, {
+        key: key,
+        icon: icon(icons),
+        label: t(v, title),
+        subLabel: t(v, sub),
+        value: Boolean(state.config[key]),
+        onValueChange: function (value) {
+          const patch = {}
+          patch[key] = value
+          updateConfig(v, patch)
+        },
+      })
     }
     const choice = function (key, options) {
       return ui.segmented(options, state.config[key], function (value) {
@@ -1907,11 +1922,13 @@
       ui.title(t(v, state.subscribed && state.config.trackLive ? 'status_on' : 'status_off'), t(v, 'seen', { n: state.events.length })),
 
       section('secSettings'),
-      ui.card(
-        toggle('trackLive', 'live', 'liveSub'),
-        toggle('persistHistory', 'keep', 'keepSub'),
-        toggle('ignoreBots', 'ignoreBots', 'ignoreBotsSub'),
-        toggle('ignoreSelf', 'ignoreSelf', 'ignoreSelfSub')
+      h(
+        Design.TableRowGroup,
+        null,
+        toggle('trackLive', 'live', 'liveSub', ['ReactionIcon', 'ic_add_reaction']),
+        toggle('persistHistory', 'keep', 'keepSub', ['ClockIcon', 'ic_clock']),
+        toggle('ignoreBots', 'ignoreBots', 'ignoreBotsSub', ['RobotIcon', 'ic_robot_24px']),
+        toggle('ignoreSelf', 'ignoreSelf', 'ignoreSelfSub', ['UserIcon', 'ic_profile_24px'])
       ),
       ui.label(t(v, 'history')),
       choice('retentionHours', [[1, '1 h'], [6, '6 h'], [24, '24 h']]),
