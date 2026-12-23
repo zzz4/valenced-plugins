@@ -1277,6 +1277,8 @@
     }
     const targets = []
     const seen = new Set()
+    // the hook may stay in place if something else wrapped it, so it also gets switched off
+    let active = true
     const pairs = safeGet(function () { return finders.lookupModules(finders.filters.withProps('updateRows')) }) || []
     for (const pair of pairs) {
       const obj = Array.isArray(pair) ? pair[0] : pair
@@ -1285,7 +1287,7 @@
       const orig = obj.updateRows
       const hooked = function (...args) {
         const rows = args[1] && args[1].rows
-        if (Array.isArray(rows)) {
+        if (active && Array.isArray(rows)) {
           args[1] = Object.assign({}, args[1], {
             rows: rows.map(function (r) {
               return r && r.message && r.message.id === messageId ? Object.assign({}, r, { backgroundHighlight: blue }) : r
@@ -1337,6 +1339,7 @@
       clearTimeout(startTimer)
       clearTimeout(endTimer)
       endHighlight = null
+      active = false
       targets.forEach(function (x) { if (x.obj.updateRows === x.hooked) x.obj.updateRows = x.orig })
       unmark()
     }
