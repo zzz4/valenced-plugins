@@ -22,7 +22,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 
 <br>
 <div align="center">
-  <picture><img src="assets/plugins-header.svg" alt="Plugins (10)" width="325"></picture>
+  <picture><source media="(max-width: 600px)" srcset="assets/plugins-header-mobile.svg"><img src="assets/plugins-header.svg" alt="Plugins (10)" width="794"></picture>
 </div>
 <br>
 
