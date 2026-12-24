@@ -2,7 +2,7 @@
     "format": 1,
     "id": "zeno.video-shrink",
     "name": "Video Shrink",
-    "description": "Send TikTok, Instagram, X, Reddit, YouTube and Pixiv links as real files in the best quality that fits your limit.",
+    "description": "Sends social media links as real files that fit your upload limit.",
     "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
     "icon": "DownloadIcon",
     "version": "1.15.29",

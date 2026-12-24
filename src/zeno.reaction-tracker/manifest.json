@@ -2,7 +2,7 @@
   "format": 1,
   "id": "zeno.reaction-tracker",
   "name": "Reaction Tracker",
-  "description": "Shows what someone recently reacted with: hold one of their messages.",
+  "description": "Hold a message to see what its author recently reacted with.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
   "icon": "ClockIcon",
   "version": "1.2.16",

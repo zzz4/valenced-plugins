@@ -2,7 +2,7 @@
     "format":  1,
     "id":  "zeno.game-activity-toggle",
     "name":  "Game Activity Toggle",
-    "description":  "Adds a button in the YouBar to quickly toggle your Game Activity status on or off.",
+    "description":  "Turn Game Activity on or off from the YouBar.",
     "author":  "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
     "icon":  "GameControllerIcon",
     "version":  "1.0.12",

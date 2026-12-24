@@ -2,7 +2,7 @@
   "format": 1,
   "id": "zeno.gif-sticker-draft",
   "name": "GIF & Sticker Draft",
-  "description": "Puts GIFs and stickers in the input bar instead of sending them right away.",
+  "description": "Puts GIFs and stickers in the input bar before sending.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
   "icon": "StickerIcon",
   "version": "1.0.8",

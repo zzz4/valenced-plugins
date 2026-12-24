@@ -2,7 +2,7 @@
   "format": 1,
   "id": "zeno.scrollbar",
   "name": "Scrollbar",
-  "description": "Draggable scrollbar overlay across ScrollView lists, guild list, member list, and chat channels.",
+  "description": "Adds a draggable scrollbar to chats and lists.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
   "icon": "ArrowsUpDownIcon",
   "version": "1.2.27",

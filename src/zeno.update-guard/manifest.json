@@ -2,7 +2,7 @@
   "format": 1,
   "id": "zeno.update-guard",
   "name": "Update Guard",
-  "description": "Disables unofficial plugins when Valenced updates and lets you restore them cleanly.",
+  "description": "Disables unofficial plugins after a Valenced update.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
   "icon": "ShieldIcon",
   "version": "1.1.4",
