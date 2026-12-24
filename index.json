@@ -9,13 +9,13 @@
       "description": "Shows each person's status (and platform if enabled) on their avatar in chat.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.2.2"
+        "latest": "1.2.3"
       },
       "versions": {
-        "1.2.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-status@1.2.2.zip",
-          "sha256": "3fd2d06a75773277784eb8f74d539012cc51fd60f44621a75a5295cd5008b0bb",
-          "size": 13487,
+        "1.2.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-status@1.2.3.zip",
+          "sha256": "7be0aecd9fa3e1cd1d3297158c4321bbeecd871551bcd88d24144a1d2370227d",
+          "size": 13549,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

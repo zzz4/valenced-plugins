@@ -15,6 +15,12 @@ const LABELS = {
   },
 };
 
+const ICONS = {
+  platform: ["ic_monitor"],
+  offline: ["EyeIcon", "ic_eye"],
+  ignoreSelf: ["UserIcon", "ic_person"],
+};
+
 // Same codes as StatusDot.java, 0 is no dot.
 const CODES = { online: 1, idle: 2, dnd: 3, offline: 4, invisible: 4 };
 // Someone on several platforms gets the first one here. Same codes as PlatformIcons.java.
@@ -39,7 +45,7 @@ const MAX_USERS = 500; // shortcut: the status of older authors stops updating, 
 function Settings({ api }) {
   const h = valenced.react.React.createElement;
   const { ScrollView } = valenced.react.ReactNative;
-  const { TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
+  const { TableRow, TableRowGroup, TableSwitchRow } = valenced.discord.design.Design;
   api.jsonStorage.use();
   const lang = String(valenced.discord.flux.Stores.LocaleStore?.locale).slice(0, 2);
   const labels = LABELS[lang] || LABELS.en;
@@ -48,6 +54,9 @@ function Settings({ api }) {
     h(TableRowGroup, { title: "Chat Status" },
       Object.keys(DEFAULTS).map((key) => h(TableSwitchRow, {
         key,
+        icon: h(TableRow.Icon, {
+          source: ICONS[key].map((name) => valenced.assets.getAssetIdByName(name, "png")).find(Boolean),
+        }),
         label: labels[key][0],
         subLabel: labels[key][1],
         value: cfg[key],
