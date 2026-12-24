@@ -1,7 +1,7 @@
 (function (exports) {
 Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 
-const DEFAULTS = { platform: true, offline: true, ignoreSelf: false };
+const DEFAULTS = { platform: false, offline: true, ignoreSelf: false };
 const LABELS = {
   en: {
     platform: ["Show platform", "Computer, phone, browser, console or VR icon in the color of the status"],
