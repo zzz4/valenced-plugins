@@ -246,7 +246,9 @@ function startPlugin() {
   let frame = null, smoothTimer = null, nextRow = 0, lastRow = null, lastSmoothAt = 0;
   // shown: the chat confirmed the last row. Waiting for it keeps slow phones from piling up requests,
   // and lets fast ones update every frame. 32 ms at most, in case no confirmation comes.
-  let lastNativeAt = 0, shown = true, overlap = false, alignBottom = false;
+  let lastNativeAt = 0, shown = true, overlap = false;
+  // How many rows below the top of the chat a requested row lands (the chat runs under its header).
+  let bias = 1.6, biasKnown = false;
   const QUIET = 400; // how long Discord's own scrolls are ignored after ours
   const cancelScroll = () => {
     if (frame != null) { cancelAnimationFrame(frame); frame = null; }
@@ -513,6 +515,7 @@ function startPlugin() {
 
     const list = orig.jsx.call(R, sv.type, Object.assign({}, props, api.handlers, {
       ref: setRef,
+      zenoHost: true,
       scrollEventThrottle: 16,
       showsVerticalScrollIndicator: false,
     }), "zeno-list");
@@ -826,9 +829,9 @@ function startPlugin() {
     const [, refresh] = React.useReducer((x) => x + 1, 0);
     const [m] = React.useState(createGrip);
     const s = React.useRef({
-      cid: null, row: null, rows: 0, rowsFor: 0, first: null, oldest: null, inverted: false,
+      cid: null, row: null, rows: 0, rowsFor: 0, first: null, top: null, oldest: null, inverted: false,
       fetching: false, last: 0, sig: "", span: 0, dspan: 0, avg: 0, dateId: null,
-      anchorFrac: 1, anchorRow: 0, moved: false, sentTop: null, obs: null,
+      anchorFrac: 1, anchorRow: 0, exact: 0, moved: false, sentTop: null, obs: null, bias,
     }).current;
     s.grip = m;
     barState = s;
@@ -876,9 +879,9 @@ function startPlugin() {
         const end = reach();
         const a = Math.min(s.anchorRow, end), f = s.anchorFrac;
         const row = r <= f ? (f > 0 ? a * r / f : a) : a + (end - a) * (r - f) / (1 - f);
-        return clamp(Math.round(row), 0, end);
+        return clamp(row, 0, end);
       };
-      const anchorAt = (row) => { s.row = s.anchorRow = row; s.anchorFrac = m.frac; };
+      const anchorAt = (row) => { s.row = Math.round(row + s.bias); s.exact = s.anchorRow = row; s.anchorFrac = m.frac; };
 
       const sync = () => {
         const l = list();
@@ -888,7 +891,7 @@ function startPlugin() {
           if (at > 0) {
             const added = dayInfo(l).table.lastIndexOf(at) + lead() - 1;
             if (lastRow != null && !s.inverted) lastRow += added;
-            anchorAt(s.row + added);
+            anchorAt(s.exact + added);
           }
         }
         s.oldest = l[0].id;
@@ -908,16 +911,19 @@ function startPlugin() {
         m.set({ label });
       };
 
-      // Some chat views put the requested row at the top, others at the bottom.
       // Compare each request with what the chat then showed, unless two requests overlapped.
       const learn = () => {
-        const { first, last } = s.obs, sent = s.sentTop;
+        const o = s.obs, sent = s.sentTop;
         s.sentTop = null;
-        if (sent == null || overlap || last - first < 2 || (first !== sent && last !== sent)) return;
-        const next = first !== sent;
-        if (next === alignBottom) return;
-        alignBottom = next;
-        if (m.drag) { s.row = null; m.scroll(m.frac); }
+        if (sent == null || overlap || CFG.animated || o.edge) return;
+        const seen = sent - o.top;
+        if (seen < -1 || seen > o.span + 1) return;
+        const first = !biasKnown;
+        biasKnown = true;
+        const off = Math.abs(seen - bias) > 1;
+        bias = first ? seen : bias + (seen - bias) * 0.15;
+        // Held steady during a drag: adjusting it there would skip rows.
+        if (first && off && m.drag) { s.bias = bias; s.row = null; m.scroll(m.frac); }
       };
 
       m.scroll = (r) => {
@@ -925,12 +931,14 @@ function startPlugin() {
         if (l.length < 2 || !s.cid) return;
         const rows = total();
         const edge = r <= 0 ? "top" : r >= 1 ? "bottom" : null;
-        const row = edge === "top" ? 0 : edge === "bottom" ? rows - 1 : rowAt(r);
-        const idx = Math.round(row / Math.max(1, rows - 1) * (l.length - 1));
+        const exact = edge === "top" ? 0 : edge === "bottom" ? rows - 1 : rowAt(r);
+        const row = edge ? exact : clamp(Math.round(exact + s.bias), 0, rows - 1);
+        const idx = Math.round(exact / Math.max(1, rows - 1) * (l.length - 1));
         load(l, idx);
-        showDate(l, edge === "bottom" ? reach() : row, rows);
+        showDate(l, edge === "bottom" ? reach() : Math.round(exact), rows);
+        s.exact = exact;
         if (row === s.row) return;
-        if (CFG.debug) traceLog.push([Number(r.toFixed(3)), row, rows, s.span, s.inverted ? 1 : 0, alignBottom ? 1 : 0, edge || ""].join(","));
+        if (CFG.debug) traceLog.push([Number(r.toFixed(3)), row, rows, s.span, s.inverted ? 1 : 0, bias.toFixed(1), edge || ""].join(","));
         if (traceLog.length > 40) traceLog.shift();
         s.row = row;
         s.moved = true;
@@ -946,9 +954,8 @@ function startPlugin() {
             mine = true;
             try { commands.scrollToBottom(chatRef, CFG.animated); } finally { mine = false; }
           } else {
-            const target = alignBottom && !edge ? Math.min(rows - 1, row + s.dspan) : row;
-            s.sentTop = edge ? null : target;
-            send(s.inverted ? rows - 1 - target : target, !m.drag || edge === "top");
+            s.sentTop = edge ? null : row;
+            send(s.inverted ? rows - 1 - row : row, !m.drag || edge === "top");
           }
         } else {
           pending = row;
@@ -971,11 +978,12 @@ function startPlugin() {
         const l = list();
         s.oldest = l.length ? l[0].id : null;
         s.dspan = Math.max(1, s.span);
+        s.bias = bias;
         s.sentTop = s.obs = null;
         s.moved = false;
         s.dateId = null;
-        anchorAt(s.first != null ? s.first : Math.round(m.frac * reach()));
-        if (l.length) showDate(l, s.row, total());
+        anchorAt(s.top != null ? s.top : m.frac * reach());
+        if (l.length) showDate(l, Math.round(s.exact), total());
       };
 
       m.drop = () => {
@@ -998,7 +1006,7 @@ function startPlugin() {
         }
       };
 
-      return { list, total, learn };
+      return { list, total, learn, anchorAt };
     }, []);
 
     React.useEffect(() => {
@@ -1037,16 +1045,16 @@ function startPlugin() {
           const ti = first; first = last; last = ti;
           const tp = pf; pf = pl; pl = tp;
         }
-        s.raw = e;
         s.first = first;
+        s.top = first + 1 - pf;
         s.span = Math.max(0, last - first);
-        s.obs = { first: pf < 0.05 ? first + 1 : first, last: pl < 0.05 ? last - 1 : last };
+        s.obs = { top: s.top, span: s.span, edge: e.isAtBottom || last >= rows - 1 || (first === 0 && pf > 0.98) };
         fn.learn();
         scrolled();
 
         if (m.drag) {
           // A fling can still be running when the thumb is caught.
-          if (!s.moved) { s.row = s.anchorRow = first; s.anchorFrac = m.frac; }
+          if (!s.moved) fn.anchorAt(s.top);
           return;
         }
         if (e.dragging) cancelSettle();
@@ -1091,7 +1099,7 @@ function startPlugin() {
       pending = null;
       quietUntil = 0;
       m.easeUntil = 0;
-      Object.assign(s, { cid, row: null, first: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, avg: 0, dateId: null, sentTop: null, obs: null });
+      Object.assign(s, { cid, row: null, first: null, top: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, avg: 0, dateId: null, sentTop: null, obs: null });
       m.place(1);
     }, [cid]);
 
@@ -1223,7 +1231,9 @@ function startPlugin() {
       return original.call(R, DmHost, { List: t, listProps: p }, args[2]);
     }
 
-    if (t === RN.ScrollView && p && !p.horizontal &&
+    // Settings lists use Animated(ScrollView). Its module can load before the plugin, and then its
+    // inner ScrollView never passes here, so wrap the outer one and skip the inner one.
+    if ((t === RN.ScrollView || (info && info.name === "Animated(ScrollView)")) && p && !p.zenoHost && !p.horizontal &&
         (p.onScroll == null || typeof p.onScroll === "function")) {
       return original.call(R, Scrollable, { sv: { type: t, props: p } }, args[2]);
     }
@@ -1268,24 +1278,13 @@ function startPlugin() {
       membres: Boolean(UsersFastList),
       hauteurs: Boolean(rowHook && sectionHook),
       cible: CFG.target,
+      barres: Array.from(grips).filter((m) => m.on).length,
+      decalage: biasKnown ? Number(bias.toFixed(1)) : null,
     }),
-    // Debug report only: does the last scrollTo argument shift the chat between two rows?
-    probeOffset: async () => {
-      if (!commands || !chatRef || !barState || !barState.raw) return null;
-      const row = Math.round(barState.raw.firstVisibleMessageIndex + barState.span / 2);
-      const out = { row, inverted: barState.inverted, alignBottom };
-      for (const offset of [0, 60, -60]) {
-        mine = true;
-        try { commands.scrollTo(chatRef, row, false, false, offset); } finally { mine = false; }
-        await new Promise((ok) => setTimeout(ok, 300));
-        const e = barState.raw;
-        out[offset] = [e.firstVisibleMessageIndex, e.firstVisibleMessagePercentVisible, e.lastVisibleMessageIndex, e.lastVisibleMessagePercentVisible];
-      }
-      return out;
-    },
+
     probe: () => JSON.stringify(events, null, 1),
-    trace: () => "ratio,ligne,total,span,inverse,bas,extreme\n" + traceLog.join("\n"),
-    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, rows: barState.rows, rowsFor: barState.rowsFor, span: barState.span, first: barState.first, ratio: barState.grip.frac, bas: alignBottom, msgs: (() => { try { const m = Stores.MessageStore.getMessages(Stores.SelectedChannelStore.getChannelId()); return m && m._array ? m._array.length : 0; } catch (e) { return -1; } })() }) : "(pas de chat)"),
+    trace: () => "ratio,ligne,total,span,inverse,decalage,extreme\n" + traceLog.join("\n"),
+    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, rows: barState.rows, rowsFor: barState.rowsFor, span: barState.span, first: barState.first, ratio: barState.grip.frac, decalage: bias, msgs: (() => { try { const m = Stores.MessageStore.getMessages(Stores.SelectedChannelStore.getChannelId()); return m && m._array ? m._array.length : 0; } catch (e) { return -1; } })() }) : "(pas de chat)"),
   };
 
   cleanupFn = stop;
@@ -1323,7 +1322,7 @@ const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
 // Debug report: records which lists get rendered for 20s, then copies the result.
-const VERSION = "1.3.2";
+const VERSION = "1.2.28";
 const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
 const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
 
@@ -1410,10 +1409,9 @@ function startRecording() {
     return;
   }
   DBG.stop = unpatch;
-  timer = setTimeout(async () => {
+  timer = setTimeout(() => {
     unpatch();
     try { data.state = JSON.parse(globalThis.__zenoSB.etat()); } catch (e) {}
-    try { data.offset = await globalThis.__zenoSB.probeOffset(); } catch (e) { data.offset = String(e); }
     DBG.report = JSON.stringify(data);
     copyReport();
   }, 20000);
