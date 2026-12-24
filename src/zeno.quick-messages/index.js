@@ -37,6 +37,12 @@ const getLang = () => {
 
 const I18N = {
   en: {
+    botPick: "Bot commands",
+    botRecord: "Or run it manually to record it",
+    botNone: "No command found",
+    botRequired: "Fill in the required options",
+    botAdd: "Add command",
+    botOptional: "optional",
     addBot: "+ Bot command",
     botRecording: "Run the bot command now (2 min). It will be saved to this shortcut.",
     botAdded: "Command added. Reopen ✦ to save.",
@@ -126,6 +132,12 @@ const I18N = {
     errFetchFailed: "Failed to fetch message",
   },
   fr: {
+    botPick: "Commandes de bot",
+    botRecord: "Ou la lancer à la main pour l’enregistrer",
+    botNone: "Aucune commande trouvée",
+    botRequired: "Remplissez les options obligatoires",
+    botAdd: "Ajouter la commande",
+    botOptional: "facultatif",
     addBot: "+ Commande de bot",
     botRecording: "Lancez la commande du bot maintenant (2 min). Elle sera ajoutée au raccourci.",
     botAdded: "Commande ajoutée. Rouvrez ✦ pour enregistrer.",
@@ -215,6 +227,12 @@ const I18N = {
     errFetchFailed: "Impossible de récupérer le message",
   },
   es: {
+    botPick: "Comandos de bot",
+    botRecord: "O ejecútalo a mano para grabarlo",
+    botNone: "No se encontró ningún comando",
+    botRequired: "Rellena las opciones obligatorias",
+    botAdd: "Añadir comando",
+    botOptional: "opcional",
     addBot: "+ Comando de bot",
     botRecording: "Ejecuta ahora el comando del bot (2 min). Se guardará en el atajo.",
     botAdded: "Comando añadido. Vuelve a abrir ✦ para guardar.",
@@ -294,6 +312,12 @@ const I18N = {
     errFetchFailed: "No se pudo obtener el mensaje",
   },
   de: {
+    botPick: "Bot-Befehle",
+    botRecord: "Oder manuell ausführen und aufzeichnen",
+    botNone: "Kein Befehl gefunden",
+    botRequired: "Pflichtoptionen ausfüllen",
+    botAdd: "Befehl hinzufügen",
+    botOptional: "optional",
     addBot: "+ Bot-Befehl",
     botRecording: "Führe jetzt den Bot-Befehl aus (2 Min.). Er wird zum Kürzel hinzugefügt.",
     botAdded: "Befehl hinzugefügt. ✦ erneut öffnen und speichern.",
@@ -1223,6 +1247,12 @@ const getDict = () => I18N[getLang()] || I18N.en;
 const pick = (k) => (getDict()[k] !== undefined ? getDict()[k] : I18N.en[k]);
 
 const t = {
+  botPick: () => pick("botPick"),
+  botRecord: () => pick("botRecord"),
+  botNone: () => pick("botNone"),
+  botRequired: () => pick("botRequired"),
+  botAdd: () => pick("botAdd"),
+  botOptional: () => pick("botOptional"),
   addBot: () => pick("addBot"),
   botRecording: () => pick("botRecording"),
   botAdded: () => pick("botAdded"),
@@ -2000,6 +2030,87 @@ function startPlugin() {
     );
   });
 
+  // liste des commandes utilisables ici : salon ou serveur + applications installées sur le compte
+  const loadBotCommands = async (channelId) => {
+    const api = restApiSafe();
+    if (!api?.get) throw new Error("REST API unavailable");
+    const guildId = safe(() => Stores.ChannelStore.getChannel(channelId)?.guild_id, null);
+    const urls = [
+      guildId ? `/guilds/${guildId}/application-command-index` : `/channels/${channelId}/application-command-index`,
+      "/users/@me/application-command-index",
+    ];
+    const found = new Map();
+    let failure = null;
+    for (const url of urls) {
+      try {
+        const body = (await api.get({ url, rejectWithError: true }))?.body || {};
+        const apps = {};
+        for (const a of body.applications || []) apps[a.id] = a.name;
+        for (const cmd of body.application_commands || []) {
+          if ((cmd.type || 1) !== 1) continue;
+          const add = (path, options) => {
+            // une option fichier obligatoire ne peut pas être enregistrée
+            if (options.some((o) => o.type === 11 && o.required)) return;
+            const name = [cmd.name, ...path.map((p) => p.name)].join(" ");
+            found.set(cmd.id + name, { key: cmd.id + name, cmd, path, name, app: apps[cmd.application_id] || "", options: options.filter((o) => o.type !== 11) });
+          };
+          const walk = (opts, path) => {
+            const subs = (opts || []).filter((o) => o.type === 1 || o.type === 2);
+            if (subs.length) subs.forEach((o) => walk(o.options, path.concat(o)));
+            else add(path, opts || []);
+          };
+          walk(cmd.options, []);
+        }
+      } catch (e) {
+        failure = e?.body?.message || (e?.status ? `HTTP ${e.status}` : e?.message);
+      }
+    }
+    if (!found.size && failure) throw new Error(failure);
+    return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
+  };
+
+  const buildBotPart = (entry, values) => {
+    let options = [];
+    for (const o of entry.options) {
+      const raw = values[o.name];
+      if (raw === undefined || raw === "") {
+        if (o.required) return null;
+        continue;
+      }
+      let value = raw;
+      if (o.type === 4 || o.type === 10) {
+        value = Number(String(raw).replace(",", "."));
+        if (!Number.isFinite(value) || (o.type === 4 && !Number.isInteger(value))) return null;
+      }
+      options.push({ type: o.type, name: o.name, value });
+    }
+    for (let i = entry.path.length - 1; i >= 0; i--) {
+      options = [{ type: entry.path[i].type, name: entry.path[i].name, options }];
+    }
+    const c = entry.cmd;
+    const data = { version: c.version, id: c.id, name: c.name, type: 1, options, application_command: c, attachments: [] };
+    if (c.guild_id) data.guild_id = c.guild_id;
+    const shown = entry.options.filter((o) => values[o.name] !== undefined && values[o.name] !== "")
+      .map((o) => `${o.name}:${o.type === 6 ? "@" + (Stores.UserStore?.getUser?.(values[o.name])?.username || values[o.name]) : values[o.name]}`);
+    return { content: "", stickers: [], command: { application_id: c.application_id, data }, label: ["/" + entry.name, ...shown].join(" ") };
+  };
+
+  const userChoices = (channelId, query) => safe(() => {
+    const ch = Stores.ChannelStore.getChannel(channelId);
+    const ids = ch?.guild_id
+      ? Stores.GuildMemberStore.getMemberIds(ch.guild_id)
+      : [...(ch?.recipients || []), Stores.UserStore.getCurrentUser().id];
+    const q = query.trim().toLowerCase();
+    const out = [];
+    for (const id of ids) {
+      const u = Stores.UserStore.getUser(id);
+      if (!u || (q && !`${u.username} ${u.globalName || ""}`.toLowerCase().includes(q))) continue;
+      out.push({ id: u.id, name: u.globalName || u.username });
+      if (out.length >= 12) break;
+    }
+    return out;
+  }, []);
+
   const runBotCommand = async (channelId, command) => {
     const api = restApiSafe();
     if (!api?.post) throw new Error("REST API unavailable");
@@ -2386,6 +2497,11 @@ function startPlugin() {
     const [kbHeight, setKbHeight] = React.useState(0);
     const [query, setQuery] = React.useState("");
     const [armDelete, setArmDelete] = React.useState(false);
+    const [bots, setBots] = React.useState({ list: null, error: "" });
+    const [botQuery, setBotQuery] = React.useState("");
+    const [botSel, setBotSel] = React.useState(null);
+    const [botVals, setBotVals] = React.useState({});
+    const [userQuery, setUserQuery] = React.useState("");
     const slide = React.useRef(new RN.Animated.Value(0)).current;
     const sheetPan = React.useMemo(() => RN.PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -2550,6 +2666,8 @@ function startPlugin() {
     const goBack = () => {
       setLinkError("");
       if (view === "link") return setView(draft ? "edit" : "list");
+      if (view === "botopts") return setView("bots");
+      if (view === "bots") return setView("edit");
       setPendingCombo(null);
       setDraft(null);
       setView("list");
@@ -2559,7 +2677,7 @@ function startPlugin() {
       h(View, { style: { width: 32 } }, view === "list" ? null : headerBtn("\u2039", t.back(), goBack)),
       h(View, { style: { flex: 1, alignItems: "center" } },
         h(Text, { numberOfLines: 1, style: txt(fg, 18, "700") },
-          view === "confirm" ? t.confirmSendTitle() : view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()),
+          view === "bots" ? t.botPick() : view === "botopts" ? "/" + (botSel?.name || "") : view === "confirm" ? t.confirmSendTitle() : view === "edit" ? t.editShortcut() : view === "link" ? t.importFromLink() : t.pluginTitle()),
         view === "list" && placeCfg.autoSend ? h(Text, { style: txt(muted, 12, "500") }, t.badgeAutoSend()) : null),
       headerBtn("\u2715", t.cancel(), closeModal));
 
@@ -2628,6 +2746,72 @@ function startPlugin() {
     const exists = !!draft && shortcuts.some((c) => c.id === draft.id);
     const canSave = !!draft && (draft.parts || []).some((p) => (p.content || "").trim() || p.stickers?.length || p.command);
 
+    const activeChannel = () => channelId || safe(() => Stores.SelectedChannelStore?.getChannelId?.(), null) || lastChannelId;
+    const openBots = () => {
+      setBots({ list: null, error: "" });
+      setBotQuery("");
+      setView("bots");
+      loadBotCommands(activeChannel()).then(
+        (list) => setBots({ list, error: "" }),
+        (e) => setBots({ list: [], error: String(e?.message || e) }));
+    };
+    const recordBot = () => {
+      recording = { draft: clone(draft), until: Date.now() + 120000 };
+      resumeDraft = null;
+      closeModal();
+      showToast(t.botRecording(), "default", 6000);
+    };
+
+    const bq = botQuery.trim().toLowerCase().replace(/^\//, "");
+    const botsBody = view !== "bots" ? null : h(Fragment, null,
+      field({ value: botQuery, onChangeText: setBotQuery, placeholder: t.search(), autoCapitalize: "none", autoCorrect: false }, { marginBottom: 12 }),
+      bots.error ? errorText(bots.error) : null,
+      bots.list === null
+        ? h(Text, { style: txt(muted, 14, "400", { textAlign: "center", padding: 16 }) }, t.fetching())
+        : scroller(group((() => {
+            const hits = bots.list.filter((e) => !bq || `${e.name} ${e.app}`.toLowerCase().includes(bq)).slice(0, 60);
+            if (!hits.length) return h(Text, { style: txt(muted, 14, "400", { padding: 16 }) }, t.botNone());
+            return hits.map((e) => h(Pressable, {
+              key: e.key,
+              onPress: () => { setBotSel(e); setBotVals({}); setUserQuery(""); setView("botopts"); },
+              style: press({ paddingHorizontal: 14, paddingVertical: 10 }, chipBg),
+            },
+              h(Text, { style: txt(fg, 15, "600") }, "/" + e.name),
+              h(Text, { numberOfLines: 1, style: txt(muted, 12, "400") }, [e.app, e.cmd.description].filter(Boolean).join(" \u00B7 "))));
+          })())),
+      footer(button(t.botRecord(), recordBot)));
+
+    const setVal = (name, value) => setBotVals((p) => Object.assign({}, p, { [name]: value }));
+    const chips = (o, items) => h(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 } },
+      items.map((it) => h(Pressable, {
+        key: String(it.value),
+        onPress: () => setVal(o.name, botVals[o.name] === it.value ? undefined : it.value),
+        style: press({ backgroundColor: botVals[o.name] === it.value ? accent : chipBg, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7 }),
+      }, h(Text, { style: txt(botVals[o.name] === it.value ? "#FFFFFF" : fg, 13, "600") }, it.name))));
+    const optionInput = (o) => {
+      if (o.choices?.length) return chips(o, o.choices.map((c) => ({ name: c.name, value: c.value })));
+      if (o.type === 5) return chips(o, [{ name: "True", value: true }, { name: "False", value: false }]);
+      if (o.type === 6) return h(View, null,
+        field({ value: userQuery, onChangeText: setUserQuery, placeholder: t.search(), autoCorrect: false }),
+        chips(o, userChoices(activeChannel(), userQuery).map((u) => ({ name: u.name, value: u.id }))));
+      // salon, rôle : identifiant à coller
+      return field({ value: String(botVals[o.name] ?? ""), placeholder: o.type >= 7 && o.type <= 9 ? "ID" : o.description, onChangeText: (val) => setVal(o.name, val) });
+    };
+    const botPart = view === "botopts" && botSel ? buildBotPart(botSel, botVals) : null;
+    const botOptsBody = view !== "botopts" || !botSel ? null : h(Fragment, null,
+      scroller(botSel.options.map((o) => h(View, { key: o.name, style: { marginBottom: 14 } },
+        label(o.required ? `${o.name} *` : `${o.name} (${t.botOptional()})`),
+        optionInput(o)))),
+      botPart ? null : errorText(t.botRequired()),
+      footer(h(View, { style: { flex: 1, opacity: botPart ? 1 : 0.5 } }, button(t.botAdd(), () => {
+        if (!botPart) return;
+        patchDraft((n) => {
+          n.parts = n.parts.filter((p) => p.command || (p.content || "").trim() || p.stickers?.length);
+          n.parts.push(botPart);
+        });
+        setView("edit");
+      }, "primary", false))));
+
     const editBody = draft
       ? h(Fragment, null,
           scroller(
@@ -2658,12 +2842,7 @@ function startPlugin() {
             h(View, { style: { flexDirection: "row", gap: 8 } },
               button(t.addPart(), () => patchDraft((n) => n.parts.push({ content: "", stickers: [] }))),
               button(t.addFromLink(), () => { setLinkError(""); setView("link"); })),
-            h(View, { style: { marginTop: 8 } }, button(t.addBot(), () => {
-              recording = { draft: clone(draft), until: Date.now() + 120000 };
-              resumeDraft = null;
-              closeModal();
-              showToast(t.botRecording(), "default", 6000);
-            }, "secondary", false)),
+            h(View, { style: { marginTop: 8 } }, button(t.addBot(), openBots, "secondary", false)),
             exists
               ? h(View, { style: { marginTop: 16 } }, button(armDelete ? t.deleteConfirm() : t.deleteShortcut(), () => {
                   if (!armDelete) return setArmDelete(true);
@@ -2726,7 +2905,7 @@ function startPlugin() {
       h(View, Object.assign({ style: { alignItems: "center", paddingTop: 8, paddingBottom: 12 } }, sheetPan.panHandlers),
         h(View, { style: { width: 36, height: 4, borderRadius: 2, backgroundColor: muted, opacity: 0.5 } })),
       headerNode,
-      view === "confirm" ? confirmBody : view === "edit" ? editBody : view === "link" ? linkBody : listBody);
+      view === "bots" ? botsBody : view === "botopts" ? botOptsBody : view === "confirm" ? confirmBody : view === "edit" ? editBody : view === "link" ? linkBody : listBody);
 
     const modalNode = h(RN.Modal, {
         visible: open,
