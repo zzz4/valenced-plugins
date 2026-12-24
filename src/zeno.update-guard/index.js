@@ -38,6 +38,7 @@
       keepRepo: 'Whole repository',
       noRepo: 'Installed from a ZIP',
       neededBy: 'Needed by {name}',
+      byAuthor: 'by {name}',
     },
     fr: {
       updateTitle: 'Mise à jour de Valenced',
@@ -72,6 +73,7 @@
       keepRepo: 'Tout le dépôt',
       noRepo: 'Installés par ZIP',
       neededBy: 'Requis par {name}',
+      byAuthor: 'par {name}',
     },
     bg: {
       updateTitle: 'Обновление на Valenced',
@@ -106,6 +108,7 @@
       keepRepo: 'Цялото хранилище',
       noRepo: 'Инсталирани от ZIP',
       neededBy: 'Нужна за {name}',
+      byAuthor: 'от {name}',
     },
     cs: {
       updateTitle: 'Aktualizace Valenced',
@@ -140,6 +143,7 @@
       keepRepo: 'Celý repozitář',
       noRepo: 'Nainstalováno ze ZIP',
       neededBy: 'Vyžaduje {name}',
+      byAuthor: 'od {name}',
     },
     da: {
       updateTitle: 'Valenced-opdatering',
@@ -174,6 +178,7 @@
       keepRepo: 'Hele repositoriet',
       noRepo: 'Installeret fra en ZIP',
       neededBy: 'Kræves af {name}',
+      byAuthor: 'af {name}',
     },
     de: {
       updateTitle: 'Valenced-Update',
@@ -208,6 +213,7 @@
       keepRepo: 'Ganzes Repository',
       noRepo: 'Aus einer ZIP installiert',
       neededBy: 'Benötigt von {name}',
+      byAuthor: 'von {name}',
     },
     el: {
       updateTitle: 'Ενημέρωση Valenced',
@@ -242,6 +248,7 @@
       keepRepo: 'Όλο το αποθετήριο',
       noRepo: 'Εγκατεστημένα από ZIP',
       neededBy: 'Απαιτείται από: {name}',
+      byAuthor: 'από {name}',
     },
     es: {
       updateTitle: 'Actualización de Valenced',
@@ -276,6 +283,7 @@
       keepRepo: 'Todo el repositorio',
       noRepo: 'Instalados desde un ZIP',
       neededBy: 'Lo necesita {name}',
+      byAuthor: 'de {name}',
     },
     fi: {
       updateTitle: 'Valenced-päivitys',
@@ -310,6 +318,7 @@
       keepRepo: 'Koko varasto',
       noRepo: 'Asennettu ZIP-tiedostosta',
       neededBy: 'Tarvitsee: {name}',
+      byAuthor: 'tekijä: {name}',
     },
     hi: {
       updateTitle: 'Valenced अपडेट',
@@ -344,6 +353,7 @@
       keepRepo: 'पूरी रिपॉज़िटरी',
       noRepo: 'ZIP से इंस्टॉल किए गए',
       neededBy: '{name} के लिए ज़रूरी',
+      byAuthor: '{name} द्वारा',
     },
     hr: {
       updateTitle: 'Nadogradnja za Valenced',
@@ -378,6 +388,7 @@
       keepRepo: 'Cijeli repozitorij',
       noRepo: 'Instalirano iz ZIP-a',
       neededBy: 'Potrebno za {name}',
+      byAuthor: 'autor: {name}',
     },
     hu: {
       updateTitle: 'Valenced-frissítés',
@@ -412,6 +423,7 @@
       keepRepo: 'Teljes tároló',
       noRepo: 'ZIP-ből telepítve',
       neededBy: 'Szükséges ehhez: {name}',
+      byAuthor: 'készítő: {name}',
     },
     id: {
       updateTitle: 'Pembaruan Valenced',
@@ -446,6 +458,7 @@
       keepRepo: 'Seluruh repositori',
       noRepo: 'Dipasang dari ZIP',
       neededBy: 'Dibutuhkan oleh {name}',
+      byAuthor: 'oleh {name}',
     },
     it: {
       updateTitle: 'Aggiornamento di Valenced',
@@ -480,6 +493,7 @@
       keepRepo: 'Intero repository',
       noRepo: 'Installati da uno ZIP',
       neededBy: 'Richiesto da {name}',
+      byAuthor: 'di {name}',
     },
     ja: {
       updateTitle: 'Valenced のアップデート',
@@ -514,6 +528,7 @@
       keepRepo: 'リポジトリ全体',
       noRepo: 'ZIP からインストール',
       neededBy: '{name} に必要',
+      byAuthor: '作者: {name}',
     },
     ko: {
       updateTitle: 'Valenced 업데이트',
@@ -548,6 +563,7 @@
       keepRepo: '저장소 전체',
       noRepo: 'ZIP으로 설치됨',
       neededBy: '{name}에 필요',
+      byAuthor: '제작: {name}',
     },
     lt: {
       updateTitle: 'Valenced naujinimas',
@@ -582,6 +598,7 @@
       keepRepo: 'Visa saugykla',
       noRepo: 'Įdiegta iš ZIP',
       neededBy: 'Reikalingas: {name}',
+      byAuthor: 'autorius: {name}',
     },
     nl: {
       updateTitle: 'Valenced-update',
@@ -616,6 +633,7 @@
       keepRepo: 'Hele repository',
       noRepo: 'Geïnstalleerd via een ZIP',
       neededBy: 'Nodig voor {name}',
+      byAuthor: 'door {name}',
     },
     no: {
       updateTitle: 'Valenced-oppdatering',
@@ -650,6 +668,7 @@
       keepRepo: 'Hele repositoriet',
       noRepo: 'Installert fra en ZIP',
       neededBy: 'Kreves av {name}',
+      byAuthor: 'av {name}',
     },
     pl: {
       updateTitle: 'Aktualizacja Valenced',
@@ -684,6 +703,7 @@
       keepRepo: 'Całe repozytorium',
       noRepo: 'Zainstalowane z pliku ZIP',
       neededBy: 'Wymagane przez {name}',
+      byAuthor: 'autor: {name}',
     },
     pt: {
       updateTitle: 'Atualização do Valenced',
@@ -718,6 +738,7 @@
       keepRepo: 'Todo o repositório',
       noRepo: 'Instalados por ZIP',
       neededBy: 'Necessário para {name}',
+      byAuthor: 'por {name}',
     },
     ro: {
       updateTitle: 'Actualizare Valenced',
@@ -752,6 +773,7 @@
       keepRepo: 'Întregul depozit',
       noRepo: 'Instalate dintr-un ZIP',
       neededBy: 'Necesar pentru {name}',
+      byAuthor: 'de {name}',
     },
     ru: {
       updateTitle: 'Обновление Valenced',
@@ -786,6 +808,7 @@
       keepRepo: 'Весь репозиторий',
       noRepo: 'Установлены из ZIP',
       neededBy: 'Требуется для {name}',
+      byAuthor: 'автор: {name}',
     },
     sv: {
       updateTitle: 'Valenced-uppdatering',
@@ -820,6 +843,7 @@
       keepRepo: 'Hela repot',
       noRepo: 'Installerade från en ZIP',
       neededBy: 'Krävs av {name}',
+      byAuthor: 'av {name}',
     },
     th: {
       updateTitle: 'อัปเดต Valenced',
@@ -854,6 +878,7 @@
       keepRepo: 'ทั้งคลัง',
       noRepo: 'ติดตั้งจาก ZIP',
       neededBy: 'จำเป็นสำหรับ {name}',
+      byAuthor: 'โดย {name}',
     },
     tr: {
       updateTitle: 'Valenced güncellemesi',
@@ -888,6 +913,7 @@
       keepRepo: 'Tüm depo',
       noRepo: 'ZIP dosyasından yüklenenler',
       neededBy: '{name} için gerekli',
+      byAuthor: 'yapan: {name}',
     },
     uk: {
       updateTitle: 'Оновлення Valenced',
@@ -922,6 +948,7 @@
       keepRepo: 'Увесь репозиторій',
       noRepo: 'Встановлені з ZIP',
       neededBy: 'Потрібен для {name}',
+      byAuthor: 'автор: {name}',
     },
     vi: {
       updateTitle: 'Cập nhật Valenced',
@@ -956,6 +983,7 @@
       keepRepo: 'Toàn bộ kho',
       noRepo: 'Cài đặt từ ZIP',
       neededBy: 'Cần cho {name}',
+      byAuthor: 'bởi {name}',
     },
     'zh-cn': {
       updateTitle: 'Valenced 更新',
@@ -990,6 +1018,7 @@
       keepRepo: '整个仓库',
       noRepo: '通过 ZIP 安装',
       neededBy: '{name} 需要它',
+      byAuthor: '作者：{name}',
     },
     'zh-tw': {
       updateTitle: 'Valenced 更新',
@@ -1024,6 +1053,7 @@
       keepRepo: '整個儲存庫',
       noRepo: '透過 ZIP 安裝',
       neededBy: '{name} 需要它',
+      byAuthor: '作者：{name}',
     },
   }
 
@@ -1823,6 +1853,8 @@
 
     const pluginRow = function (m, whole) {
       const on = Boolean(kept[m.id])
+      // manifest format: Name <Discord ID> (link)
+      const author = String(m.author || '').split(/[<(]/)[0].trim()
       // kept by its repository, or by a plugin that needs it
       const locked = whole || (on && kept[m.id] !== true)
       return h(
@@ -1841,7 +1873,12 @@
         h(
           RN.View,
           { style: styles.choiceText },
-          h(RN.Text, { style: styles.rowText, numberOfLines: 1 }, m.name),
+          h(
+            RN.Text,
+            { style: styles.rowText, numberOfLines: 1 },
+            m.name,
+            author ? h(RN.Text, { style: styles.choiceSub }, '  ' + t(v, 'byAuthor', { name: author })) : null
+          ),
           !whole && locked
             ? h(RN.Text, { style: styles.choiceSub }, t(v, 'neededBy', { name: pluginNames[kept[m.id]] || kept[m.id] }))
             : null
