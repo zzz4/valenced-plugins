@@ -1,6 +1,6 @@
 [← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
-# Chat Status
+# <img src="../../assets/icons/UserCircleIcon.png" width="20" alt=""> Chat Status
 
 Shows each person's status and platform (computer, phone, browser, console, VR) on their avatar in chat, on top of avatar decorations. It updates live.
 
