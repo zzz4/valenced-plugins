@@ -37,6 +37,11 @@ const getLang = () => {
 
 const I18N = {
   en: {
+    addBot: "+ Bot command",
+    botRecording: "Run the bot command now (2 min). It will be saved to this shortcut.",
+    botAdded: "Command added. Reopen ✦ to save.",
+    botLabel: "BOT COMMAND",
+    botSkipped: "Bot command not run: enable Send immediately or use the / command",
     commandLabel: "Slash command",
     commandPlaceholder: "e.g. gm",
     commandHint: "Optional. Type /name in any chat to send right away, without confirmation.",
@@ -121,6 +126,11 @@ const I18N = {
     errFetchFailed: "Failed to fetch message",
   },
   fr: {
+    addBot: "+ Commande de bot",
+    botRecording: "Lancez la commande du bot maintenant (2 min). Elle sera ajoutée au raccourci.",
+    botAdded: "Commande ajoutée. Rouvrez ✦ pour enregistrer.",
+    botLabel: "Commande de bot",
+    botSkipped: "Commande de bot non lancée : activez l’envoi immédiat ou utilisez la commande /",
     commandLabel: "Commande /",
     commandPlaceholder: "ex. bjr",
     commandHint: "Facultatif. Tapez /nom dans un salon ou un MP pour envoyer directement, sans confirmation.",
@@ -205,6 +215,11 @@ const I18N = {
     errFetchFailed: "Impossible de récupérer le message",
   },
   es: {
+    addBot: "+ Comando de bot",
+    botRecording: "Ejecuta ahora el comando del bot (2 min). Se guardará en el atajo.",
+    botAdded: "Comando añadido. Vuelve a abrir ✦ para guardar.",
+    botLabel: "Comando de bot",
+    botSkipped: "Comando de bot no ejecutado: activa el envío inmediato o usa el comando /",
     commandLabel: "Comando /",
     commandPlaceholder: "ej. hola",
     commandHint: "Opcional. Escribe /nombre en cualquier chat para enviar sin confirmación.",
@@ -279,6 +294,11 @@ const I18N = {
     errFetchFailed: "No se pudo obtener el mensaje",
   },
   de: {
+    addBot: "+ Bot-Befehl",
+    botRecording: "Führe jetzt den Bot-Befehl aus (2 Min.). Er wird zum Kürzel hinzugefügt.",
+    botAdded: "Befehl hinzugefügt. ✦ erneut öffnen und speichern.",
+    botLabel: "Bot-Befehl",
+    botSkipped: "Bot-Befehl nicht ausgeführt: Sofort senden aktivieren oder /-Befehl nutzen",
     commandLabel: "Slash-Befehl",
     commandPlaceholder: "z. B. hallo",
     commandHint: "Optional. /Name in einem Chat sendet sofort ohne Bestätigung.",
@@ -1203,6 +1223,11 @@ const getDict = () => I18N[getLang()] || I18N.en;
 const pick = (k) => (getDict()[k] !== undefined ? getDict()[k] : I18N.en[k]);
 
 const t = {
+  addBot: () => pick("addBot"),
+  botRecording: () => pick("botRecording"),
+  botAdded: () => pick("botAdded"),
+  botLabel: () => pick("botLabel"),
+  botSkipped: () => pick("botSkipped"),
   commandLabel: () => pick("commandLabel"),
   commandPlaceholder: () => pick("commandPlaceholder"),
   commandHint: () => pick("commandHint"),
@@ -1548,7 +1573,22 @@ const computeLayout = (n, k, spacing) => {
 const arrIdx = (bi, k) => (bi < k ? bi : bi + 1);
 
 const buildSendPayloads = (combo, cfg) => {
-  const parts = Array.isArray(combo?.parts) ? combo.parts : [];
+  const all = Array.isArray(combo?.parts) ? combo.parts : [];
+  if (all.some((p) => p?.command)) {
+    const out = [];
+    let group = [];
+    const flush = () => {
+      if (group.length) out.push(...buildSendPayloads({ parts: group }, cfg));
+      group = [];
+    };
+    for (const p of all) {
+      if (p?.command) { flush(); out.push({ command: p.command, label: p.label }); }
+      else group.push(p);
+    }
+    flush();
+    return out;
+  }
+  const parts = all;
   const payloads = [];
   const includeStickers = cfg.sendStickers !== false;
 
@@ -1910,7 +1950,79 @@ function startPlugin() {
       xhr.send(JSON.stringify(body));
     });
 
+  // commandes de bot : on enregistre l'interaction envoyée par Discord, puis on la rejoue
+  let recording = null;
+  let resumeDraft = null;
+  const xhrUrls = new WeakMap();
+
+  const describeCommand = (data) => {
+    const walk = (opts) => (opts || []).map((o) =>
+      o.options ? [o.name, walk(o.options)].filter(Boolean).join(" ")
+        : `${o.name}:${o.type === 6 ? "@" + (Stores.UserStore?.getUser?.(o.value)?.username || o.value) : o.value}`).join(" ");
+    return `/${data.name} ${walk(data.options)}`.trim();
+  };
+
+  const captureInteraction = (body) => {
+    if (!recording || Date.now() > recording.until) return;
+    let raw = body;
+    if (raw && typeof raw !== "string") {
+      raw = raw._parts?.find((p) => p[0] === "payload_json")?.[1];
+    }
+    const json = safe(() => JSON.parse(raw), null);
+    // type 2 = commande ; les pièces jointes ne peuvent pas être rejouées
+    if (json?.type !== 2 || !json.data?.name || json.data.attachments?.length) return;
+    const draft = recording.draft;
+    recording = null;
+    draft.parts = draft.parts.filter((p) => p.command || (p.content || "").trim() || p.stickers?.length);
+    draft.parts.push({
+      content: "",
+      stickers: [],
+      command: { application_id: json.application_id, session_id: json.session_id, data: json.data },
+      label: safe(() => describeCommand(json.data), "/" + json.data.name),
+    });
+    resumeDraft = draft;
+    showToast(t.botAdded(), "success", 4000);
+  };
+
+  safe(() => {
+    const proto = XMLHttpRequest.prototype;
+    un.push(
+      v.patcher.instead(proto, "open", function (args, orig, self) {
+        const xhr = self ?? this;
+        safe(() => xhrUrls.set(xhr, String(args[1])));
+        return Reflect.apply(orig, xhr, args);
+      }),
+      v.patcher.instead(proto, "send", function (args, orig, self) {
+        const xhr = self ?? this;
+        safe(() => { if (/\/interactions(\?|$)/.test(xhrUrls.get(xhr) || "")) captureInteraction(args[0]); });
+        return Reflect.apply(orig, xhr, args);
+      })
+    );
+  });
+
+  const runBotCommand = async (channelId, command) => {
+    const api = restApiSafe();
+    if (!api?.post) throw new Error("REST API unavailable");
+    const guildId = safe(() => Stores.ChannelStore.getChannel(channelId)?.guild_id, null);
+    const body = {
+      type: 2,
+      application_id: command.application_id,
+      channel_id: channelId,
+      session_id: safe(() => Stores.AuthenticationStore.getSessionId(), null) || command.session_id,
+      data: command.data,
+      nonce: String((Date.now() - 1420070400000) * 4194304),
+    };
+    if (guildId) body.guild_id = guildId;
+    try {
+      await api.post({ url: "/interactions", body, rejectWithError: true });
+    } catch (e) {
+      throw new Error(e?.body?.message || (e?.status ? `HTTP ${e.status}` : e?.message) || "Request failed");
+    }
+    return { ok: true, method: "interaction" };
+  };
+
   const postMessagePayload = async (channelId, payload) => {
+    if (payload.command) return runBotCommand(channelId, payload.command);
     const body = {};
     if (payload.content) body.content = payload.content;
     if (Array.isArray(payload.sticker_ids) && payload.sticker_ids.length) {
@@ -2087,6 +2199,10 @@ function startPlugin() {
       return;
     }
     const parts = Array.isArray(combo?.parts) ? combo.parts : [];
+    if (parts.some((p) => p.command)) {
+      showToast(t.botSkipped(), "default", 4000);
+      if (parts.every((p) => p.command)) return;
+    }
     if (!parts.length) {
       showToast(t.toastEmpty(), "default");
       return;
@@ -2172,7 +2288,7 @@ function startPlugin() {
     const parts = combo.parts || [];
     const stickers = parts.reduce((acc, p) => acc + (p.stickers?.length || 0), 0);
     const hasGif = parts.some((p) => /tenor\.com|giphy\.com|klipy\.com|\.gif(\?|$)/i.test(p.content || ""));
-    const fullText = parts.map((p) => (p.content || "").trim()).filter(Boolean).join("\n");
+    const fullText = parts.map((p) => (p.label || p.content || "").trim()).filter(Boolean).join("\n");
     const charCount = fullText.length;
     const tags = [t.charsCount(charCount)];
     if (hasGif) tags.push("GIF");
@@ -2325,11 +2441,15 @@ function startPlugin() {
 
     const toggle = () => {
       dbg.pressCount++;
+      const resumed = resumeDraft;
+      resumeDraft = null;
+      recording = null;
       setOpen((prev) => {
         const next = !prev;
         if (next) { dbg.openCount++; setView("list"); setLinkError(""); setPendingCombo(null); } else { setPendingCombo(null); }
         return next;
       });
+      if (resumed) { setDraft(resumed); setView("edit"); }
     };
 
     const submitLink = async () => {
@@ -2350,6 +2470,7 @@ function startPlugin() {
           const next = clone(prev);
           const isSingleEmpty =
             next.parts.length === 1 &&
+            !next.parts[0].command &&
             !(next.parts[0].content || "").trim() &&
             !(Array.isArray(next.parts[0].stickers) && next.parts[0].stickers.length);
           if (isSingleEmpty) {
@@ -2368,8 +2489,8 @@ function startPlugin() {
     const saveDraft = () => {
       if (!draft) return;
       const cleanParts = (draft.parts || [])
-        .map((p) => ({ content: (p.content || "").trim(), stickers: p.stickers || [] }))
-        .filter((p) => p.content || p.stickers.length);
+        .map((p) => Object.assign({ content: (p.content || "").trim(), stickers: p.stickers || [] }, p.command ? { command: p.command, label: p.label } : null))
+        .filter((p) => p.content || p.stickers.length || p.command);
       if (!cleanParts.length) return;
       const shortcutName = (draft.name || "").trim() || `shortcut-${shortcuts.length + 1}`;
       const command = cleanCommand(draft.command);
@@ -2505,7 +2626,7 @@ function startPlugin() {
 
     const patchDraft = (fn) => setDraft((p) => { const next = clone(p); fn(next); return next; });
     const exists = !!draft && shortcuts.some((c) => c.id === draft.id);
-    const canSave = !!draft && (draft.parts || []).some((p) => (p.content || "").trim() || p.stickers?.length);
+    const canSave = !!draft && (draft.parts || []).some((p) => (p.content || "").trim() || p.stickers?.length || p.command);
 
     const editBody = draft
       ? h(Fragment, null,
@@ -2517,11 +2638,13 @@ function startPlugin() {
             h(Text, { style: txt(muted, 12, "400", { marginTop: 6, marginBottom: 16, paddingHorizontal: 4 }) }, t.commandHint()),
             (draft.parts || []).map((part, idx) =>
               h(View, { key: "part-" + idx, style: { marginBottom: 12 } },
-                draft.parts.length > 1
+                draft.parts.length > 1 || part.command
                   ? label(t.partLabel(idx + 1), h(Pressable, { hitSlop: 8, onPress: () => patchDraft((n) => n.parts.splice(idx, 1)) },
                       h(Text, { style: txt(danger, 13, "600") }, t.remove())))
                   : null,
-                field({ value: part.content || "", multiline: true, placeholder: t.partPlaceholder(), onChangeText: (val) => patchDraft((n) => { n.parts[idx].content = val; }) },
+                part.command ? group(h(View, { style: { padding: 14, gap: 2 } },
+                  h(Text, { style: txt(muted, 12, "600") }, t.botLabel()),
+                  h(Text, { style: txt(fg, 15, "500") }, part.label))) : field({ value: part.content || "", multiline: true, placeholder: t.partPlaceholder(), onChangeText: (val) => patchDraft((n) => { n.parts[idx].content = val; }) },
                   { minHeight: 76, maxHeight: 160, textAlignVertical: "top" }),
                 part.stickers?.length
                   ? h(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 } },
@@ -2535,6 +2658,12 @@ function startPlugin() {
             h(View, { style: { flexDirection: "row", gap: 8 } },
               button(t.addPart(), () => patchDraft((n) => n.parts.push({ content: "", stickers: [] }))),
               button(t.addFromLink(), () => { setLinkError(""); setView("link"); })),
+            h(View, { style: { marginTop: 8 } }, button(t.addBot(), () => {
+              recording = { draft: clone(draft), until: Date.now() + 120000 };
+              resumeDraft = null;
+              closeModal();
+              showToast(t.botRecording(), "default", 6000);
+            }, "secondary", false)),
             exists
               ? h(View, { style: { marginTop: 16 } }, button(armDelete ? t.deleteConfirm() : t.deleteShortcut(), () => {
                   if (!armDelete) return setArmDelete(true);
@@ -2574,6 +2703,7 @@ function startPlugin() {
             h(Text, { style: txt(fg, 16, "600") }, myName),
             payloads.map((p, idx) =>
               h(View, { key: "cfm-" + idx, style: { gap: 6 } },
+                p.command ? h(Text, { style: txt(link, 15, "500") }, p.label) : null,
                 p.content ? h(PreviewMessage, { content: p.content, restApi: restApiSafe(), linkColor: link, textStyle: txt(fg, 15, "400", { lineHeight: 20 }) }) : null,
                 (p.sticker_ids || []).map((sid) =>
                   h(SafeBox, { key: String(sid) },
