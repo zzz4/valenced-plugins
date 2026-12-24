@@ -7,6 +7,7 @@ const HOLD_MS = 180;
 const QM_ICON = "\u2726";
 const MAX_STICKERS_PER_MSG = 3;
 const MULTI_PART_DELAY_MS = 350;
+const BOT_COMMAND_DELAY_MS = 1000; // between two bot commands in a row
 
 const DEFAULT_CFG = {
   anchor: "__start__",
@@ -2289,7 +2290,7 @@ function startPlugin() {
       for (let i = 0; i < payloads.length; i++) {
         const res = await postMessagePayload(channelId, payloads[i]);
         dbg.lastSend = `${res.method} (${i + 1}/${payloads.length})`;
-        if (i < payloads.length - 1) await sleep(MULTI_PART_DELAY_MS);
+        if (i < payloads.length - 1) await sleep(payloads[i].command && payloads[i + 1].command ? BOT_COMMAND_DELAY_MS : MULTI_PART_DELAY_MS);
       }
       dbg.lastError = null;
       log("INFO", `Sent shortcut (${payloads.length} msg) to ${channelId}`);
