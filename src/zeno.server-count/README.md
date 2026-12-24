@@ -1,6 +1,6 @@
 [← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
 
-# Server Count
+# <img src="../../assets/icons/ServerIcon.png" width="20" alt=""> Server Count
 
 Shows how many servers you're in, right above the first one in the server list.
 
