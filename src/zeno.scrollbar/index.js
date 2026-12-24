@@ -91,6 +91,7 @@ function startPlugin() {
 
   // State of one thumb. It lives outside React, so moving or resizing it never re-renders the list.
   // Lists set scroll(frac), and optionally grab() and drop().
+  const grips = new Set();
   const createGrip = () => {
     const Value = RN.Animated.Value;
     const m = {
@@ -119,6 +120,12 @@ function startPlugin() {
       if (m.redraw) m.redraw();
     };
     m.resize = (th) => { if (Math.abs(th - m.th) > 8) m.set({ th }); };
+    // Applies the "Always visible" setting to a bar at rest.
+    m.rest = () => {
+      if (m.awake) return;
+      m.set({ hit: CFG.idleOpacity > 0 });
+      to(m.fade, CFG.idleOpacity, 150);
+    };
     const sleep = () => {
       if (m.drag) return;
       m.awake = false;
@@ -172,10 +179,12 @@ function startPlugin() {
     const [, redraw] = React.useReducer((x) => x + 1, 0);
     React.useEffect(() => {
       m.redraw = redraw;
+      grips.add(m);
+      m.rest();
       redraw();
       // Hands the position to the native driver: setValue then skips React entirely.
       to(m.pos, m.frac * m.range(), 0);
-      return () => { m.redraw = null; m.end(); clearTimeout(m.timer); m.awake = false; };
+      return () => { grips.delete(m); m.redraw = null; m.end(); clearTimeout(m.timer); m.awake = false; };
     }, []);
     const guild = m.guild;
     const left = guild && CFG.guildSide === "left";
@@ -1244,6 +1253,7 @@ function startPlugin() {
 
   globalThis.__zenoSB = {
     off: stop,
+    rest: () => grips.forEach((m) => m.rest()),
     config: CFG,
     debug: (v) => { CFG.debug = Boolean(v); return CFG.debug; },
     seen: () => Array.from(seen).join(", ") || "(active debug(true) puis navigue)",
@@ -1313,7 +1323,7 @@ const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
 // Debug report: records which lists get rendered for 20s, then copies the result.
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
 const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
 
@@ -1538,7 +1548,7 @@ function Settings({ api }) {
     h(TableRowGroup, { title: "Bar" },
       h(TableSwitchRow, {
         label: "Always visible",
-        subLabel: "Keep the bar on screen. Off: it fades out when you stop scrolling, like a native one.",
+        subLabel: "Keep the bar on screen, dimmed when you are not scrolling. Off: it fades out completely.",
         value: Boolean(cache.alwaysShow),
         onValueChange: (value) => api.jsonStorage.set({ alwaysShow: value }),
       })),
@@ -1563,7 +1573,11 @@ exports.default = plugin({
     const apply = () => {
       const c = jsonStorage.cache || {};
       CFG.animated = Boolean(c.smoothScroll);
-      CFG.idleOpacity = c.alwaysShow ? 0.5 : 0;
+      const idle = c.alwaysShow ? 0.5 : 0;
+      if (idle !== CFG.idleOpacity) {
+        CFG.idleOpacity = idle;
+        if (globalThis.__zenoSB && globalThis.__zenoSB.rest) globalThis.__zenoSB.rest();
+      }
       CFG.hitW = c.hitW || HIT_DEFAULTS.hitW;
       CFG.hitPad = typeof c.hitPad === "number" ? c.hitPad : HIT_DEFAULTS.hitPad;
     };
