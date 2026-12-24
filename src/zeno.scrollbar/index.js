@@ -6,7 +6,7 @@ const CFG = {
   smoothInterval: 80,
   target: "ChatInputGuardWrapper",
   guildThumbH: 48,
-  idleOpacity: 0,
+  idleOpacity: 0.5,
   thumbMin: 48,
   thumbMaxShare: 0.5,
   memberTop: 29,
@@ -1323,7 +1323,7 @@ const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
 // Debug report: records which lists get rendered for 20s, then copies the result.
-const VERSION = "1.3.1";
+const VERSION = "1.3.2";
 const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
 const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
 
@@ -1549,7 +1549,7 @@ function Settings({ api }) {
       h(TableSwitchRow, {
         label: "Always visible",
         subLabel: "Keep the bar on screen, dimmed when you are not scrolling. Off: it fades out completely.",
-        value: Boolean(cache.alwaysShow),
+        value: cache.alwaysShow !== false,
         onValueChange: (value) => api.jsonStorage.set({ alwaysShow: value }),
       })),
     title("Touch area"),
@@ -1565,7 +1565,7 @@ function Settings({ api }) {
 }
 
 exports.default = plugin({
-  jsonStorage: { load: true, default: { smoothScroll: false, alwaysShow: false, hitW: 46, hitPad: 4 } },
+  jsonStorage: { load: true, default: { smoothScroll: false, alwaysShow: true, hitW: 46, hitPad: 4 } },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage, plugin: self }) {
     if (self.startedLate) self.requireReload();
@@ -1573,7 +1573,7 @@ exports.default = plugin({
     const apply = () => {
       const c = jsonStorage.cache || {};
       CFG.animated = Boolean(c.smoothScroll);
-      const idle = c.alwaysShow ? 0.5 : 0;
+      const idle = c.alwaysShow === false ? 0 : 0.5;
       if (idle !== CFG.idleOpacity) {
         CFG.idleOpacity = idle;
         if (globalThis.__zenoSB && globalThis.__zenoSB.rest) globalThis.__zenoSB.rest();
