@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "zeno.server-count",
+  "name": "Server Count",
+  "description": "Shows how many servers you're in, right above the first one in the server list.",
+  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+  "icon": "ServerIcon",
+  "version": "1.0.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}

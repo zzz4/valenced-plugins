@@ -220,6 +220,30 @@
       },
       "icon": "ArrowsUpDownIcon"
     },
+    "zeno.server-count": {
+      "name": "Server Count",
+      "description": "Shows how many servers you're in, right above the first one in the server list.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.server-count@1.0.0.zip",
+          "sha256": "2f9c63df55033ff9328566c60dd86f0da39c0cda82dcccbb6a7903bfdde08ccd",
+          "size": 1584,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "ServerIcon"
+    },
     "zeno.update-guard": {
       "name": "Update Guard",
       "description": "Disables unofficial plugins when Valenced updates and lets you restore them cleanly.",
