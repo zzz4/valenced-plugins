@@ -1,20 +1,28 @@
-[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#readme)
 
 # <img src="../../assets/icons/DownloadIcon.png" width="20" alt=""> Video Shrink
 
 Sends media links as real files, in the best quality that fits your upload limit.
 
-| Feature | Details |
-| --- | --- |
-| **Platforms** | TikTok, Instagram, X, Reddit, YouTube, Pixiv |
-| **Choice** | Upload the file or send the link, asked each time |
-| **Ask for quality** | Pick among the qualities that fit your limit |
-| **Pixiv animations** | Send as MP4 instead of GIF |
+<p align="center">
+  <img src="../../assets/cards/video-shrink.svg" alt="Video Shrink preview" width="440">
+</p>
 
-**Setup:** paste a link and send it. Disable any platform in the plugin settings.
+## How to use
 
-> [!IMPORTANT]
-> Media is fetched through third-party services.
+Paste a link and send it, then choose **Upload Media** or **Send Link Normally**.
+
+## Settings
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Platforms** | TikTok, Instagram, X, Reddit, YouTube and Pixiv, each with its own switch | All on |
+| **Pixiv animations as video** | Sends them as MP4 instead of GIF | Off |
+| **Ask for quality** | Lets you choose the quality before each upload | Off |
+
+## Good to know
+
+- Media is fetched through third-party services.
 
 ---
 

@@ -1,19 +1,24 @@
-[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#readme)
 
 # <img src="../../assets/icons/ArrowsUpDownIcon.png" width="20" alt=""> Scrollbar
 
-Adds a draggable scrollbar to chats, the server list and most other lists.
+Adds a draggable scrollbar to chats, the server list, the DM list and most other lists.
 
-| Option | Details |
-| --- | --- |
-| **Date bubble** | Shows the message date while dragging in a chat |
-| **Smooth scroll** | Glides on slow drags, off by default |
-| **Touch area** | Presets from Tiny to Large, or custom width and height |
+<p align="center">
+  <img src="../../assets/cards/scrollbar.svg" alt="Scrollbar preview" width="440">
+</p>
 
-**Setup:** enable the plugin and drag the bar.
+## How to use
 
-> [!NOTE]
-> The DM list has no scrollbar.
+Drag the bar on the right. In chats, a bubble shows the date of the messages you pass.
+
+## Settings
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Smooth scroll** | Glides on slow drags instead of moving instantly | Off |
+| **Always visible** | Keeps the bar on screen, dimmed when you don't scroll | On |
+| **Touch area** | Makes the bar easier or harder to grab, from Tiny to Large | Normal |
 
 ---
 

@@ -1,10 +1,24 @@
-[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#readme)
 
 # <img src="../../assets/icons/ArrowSmallDownIcon.png" width="20" alt=""> Instant Jump
 
-The button that jumps to the latest messages takes you there instantly, without the long scroll.
+Makes the jump to latest messages button instant, without the long scroll.
 
-**Setup:** nothing to configure. Other scrolls, like when a new message arrives, stay smooth.
+<p align="center">
+  <img src="../../assets/cards/instant-jump.svg" alt="Instant Jump preview" width="440">
+</p>
+
+## How to use
+
+Scroll up in a chat, then tap the `↓` button.
+
+## Settings
+
+Nothing to configure.
+
+## Good to know
+
+- Other scrolls stay smooth, like when a new message arrives.
 
 ---
 

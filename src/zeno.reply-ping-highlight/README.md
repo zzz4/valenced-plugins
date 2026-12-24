@@ -1,19 +1,25 @@
-[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#readme)
 
 # <img src="../../assets/icons/AtIcon.png" width="20" alt=""> Always Ping Replies
 
-Counts every reply to your messages as a ping, even with the reply mention turned off.
+Counts every reply to you as a ping, even when the sender turned the mention off.
 
-| What you get | Details |
-| --- | --- |
-| **Highlight** | The reply is highlighted like a mention |
-| **Badge** | Red badge on the channel and the server |
-| **Inbox** | Entry that jumps to the message |
+<p align="center">
+  <img src="../../assets/cards/always-ping.svg" alt="Always Ping Replies preview" width="440">
+</p>
 
-**Setup:** enable the plugin, there is nothing to configure.
+## How to use
 
-> [!NOTE]
-> DMs, muted channels and servers, and Do Not Disturb are skipped. Push notifications are unchanged.
+Turn it on, that's it. Each reply gets the mention highlight, a red badge on the channel and server, and an inbox entry that jumps to the message.
+
+## Settings
+
+Nothing to configure.
+
+## Good to know
+
+- Skipped in DMs, muted channels and servers, and in Do Not Disturb.
+- Push notifications don't change.
 
 ---
 

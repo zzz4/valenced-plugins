@@ -1,15 +1,23 @@
-[← All plugins](https://github.com/zzz4/valenced-plugins#plugins)
+[← All plugins](https://github.com/zzz4/valenced-plugins#readme)
 
 # <img src="../../assets/icons/StickerIcon.png" width="20" alt=""> GIF & Sticker Draft
 
-Puts GIFs and stickers in the input bar instead of sending them right away, so you can check them or add text first.
+Puts GIFs and stickers in the input bar instead of sending them right away.
 
-| Option | What it does |
-| --- | --- |
-| **GIFs** | Puts the GIF link in the input bar |
-| **Stickers** | Adds the sticker as an attachment, animated preview included |
+<p align="center">
+  <img src="../../assets/cards/gif-sticker-draft.svg" alt="GIF &amp; Sticker Draft preview" width="440">
+</p>
 
-**Setup:** both options are on by default. Turn either one off in the plugin settings.
+## How to use
+
+Pick a GIF or a sticker as usual, add text if you want, then press send.
+
+## Settings
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **GIFs** | Puts the GIF link in the input bar | On |
+| **Stickers** | Adds the sticker as an attachment, with its animation | On |
 
 ---
 
