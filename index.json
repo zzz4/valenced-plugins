@@ -6,16 +6,16 @@
   "plugins": {
     "zeno.chat-status": {
       "name": "Chat Status",
-      "description": "Shows each person's status and platform on their avatar in chat, on top of avatar decorations.",
+      "description": "Shows each person's status (and platform if enabled) on their avatar in chat.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.2.1"
+        "latest": "1.2.2"
       },
       "versions": {
-        "1.2.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-status@1.2.1.zip",
-          "sha256": "e3827f914ea040b14710e83d06fc081e70540383dadd889918f131f0891604fc",
-          "size": 13492,
+        "1.2.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-status@1.2.2.zip",
+          "sha256": "3fd2d06a75773277784eb8f74d539012cc51fd60f44621a75a5295cd5008b0bb",
+          "size": 13487,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

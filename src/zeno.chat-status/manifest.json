@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.chat-status",
   "name": "Chat Status",
-  "description": "Shows each person's status and platform on their avatar in chat, on top of avatar decorations.",
+  "description": "Shows each person's status (and platform if enabled) on their avatar in chat.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "UserCircleIcon",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
