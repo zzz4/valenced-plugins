@@ -100,6 +100,30 @@
       },
       "icon": "StickerIcon"
     },
+    "zeno.instant-jump": {
+      "name": "Instant Jump",
+      "description": "The jump to latest messages button goes there instantly instead of scrolling.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.instant-jump@1.0.0.zip",
+          "sha256": "30b8ac58f41e5866df8a8bcb4f6302860bf06c02e25afe766e0136631331f677",
+          "size": 1316,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "ArrowSmallDownIcon"
+    },
     "zeno.join-soundboard": {
       "name": "Join Soundboard",
       "description": "Plays a sound when you join or switch voice channels.",
