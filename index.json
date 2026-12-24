@@ -225,13 +225,13 @@
       "description": "Shows how many servers you're in, right above the first one in the server list.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.server-count@1.0.0.zip",
-          "sha256": "2f9c63df55033ff9328566c60dd86f0da39c0cda82dcccbb6a7903bfdde08ccd",
-          "size": 1584,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.server-count@1.0.1.zip",
+          "sha256": "639e41a0f8027ee0339f817d8a64e7a14fe5a7f85983f68d5e34bf838b460cd0",
+          "size": 1638,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

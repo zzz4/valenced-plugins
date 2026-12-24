@@ -4,7 +4,10 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 const BAR_NAME = "GuildsBarMessages";
 
 exports.default = plugin({
-  start({ cleanup }) {
+  start({ cleanup, plugin: self }) {
+    if (self.startedLate) self.requireReload();
+    cleanup(() => { try { self.requireReload(); } catch (e) {} });
+
     const { React, ReactNative: RN, ReactJSXRuntime: R } = valenced.react;
     const S = valenced.discord.flux.Stores;
     const h = React.createElement;
