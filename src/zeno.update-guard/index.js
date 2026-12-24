@@ -37,6 +37,7 @@
       keepSub: 'They stay enabled after a Valenced update and may crash.',
       keepRepo: 'Whole repository',
       noRepo: 'Installed from a ZIP',
+      neededBy: 'Needed by {name}',
     },
     fr: {
       updateTitle: 'Mise à jour de Valenced',
@@ -70,6 +71,7 @@
       keepSub: 'Ils restent activés après une mise à jour de Valenced et peuvent planter.',
       keepRepo: 'Tout le dépôt',
       noRepo: 'Installés par ZIP',
+      neededBy: 'Requis par {name}',
     },
     bg: {
       updateTitle: 'Обновление на Valenced',
@@ -103,6 +105,7 @@
       keepSub: 'Остават включени след обновяване на Valenced и може да се сринат.',
       keepRepo: 'Цялото хранилище',
       noRepo: 'Инсталирани от ZIP',
+      neededBy: 'Нужна за {name}',
     },
     cs: {
       updateTitle: 'Aktualizace Valenced',
@@ -136,6 +139,7 @@
       keepSub: 'Po aktualizaci Valenced zůstanou zapnuté a mohou spadnout.',
       keepRepo: 'Celý repozitář',
       noRepo: 'Nainstalováno ze ZIP',
+      neededBy: 'Vyžaduje {name}',
     },
     da: {
       updateTitle: 'Valenced-opdatering',
@@ -169,6 +173,7 @@
       keepSub: 'De forbliver aktiveret efter en Valenced-opdatering og kan gå ned.',
       keepRepo: 'Hele repositoriet',
       noRepo: 'Installeret fra en ZIP',
+      neededBy: 'Kræves af {name}',
     },
     de: {
       updateTitle: 'Valenced-Update',
@@ -202,6 +207,7 @@
       keepSub: 'Sie bleiben nach einem Valenced-Update aktiviert und können abstürzen.',
       keepRepo: 'Ganzes Repository',
       noRepo: 'Aus einer ZIP installiert',
+      neededBy: 'Benötigt von {name}',
     },
     el: {
       updateTitle: 'Ενημέρωση Valenced',
@@ -235,6 +241,7 @@
       keepSub: 'Μένουν ενεργά μετά από ενημέρωση του Valenced και μπορεί να καταρρεύσουν.',
       keepRepo: 'Όλο το αποθετήριο',
       noRepo: 'Εγκατεστημένα από ZIP',
+      neededBy: 'Απαιτείται από: {name}',
     },
     es: {
       updateTitle: 'Actualización de Valenced',
@@ -268,6 +275,7 @@
       keepSub: 'Siguen activados tras una actualización de Valenced y pueden fallar.',
       keepRepo: 'Todo el repositorio',
       noRepo: 'Instalados desde un ZIP',
+      neededBy: 'Lo necesita {name}',
     },
     fi: {
       updateTitle: 'Valenced-päivitys',
@@ -301,6 +309,7 @@
       keepSub: 'Ne pysyvät käytössä Valenced-päivityksen jälkeen ja voivat kaatua.',
       keepRepo: 'Koko varasto',
       noRepo: 'Asennettu ZIP-tiedostosta',
+      neededBy: 'Tarvitsee: {name}',
     },
     hi: {
       updateTitle: 'Valenced अपडेट',
@@ -334,6 +343,7 @@
       keepSub: 'Valenced अपडेट के बाद ये चालू रहते हैं और क्रैश हो सकते हैं।',
       keepRepo: 'पूरी रिपॉज़िटरी',
       noRepo: 'ZIP से इंस्टॉल किए गए',
+      neededBy: '{name} के लिए ज़रूरी',
     },
     hr: {
       updateTitle: 'Nadogradnja za Valenced',
@@ -367,6 +377,7 @@
       keepSub: 'Ostaju uključeni nakon nadogradnje Valenceda i mogu se srušiti.',
       keepRepo: 'Cijeli repozitorij',
       noRepo: 'Instalirano iz ZIP-a',
+      neededBy: 'Potrebno za {name}',
     },
     hu: {
       updateTitle: 'Valenced-frissítés',
@@ -400,6 +411,7 @@
       keepSub: 'A Valenced frissítése után is bekapcsolva maradnak, és összeomolhatnak.',
       keepRepo: 'Teljes tároló',
       noRepo: 'ZIP-ből telepítve',
+      neededBy: 'Szükséges ehhez: {name}',
     },
     id: {
       updateTitle: 'Pembaruan Valenced',
@@ -433,6 +445,7 @@
       keepSub: 'Tetap aktif setelah pembaruan Valenced dan bisa crash.',
       keepRepo: 'Seluruh repositori',
       noRepo: 'Dipasang dari ZIP',
+      neededBy: 'Dibutuhkan oleh {name}',
     },
     it: {
       updateTitle: 'Aggiornamento di Valenced',
@@ -466,6 +479,7 @@
       keepSub: 'Restano attivi dopo un aggiornamento di Valenced e possono andare in crash.',
       keepRepo: 'Intero repository',
       noRepo: 'Installati da uno ZIP',
+      neededBy: 'Richiesto da {name}',
     },
     ja: {
       updateTitle: 'Valenced のアップデート',
@@ -499,6 +513,7 @@
       keepSub: 'Valenced の更新後も有効のままになり、クラッシュする可能性があります。',
       keepRepo: 'リポジトリ全体',
       noRepo: 'ZIP からインストール',
+      neededBy: '{name} に必要',
     },
     ko: {
       updateTitle: 'Valenced 업데이트',
@@ -532,6 +547,7 @@
       keepSub: 'Valenced 업데이트 후에도 활성화된 상태로 유지되며 충돌할 수 있습니다.',
       keepRepo: '저장소 전체',
       noRepo: 'ZIP으로 설치됨',
+      neededBy: '{name}에 필요',
     },
     lt: {
       updateTitle: 'Valenced naujinimas',
@@ -565,6 +581,7 @@
       keepSub: 'Po Valenced naujinimo lieka įjungti ir gali strigti.',
       keepRepo: 'Visa saugykla',
       noRepo: 'Įdiegta iš ZIP',
+      neededBy: 'Reikalingas: {name}',
     },
     nl: {
       updateTitle: 'Valenced-update',
@@ -598,6 +615,7 @@
       keepSub: 'Ze blijven ingeschakeld na een Valenced-update en kunnen crashen.',
       keepRepo: 'Hele repository',
       noRepo: 'Geïnstalleerd via een ZIP',
+      neededBy: 'Nodig voor {name}',
     },
     no: {
       updateTitle: 'Valenced-oppdatering',
@@ -631,6 +649,7 @@
       keepSub: 'De forblir aktivert etter en Valenced-oppdatering og kan krasje.',
       keepRepo: 'Hele repositoriet',
       noRepo: 'Installert fra en ZIP',
+      neededBy: 'Kreves av {name}',
     },
     pl: {
       updateTitle: 'Aktualizacja Valenced',
@@ -664,6 +683,7 @@
       keepSub: 'Pozostają włączone po aktualizacji Valenced i mogą się zawiesić.',
       keepRepo: 'Całe repozytorium',
       noRepo: 'Zainstalowane z pliku ZIP',
+      neededBy: 'Wymagane przez {name}',
     },
     pt: {
       updateTitle: 'Atualização do Valenced',
@@ -697,6 +717,7 @@
       keepSub: 'Continuam ativados após uma atualização do Valenced e podem travar.',
       keepRepo: 'Todo o repositório',
       noRepo: 'Instalados por ZIP',
+      neededBy: 'Necessário para {name}',
     },
     ro: {
       updateTitle: 'Actualizare Valenced',
@@ -730,6 +751,7 @@
       keepSub: 'Rămân activate după o actualizare Valenced și pot cădea.',
       keepRepo: 'Întregul depozit',
       noRepo: 'Instalate dintr-un ZIP',
+      neededBy: 'Necesar pentru {name}',
     },
     ru: {
       updateTitle: 'Обновление Valenced',
@@ -763,6 +785,7 @@
       keepSub: 'Остаются включёнными после обновления Valenced и могут вызвать сбой.',
       keepRepo: 'Весь репозиторий',
       noRepo: 'Установлены из ZIP',
+      neededBy: 'Требуется для {name}',
     },
     sv: {
       updateTitle: 'Valenced-uppdatering',
@@ -796,6 +819,7 @@
       keepSub: 'De förblir aktiverade efter en Valenced-uppdatering och kan krascha.',
       keepRepo: 'Hela repot',
       noRepo: 'Installerade från en ZIP',
+      neededBy: 'Krävs av {name}',
     },
     th: {
       updateTitle: 'อัปเดต Valenced',
@@ -829,6 +853,7 @@
       keepSub: 'จะเปิดอยู่ต่อหลังอัปเดต Valenced และอาจพังได้',
       keepRepo: 'ทั้งคลัง',
       noRepo: 'ติดตั้งจาก ZIP',
+      neededBy: 'จำเป็นสำหรับ {name}',
     },
     tr: {
       updateTitle: 'Valenced güncellemesi',
@@ -862,6 +887,7 @@
       keepSub: 'Valenced güncellemesinden sonra etkin kalırlar ve çökebilirler.',
       keepRepo: 'Tüm depo',
       noRepo: 'ZIP dosyasından yüklenenler',
+      neededBy: '{name} için gerekli',
     },
     uk: {
       updateTitle: 'Оновлення Valenced',
@@ -895,6 +921,7 @@
       keepSub: 'Залишаються ввімкненими після оновлення Valenced і можуть спричинити збій.',
       keepRepo: 'Увесь репозиторій',
       noRepo: 'Встановлені з ZIP',
+      neededBy: 'Потрібен для {name}',
     },
     vi: {
       updateTitle: 'Cập nhật Valenced',
@@ -928,6 +955,7 @@
       keepSub: 'Chúng vẫn bật sau khi cập nhật Valenced và có thể gặp sự cố.',
       keepRepo: 'Toàn bộ kho',
       noRepo: 'Cài đặt từ ZIP',
+      neededBy: 'Cần cho {name}',
     },
     'zh-cn': {
       updateTitle: 'Valenced 更新',
@@ -961,6 +989,7 @@
       keepSub: 'Valenced 更新后它们会保持启用，可能会崩溃。',
       keepRepo: '整个仓库',
       noRepo: '通过 ZIP 安装',
+      neededBy: '{name} 需要它',
     },
     'zh-tw': {
       updateTitle: 'Valenced 更新',
@@ -994,6 +1023,7 @@
       keepSub: 'Valenced 更新後會保持啟用，可能會當機。',
       keepRepo: '整個儲存庫',
       noRepo: '透過 ZIP 安裝',
+      neededBy: '{name} 需要它',
     },
   }
 
@@ -1175,6 +1205,7 @@
   }
 
   // Excluded by the user, plus what they need: Valenced disables a plugin when one it requires is disabled.
+  // -> { id: true, or the ID of the plugin that needs it }
   function keptIds(v, list) {
     const state = readState(v)
     const byId = {}
@@ -1182,12 +1213,14 @@
       if (e && e.manifest && e.manifest.id) byId[e.manifest.id] = e
     })
     const kept = {}
-    const keep = function (id) {
-      if (kept[id] || !byId[id]) return
-      kept[id] = true
+    const keep = function (id, neededBy) {
+      if (!byId[id] || kept[id] === true || (kept[id] && neededBy)) return
+      const known = Boolean(kept[id])
+      kept[id] = neededBy || true
+      if (known) return
       const deps = byId[id].manifest.dependencies || {}
       Object.keys(deps).forEach(function (dep) {
-        if (!(deps[dep] && deps[dep].optional)) keep(dep)
+        if (!(deps[dep] && deps[dep].optional)) keep(dep, id)
       })
     }
     Object.keys(byId).forEach(function (id) {
@@ -1753,13 +1786,17 @@
     onCleanup(settings.onSettingsModulesLoaded(function () { setTimeout(patch, 0) }))
   }
 
-  // Which plugins are never disabled, by repository
+  // Which plugins are never disabled: one card per repository, folded
   function KeepList(props) {
     const v = props.v
+    const colors = props.colors
+    const styles = props.styles
     const React = v.react.React
+    const RN = v.react.ReactNative
     const h = React.createElement
-    const D = v.discord.design.Design
+    const FormSwitch = v.discord.design.FormSwitch
     const repoNames = React.useState({})
+    const open = React.useState({})
     const redraw = React.useState(0)[1]
     React.useEffect(function () {
       callPlugins(v, 'repos.list', []).then(function (repos) {
@@ -1772,45 +1809,103 @@
     const state = readState(v)
     const list = readPluginList(v)
     const kept = keptIds(v, list)
+    const pluginNames = getPluginNames(v)
     const groups = {}
     list.filter(isUnofficialTarget).forEach(function (e) {
       const url = repoOf(e)
       ;(groups[url] = groups[url] || []).push(e.manifest)
     })
-    const toggle = function (key, id) {
-      return function (on) {
-        const others = readState(v)[key].filter(function (x) { return x !== id })
-        updateState(v, { [key]: on ? others.concat(id) : others })
-        redraw(function (n) { return n + 1 })
-      }
+    const set = function (key, id, on) {
+      const others = readState(v)[key].filter(function (x) { return x !== id })
+      updateState(v, { [key]: on ? others.concat(id) : others })
+      redraw(function (n) { return n + 1 })
     }
+
+    const pluginRow = function (m, whole) {
+      const on = Boolean(kept[m.id])
+      // kept by its repository, or by a plugin that needs it
+      const locked = whole || (on && kept[m.id] !== true)
+      return h(
+        RN.Pressable,
+        {
+          key: m.id,
+          disabled: locked,
+          accessibilityRole: 'checkbox',
+          accessibilityLabel: m.name,
+          accessibilityState: { checked: on, disabled: locked },
+          style: function (s) {
+            return [styles.row, styles.rowBorder, styles.choice, { paddingLeft: 40 }, s && s.pressed && { opacity: 0.7 }]
+          },
+          onPress: function () { set('keepPlugins', m.id, !on) },
+        },
+        h(
+          RN.View,
+          { style: styles.choiceText },
+          h(RN.Text, { style: styles.rowText, numberOfLines: 1 }, m.name),
+          !whole && locked
+            ? h(RN.Text, { style: styles.choiceSub }, t(v, 'neededBy', { name: pluginNames[kept[m.id]] || kept[m.id] }))
+            : null
+        ),
+        h(
+          RN.View,
+          {
+            style: {
+              width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
+              borderColor: on ? colors.brand : colors.muted, backgroundColor: on ? colors.brand : 'transparent', opacity: locked ? 0.5 : 1,
+            },
+          },
+          on ? h(RN.Text, { style: { color: '#ffffff', fontSize: 13, lineHeight: 17, fontWeight: '700' } }, '\u2713') : null
+        )
+      )
+    }
+
     return Object.keys(groups)
       // plugins without a repository last
       .sort(function (a, b) { return Number(!a) - Number(!b) || a.localeCompare(b) })
       .map(function (url) {
-        const whole = state.keepRepos.indexOf(url) >= 0
-        const rows = groups[url]
-          .sort(function (a, b) { return a.name.localeCompare(b.name) })
-          .map(function (m) {
-            const own = state.keepPlugins.indexOf(m.id) >= 0
-            return h(D.TableSwitchRow, {
-              key: m.id,
-              label: m.name,
-              value: Boolean(kept[m.id]),
-              // kept by its repository or by a plugin that needs it
-              disabled: whole || (Boolean(kept[m.id]) && !own),
-              onValueChange: toggle('keepPlugins', m.id),
-            })
-          })
-        if (url) {
-          rows.unshift(h(D.TableSwitchRow, {
-            key: 'repo',
-            label: t(v, 'keepRepo'),
-            value: whole,
-            onValueChange: toggle('keepRepos', url),
-          }))
-        }
-        return h(D.TableRowGroup, { key: url || 'zip', title: url ? repoNames[0][url] || url : t(v, 'noRepo') }, rows)
+        const plugins = groups[url].sort(function (a, b) { return a.name.localeCompare(b.name) })
+        const whole = Boolean(url) && state.keepRepos.indexOf(url) >= 0
+        const count = plugins.filter(function (m) { return kept[m.id] }).length
+        const unfolded = Boolean(open[0][url])
+        const name = url ? repoNames[0][url] || url : t(v, 'noRepo')
+        return h(
+          RN.View,
+          { key: url || 'zip', style: styles.card },
+          // the switch stays outside the pressable part, so a tap on it never folds the card
+          h(
+            RN.View,
+            { style: { flexDirection: 'row', alignItems: 'center', paddingRight: 14 } },
+            h(
+              RN.Pressable,
+              {
+                accessibilityRole: 'button',
+                accessibilityLabel: name,
+                accessibilityState: { expanded: unfolded },
+                style: function (s) {
+                  return [styles.row, styles.choice, { flex: 1 }, s && s.pressed && { opacity: 0.7 }]
+                },
+                onPress: function () {
+                  open[1](Object.assign({}, open[0], { [url]: !unfolded }))
+                },
+              },
+              h(RN.Text, { style: { color: colors.muted, fontSize: 18, width: 14, textAlign: 'center', transform: [{ rotate: unfolded ? '90deg' : '0deg' }] } }, '\u203A'),
+              h(
+                RN.View,
+                { style: styles.choiceText },
+                h(RN.Text, { style: [styles.rowText, { fontWeight: '600' }], numberOfLines: 1 }, name),
+                h(RN.Text, { style: styles.choiceSub }, whole ? t(v, 'keepRepo') : count + ' / ' + plugins.length)
+              )
+            ),
+            url && FormSwitch
+              ? h(FormSwitch, {
+                  accessibilityLabel: t(v, 'keepRepo') + ', ' + name,
+                  value: whole,
+                  onValueChange: function (on) { set('keepRepos', url, on) },
+                })
+              : null
+          ),
+          unfolded ? plugins.map(function (m) { return pluginRow(m, whole) }) : null
+        )
       })
   }
 
@@ -1986,7 +2081,7 @@
         { key: 'keep', style: styles.section },
         h(RN.Text, { style: styles.sectionLabel }, t(v, 'keepLabel').toUpperCase()),
         h(RN.Text, { style: [styles.version, { marginLeft: 4 }] }, t(v, 'keepSub')),
-        h(KeepList, { v: v })
+        h(KeepList, { v: v, colors: colors, styles: styles })
       )
     )
 
