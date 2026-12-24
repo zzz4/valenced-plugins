@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "zeno.chat-status",
+  "name": "Chat Status",
+  "description": "Shows each person's status and platform on their avatar in chat, on top of avatar decorations.",
+  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+  "icon": "UserCircleIcon",
+  "version": "1.2.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js",
+    "android": {
+      "path": "plugin.jar",
+      "class": "zeno.chatstatus.ChatStatus"
+    }
+  }
+}

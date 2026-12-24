@@ -4,6 +4,30 @@
   "description": "Custom plugins for Valenced.",
   "icon": "ChevronSmallRightIcon",
   "plugins": {
+    "zeno.chat-status": {
+      "name": "Chat Status",
+      "description": "Shows each person's status and platform on their avatar in chat, on top of avatar decorations.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.2.0"
+      },
+      "versions": {
+        "1.2.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.chat-status@1.2.0.zip",
+          "sha256": "a320baa1949678bb5c45c34b6102bc915d35f8a0f591e6e4692db91d3a91d129",
+          "size": 13491,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "UserCircleIcon"
+    },
     "zeno.dm-typing-indicator": {
       "name": "DM Typing Indicator",
       "description": "Shows typing dots on the DM button. Tap to open the chat.",
