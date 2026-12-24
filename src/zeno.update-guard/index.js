@@ -22,6 +22,17 @@
       disabledList: 'Disabled plugins ({count})',
       restoreBtn: 'Restore disabled plugins ({count})',
       noBackup: 'No backed-up plugins to restore.',
+      newLabel: 'When a disabled plugin gets a new version',
+      modeOff: 'Do nothing',
+      modeNotify: 'Notify me',
+      modeAuto: 'Install and restore',
+      modeAutoSub: 'A new version may still crash',
+      newTitle: 'New version for {count} plugin(s)',
+      doneTitle: '{count} plugin(s) updated and restored',
+      reloadBtn: 'Reload',
+      checkBtn: 'Check for new versions',
+      noneNew: 'No new version yet.',
+      checkFailed: 'Could not check for new versions.',
     },
     fr: {
       updateTitle: 'Mise à jour de Valenced',
@@ -40,6 +51,17 @@
       disabledList: 'Plugins désactivés ({count})',
       restoreBtn: 'Restaurer les plugins désactivés ({count})',
       noBackup: 'Aucun plugin sauvegardé à restaurer.',
+      newLabel: 'Quand un plugin désactivé a une nouvelle version',
+      modeOff: 'Ne rien faire',
+      modeNotify: 'Me prévenir',
+      modeAuto: 'Installer et restaurer',
+      modeAutoSub: 'Une nouvelle version peut quand même planter',
+      newTitle: 'Nouvelle version pour {count} plugin(s)',
+      doneTitle: '{count} plugin(s) mis à jour et restauré(s)',
+      reloadBtn: 'Recharger',
+      checkBtn: 'Chercher de nouvelles versions',
+      noneNew: 'Pas encore de nouvelle version.',
+      checkFailed: 'Impossible de chercher de nouvelles versions.',
     },
     bg: {
       updateTitle: 'Обновление на Valenced',
@@ -58,6 +80,17 @@
       disabledList: 'Изключени добавки ({count})',
       restoreBtn: 'Възстанови изключените добавки ({count})',
       noBackup: 'Няма запазени добавки за възстановяване.',
+      newLabel: 'Когато изключена добавка получи нова версия',
+      modeOff: 'Не прави нищо',
+      modeNotify: 'Извести ме',
+      modeAuto: 'Инсталирай и възстанови',
+      modeAutoSub: 'Новата версия пак може да се срине',
+      newTitle: 'Нова версия за добавки: {count}',
+      doneTitle: 'Обновени и възстановени добавки: {count}',
+      reloadBtn: 'Презареди',
+      checkBtn: 'Провери за нови версии',
+      noneNew: 'Все още няма нова версия.',
+      checkFailed: 'Проверката за нови версии е неуспешна.',
     },
     cs: {
       updateTitle: 'Aktualizace Valenced',
@@ -76,6 +109,17 @@
       disabledList: 'Vypnuté pluginy ({count})',
       restoreBtn: 'Obnovit vypnuté pluginy ({count})',
       noBackup: 'Žádné uložené pluginy k obnovení.',
+      newLabel: 'Když vypnutý plugin dostane novou verzi',
+      modeOff: 'Nedělat nic',
+      modeNotify: 'Upozornit mě',
+      modeAuto: 'Nainstalovat a obnovit',
+      modeAutoSub: 'I nová verze může spadnout',
+      newTitle: 'Nová verze pro pluginy: {count}',
+      doneTitle: 'Aktualizované a obnovené pluginy: {count}',
+      reloadBtn: 'Znovu načíst',
+      checkBtn: 'Hledat nové verze',
+      noneNew: 'Zatím žádná nová verze.',
+      checkFailed: 'Nové verze se nepodařilo zkontrolovat.',
     },
     da: {
       updateTitle: 'Valenced-opdatering',
@@ -94,6 +138,17 @@
       disabledList: 'Deaktiverede plugins ({count})',
       restoreBtn: 'Gendan deaktiverede plugins ({count})',
       noBackup: 'Ingen gemte plugins at gendanne.',
+      newLabel: 'Når et deaktiveret plugin får en ny version',
+      modeOff: 'Gør intet',
+      modeNotify: 'Giv mig besked',
+      modeAuto: 'Installer og gendan',
+      modeAutoSub: 'En ny version kan stadig gå ned',
+      newTitle: 'Ny version til {count} plugin(s)',
+      doneTitle: '{count} plugin(s) opdateret og gendannet',
+      reloadBtn: 'Genindlæs',
+      checkBtn: 'Søg efter nye versioner',
+      noneNew: 'Ingen ny version endnu.',
+      checkFailed: 'Kunne ikke søge efter nye versioner.',
     },
     de: {
       updateTitle: 'Valenced-Update',
@@ -112,6 +167,17 @@
       disabledList: 'Deaktivierte Plugins ({count})',
       restoreBtn: 'Deaktivierte Plugins wiederherstellen ({count})',
       noBackup: 'Keine gesicherten Plugins zum Wiederherstellen.',
+      newLabel: 'Wenn ein deaktiviertes Plugin eine neue Version bekommt',
+      modeOff: 'Nichts tun',
+      modeNotify: 'Benachrichtigen',
+      modeAuto: 'Installieren und wiederherstellen',
+      modeAutoSub: 'Auch eine neue Version kann abstürzen',
+      newTitle: 'Neue Version für {count} Plugin(s)',
+      doneTitle: '{count} Plugin(s) aktualisiert und wiederhergestellt',
+      reloadBtn: 'Neu laden',
+      checkBtn: 'Nach neuen Versionen suchen',
+      noneNew: 'Noch keine neue Version.',
+      checkFailed: 'Suche nach neuen Versionen fehlgeschlagen.',
     },
     el: {
       updateTitle: 'Ενημέρωση Valenced',
@@ -130,6 +196,17 @@
       disabledList: 'Απενεργοποιημένα πρόσθετα ({count})',
       restoreBtn: 'Επαναφορά απενεργοποιημένων προσθέτων ({count})',
       noBackup: 'Δεν υπάρχουν αποθηκευμένα πρόσθετα για επαναφορά.',
+      newLabel: 'Όταν ένα απενεργοποιημένο πρόσθετο έχει νέα έκδοση',
+      modeOff: 'Καμία ενέργεια',
+      modeNotify: 'Ειδοποίησέ με',
+      modeAuto: 'Εγκατάσταση και επαναφορά',
+      modeAutoSub: 'Και μια νέα έκδοση μπορεί να καταρρεύσει',
+      newTitle: 'Νέα έκδοση για {count} πρόσθετα',
+      doneTitle: '{count} πρόσθετα ενημερώθηκαν και επανήλθαν',
+      reloadBtn: 'Επαναφόρτωση',
+      checkBtn: 'Έλεγχος για νέες εκδόσεις',
+      noneNew: 'Δεν υπάρχει ακόμα νέα έκδοση.',
+      checkFailed: 'Ο έλεγχος για νέες εκδόσεις απέτυχε.',
     },
     es: {
       updateTitle: 'Actualización de Valenced',
@@ -148,6 +225,17 @@
       disabledList: 'Plugins desactivados ({count})',
       restoreBtn: 'Restaurar plugins desactivados ({count})',
       noBackup: 'No hay plugins guardados para restaurar.',
+      newLabel: 'Cuando un plugin desactivado tenga una versión nueva',
+      modeOff: 'No hacer nada',
+      modeNotify: 'Avisarme',
+      modeAuto: 'Instalar y restaurar',
+      modeAutoSub: 'Una versión nueva también puede fallar',
+      newTitle: 'Versión nueva para {count} plugin(s)',
+      doneTitle: '{count} plugin(s) actualizado(s) y restaurado(s)',
+      reloadBtn: 'Recargar',
+      checkBtn: 'Buscar versiones nuevas',
+      noneNew: 'Todavía no hay versiones nuevas.',
+      checkFailed: 'No se pudieron buscar versiones nuevas.',
     },
     fi: {
       updateTitle: 'Valenced-päivitys',
@@ -166,6 +254,17 @@
       disabledList: 'Käytöstä poistetut laajennukset ({count})',
       restoreBtn: 'Palauta käytöstä poistetut laajennukset ({count})',
       noBackup: 'Ei tallennettuja laajennuksia palautettavaksi.',
+      newLabel: 'Kun käytöstä poistettu laajennus saa uuden version',
+      modeOff: 'Älä tee mitään',
+      modeNotify: 'Ilmoita minulle',
+      modeAuto: 'Asenna ja palauta',
+      modeAutoSub: 'Uusikin versio voi kaatua',
+      newTitle: 'Uusi versio {count} laajennukselle',
+      doneTitle: '{count} laajennusta päivitetty ja palautettu',
+      reloadBtn: 'Lataa uudelleen',
+      checkBtn: 'Etsi uusia versioita',
+      noneNew: 'Ei vielä uutta versiota.',
+      checkFailed: 'Uusien versioiden haku epäonnistui.',
     },
     hi: {
       updateTitle: 'Valenced अपडेट',
@@ -184,6 +283,17 @@
       disabledList: 'बंद किए गए प्लगइन ({count})',
       restoreBtn: 'बंद किए गए प्लगइन बहाल करें ({count})',
       noBackup: 'बहाल करने के लिए कोई बैकअप प्लगइन नहीं है।',
+      newLabel: 'जब किसी बंद प्लगइन का नया वर्शन आए',
+      modeOff: 'कुछ न करें',
+      modeNotify: 'मुझे सूचित करें',
+      modeAuto: 'इंस्टॉल और बहाल करें',
+      modeAutoSub: 'नया वर्शन भी क्रैश हो सकता है',
+      newTitle: '{count} प्लगइन का नया वर्शन',
+      doneTitle: '{count} प्लगइन अपडेट और बहाल किए गए',
+      reloadBtn: 'रीलोड करें',
+      checkBtn: 'नए वर्शन जाँचें',
+      noneNew: 'अभी कोई नया वर्शन नहीं है।',
+      checkFailed: 'नए वर्शन जाँचे नहीं जा सके।',
     },
     hr: {
       updateTitle: 'Nadogradnja za Valenced',
@@ -202,6 +312,17 @@
       disabledList: 'Isključeni dodaci ({count})',
       restoreBtn: 'Vrati isključene dodatke ({count})',
       noBackup: 'Nema spremljenih dodataka za vraćanje.',
+      newLabel: 'Kad isključeni dodatak dobije novu verziju',
+      modeOff: 'Ne čini ništa',
+      modeNotify: 'Obavijesti me',
+      modeAuto: 'Instaliraj i vrati',
+      modeAutoSub: 'I nova se verzija može srušiti',
+      newTitle: 'Nova verzija za dodatke: {count}',
+      doneTitle: 'Nadograđeni i vraćeni dodaci: {count}',
+      reloadBtn: 'Ponovno učitaj',
+      checkBtn: 'Provjeri nove verzije',
+      noneNew: 'Još nema nove verzije.',
+      checkFailed: 'Provjera novih verzija nije uspjela.',
     },
     hu: {
       updateTitle: 'Valenced-frissítés',
@@ -220,6 +341,17 @@
       disabledList: 'Kikapcsolt bővítmények ({count})',
       restoreBtn: 'Kikapcsolt bővítmények visszaállítása ({count})',
       noBackup: 'Nincs visszaállítható mentett bővítmény.',
+      newLabel: 'Ha egy kikapcsolt bővítmény új verziót kap',
+      modeOff: 'Ne tegyen semmit',
+      modeNotify: 'Értesítsen',
+      modeAuto: 'Telepítés és visszaállítás',
+      modeAutoSub: 'Az új verzió is összeomolhat',
+      newTitle: 'Új verzió {count} bővítményhez',
+      doneTitle: '{count} bővítmény frissítve és visszaállítva',
+      reloadBtn: 'Újratöltés',
+      checkBtn: 'Új verziók keresése',
+      noneNew: 'Még nincs új verzió.',
+      checkFailed: 'Nem sikerült új verziókat keresni.',
     },
     id: {
       updateTitle: 'Pembaruan Valenced',
@@ -238,6 +370,17 @@
       disabledList: 'Plugin nonaktif ({count})',
       restoreBtn: 'Pulihkan plugin nonaktif ({count})',
       noBackup: 'Tidak ada plugin cadangan untuk dipulihkan.',
+      newLabel: 'Saat plugin nonaktif mendapat versi baru',
+      modeOff: 'Jangan lakukan apa pun',
+      modeNotify: 'Beri tahu saya',
+      modeAuto: 'Pasang dan pulihkan',
+      modeAutoSub: 'Versi baru tetap bisa crash',
+      newTitle: 'Versi baru untuk {count} plugin',
+      doneTitle: '{count} plugin diperbarui dan dipulihkan',
+      reloadBtn: 'Muat ulang',
+      checkBtn: 'Periksa versi baru',
+      noneNew: 'Belum ada versi baru.',
+      checkFailed: 'Gagal memeriksa versi baru.',
     },
     it: {
       updateTitle: 'Aggiornamento di Valenced',
@@ -256,6 +399,17 @@
       disabledList: 'Plugin disattivati ({count})',
       restoreBtn: 'Ripristina i plugin disattivati ({count})',
       noBackup: 'Nessun plugin salvato da ripristinare.',
+      newLabel: 'Quando un plugin disattivato riceve una nuova versione',
+      modeOff: 'Non fare nulla',
+      modeNotify: 'Avvisami',
+      modeAuto: 'Installa e ripristina',
+      modeAutoSub: 'Anche una nuova versione può andare in crash',
+      newTitle: 'Nuova versione per {count} plugin',
+      doneTitle: '{count} plugin aggiornati e ripristinati',
+      reloadBtn: 'Ricarica',
+      checkBtn: 'Cerca nuove versioni',
+      noneNew: 'Ancora nessuna nuova versione.',
+      checkFailed: 'Impossibile cercare nuove versioni.',
     },
     ja: {
       updateTitle: 'Valenced のアップデート',
@@ -274,6 +428,17 @@
       disabledList: '無効なプラグイン ({count})',
       restoreBtn: '無効にしたプラグインを復元 ({count})',
       noBackup: '復元できるバックアップ済みプラグインはありません。',
+      newLabel: '無効なプラグインに新しいバージョンが出たとき',
+      modeOff: '何もしない',
+      modeNotify: '通知する',
+      modeAuto: 'インストールして復元',
+      modeAutoSub: '新しいバージョンでもクラッシュする可能性があります',
+      newTitle: '{count} 個のプラグインに新しいバージョンがあります',
+      doneTitle: '{count} 個のプラグインを更新して復元しました',
+      reloadBtn: '再読み込み',
+      checkBtn: '新しいバージョンを確認',
+      noneNew: '新しいバージョンはまだありません。',
+      checkFailed: '新しいバージョンを確認できませんでした。',
     },
     ko: {
       updateTitle: 'Valenced 업데이트',
@@ -292,6 +457,17 @@
       disabledList: '비활성화된 플러그인 ({count})',
       restoreBtn: '비활성화한 플러그인 복원 ({count})',
       noBackup: '복원할 백업된 플러그인이 없습니다.',
+      newLabel: '비활성화된 플러그인의 새 버전이 나오면',
+      modeOff: '아무것도 안 함',
+      modeNotify: '알림 받기',
+      modeAuto: '설치 후 복원',
+      modeAutoSub: '새 버전도 충돌할 수 있습니다',
+      newTitle: '플러그인 {count}개의 새 버전',
+      doneTitle: '플러그인 {count}개 업데이트 및 복원됨',
+      reloadBtn: '다시 로드',
+      checkBtn: '새 버전 확인',
+      noneNew: '아직 새 버전이 없습니다.',
+      checkFailed: '새 버전을 확인할 수 없습니다.',
     },
     lt: {
       updateTitle: 'Valenced naujinimas',
@@ -310,6 +486,17 @@
       disabledList: 'Išjungti papildiniai ({count})',
       restoreBtn: 'Atkurti išjungtus papildinius ({count})',
       noBackup: 'Nėra išsaugotų papildinių, kuriuos būtų galima atkurti.',
+      newLabel: 'Kai išjungtas papildinys gauna naują versiją',
+      modeOff: 'Nieko nedaryti',
+      modeNotify: 'Pranešti man',
+      modeAuto: 'Įdiegti ir atkurti',
+      modeAutoSub: 'Nauja versija irgi gali strigti',
+      newTitle: 'Nauja versija papildiniams: {count}',
+      doneTitle: 'Atnaujinta ir atkurta papildinių: {count}',
+      reloadBtn: 'Įkelti iš naujo',
+      checkBtn: 'Ieškoti naujų versijų',
+      noneNew: 'Naujos versijos dar nėra.',
+      checkFailed: 'Nepavyko patikrinti naujų versijų.',
     },
     nl: {
       updateTitle: 'Valenced-update',
@@ -328,6 +515,17 @@
       disabledList: 'Uitgeschakelde plug-ins ({count})',
       restoreBtn: 'Uitgeschakelde plug-ins herstellen ({count})',
       noBackup: 'Geen opgeslagen plug-ins om te herstellen.',
+      newLabel: 'Als een uitgeschakelde plug-in een nieuwe versie krijgt',
+      modeOff: 'Niets doen',
+      modeNotify: 'Laat het me weten',
+      modeAuto: 'Installeren en herstellen',
+      modeAutoSub: 'Een nieuwe versie kan ook crashen',
+      newTitle: 'Nieuwe versie voor {count} plug-in(s)',
+      doneTitle: '{count} plug-in(s) bijgewerkt en hersteld',
+      reloadBtn: 'Herladen',
+      checkBtn: 'Zoeken naar nieuwe versies',
+      noneNew: 'Nog geen nieuwe versie.',
+      checkFailed: 'Kan niet zoeken naar nieuwe versies.',
     },
     no: {
       updateTitle: 'Valenced-oppdatering',
@@ -346,6 +544,17 @@
       disabledList: 'Deaktiverte plugins ({count})',
       restoreBtn: 'Gjenopprett deaktiverte plugins ({count})',
       noBackup: 'Ingen lagrede plugins å gjenopprette.',
+      newLabel: 'Når et deaktivert plugin får en ny versjon',
+      modeOff: 'Ikke gjør noe',
+      modeNotify: 'Varsle meg',
+      modeAuto: 'Installer og gjenopprett',
+      modeAutoSub: 'En ny versjon kan også krasje',
+      newTitle: 'Ny versjon for {count} plugin(s)',
+      doneTitle: '{count} plugin(s) oppdatert og gjenopprettet',
+      reloadBtn: 'Last inn på nytt',
+      checkBtn: 'Se etter nye versjoner',
+      noneNew: 'Ingen ny versjon ennå.',
+      checkFailed: 'Kunne ikke se etter nye versjoner.',
     },
     pl: {
       updateTitle: 'Aktualizacja Valenced',
@@ -364,6 +573,17 @@
       disabledList: 'Wyłączone wtyczki ({count})',
       restoreBtn: 'Przywróć wyłączone wtyczki ({count})',
       noBackup: 'Brak zapisanych wtyczek do przywrócenia.',
+      newLabel: 'Gdy wyłączona wtyczka dostanie nową wersję',
+      modeOff: 'Nic nie rób',
+      modeNotify: 'Powiadom mnie',
+      modeAuto: 'Zainstaluj i przywróć',
+      modeAutoSub: 'Nowa wersja też może się zawiesić',
+      newTitle: 'Nowa wersja wtyczek: {count}',
+      doneTitle: 'Zaktualizowane i przywrócone wtyczki: {count}',
+      reloadBtn: 'Przeładuj',
+      checkBtn: 'Sprawdź nowe wersje',
+      noneNew: 'Nie ma jeszcze nowej wersji.',
+      checkFailed: 'Nie udało się sprawdzić nowych wersji.',
     },
     pt: {
       updateTitle: 'Atualização do Valenced',
@@ -382,6 +602,17 @@
       disabledList: 'Plugins desativados ({count})',
       restoreBtn: 'Restaurar plugins desativados ({count})',
       noBackup: 'Nenhum plugin salvo para restaurar.',
+      newLabel: 'Quando um plugin desativado tiver uma nova versão',
+      modeOff: 'Não fazer nada',
+      modeNotify: 'Me avisar',
+      modeAuto: 'Instalar e restaurar',
+      modeAutoSub: 'Uma nova versão também pode travar',
+      newTitle: 'Nova versão para {count} plugin(s)',
+      doneTitle: '{count} plugin(s) atualizado(s) e restaurado(s)',
+      reloadBtn: 'Recarregar',
+      checkBtn: 'Procurar novas versões',
+      noneNew: 'Ainda não há nova versão.',
+      checkFailed: 'Não foi possível procurar novas versões.',
     },
     ro: {
       updateTitle: 'Actualizare Valenced',
@@ -400,6 +631,17 @@
       disabledList: 'Pluginuri dezactivate ({count})',
       restoreBtn: 'Restaurează pluginurile dezactivate ({count})',
       noBackup: 'Niciun plugin salvat de restaurat.',
+      newLabel: 'Când un plugin dezactivat primește o versiune nouă',
+      modeOff: 'Nu face nimic',
+      modeNotify: 'Anunță-mă',
+      modeAuto: 'Instalează și restaurează',
+      modeAutoSub: 'Și o versiune nouă poate cădea',
+      newTitle: 'Versiune nouă pentru {count} plugin(uri)',
+      doneTitle: '{count} plugin(uri) actualizate și restaurate',
+      reloadBtn: 'Reîncarcă',
+      checkBtn: 'Caută versiuni noi',
+      noneNew: 'Încă nu există o versiune nouă.',
+      checkFailed: 'Nu s-au putut căuta versiuni noi.',
     },
     ru: {
       updateTitle: 'Обновление Valenced',
@@ -418,6 +660,17 @@
       disabledList: 'Отключённые плагины ({count})',
       restoreBtn: 'Восстановить отключённые плагины ({count})',
       noBackup: 'Нет сохранённых плагинов для восстановления.',
+      newLabel: 'Когда у отключённого плагина выходит новая версия',
+      modeOff: 'Ничего не делать',
+      modeNotify: 'Уведомить меня',
+      modeAuto: 'Установить и восстановить',
+      modeAutoSub: 'Новая версия тоже может вызвать сбой',
+      newTitle: 'Новая версия для плагинов: {count}',
+      doneTitle: 'Обновлено и восстановлено плагинов: {count}',
+      reloadBtn: 'Перезагрузить',
+      checkBtn: 'Проверить новые версии',
+      noneNew: 'Новой версии пока нет.',
+      checkFailed: 'Не удалось проверить новые версии.',
     },
     sv: {
       updateTitle: 'Valenced-uppdatering',
@@ -436,6 +689,17 @@
       disabledList: 'Inaktiverade plugins ({count})',
       restoreBtn: 'Återställ inaktiverade plugins ({count})',
       noBackup: 'Inga sparade plugins att återställa.',
+      newLabel: 'När ett inaktiverat plugin får en ny version',
+      modeOff: 'Gör ingenting',
+      modeNotify: 'Meddela mig',
+      modeAuto: 'Installera och återställ',
+      modeAutoSub: 'Även en ny version kan krascha',
+      newTitle: 'Ny version för {count} plugin(s)',
+      doneTitle: '{count} plugin(s) uppdaterade och återställda',
+      reloadBtn: 'Ladda om',
+      checkBtn: 'Sök efter nya versioner',
+      noneNew: 'Ingen ny version än.',
+      checkFailed: 'Det gick inte att söka efter nya versioner.',
     },
     th: {
       updateTitle: 'อัปเดต Valenced',
@@ -454,6 +718,17 @@
       disabledList: 'ปลั๊กอินที่ปิดใช้งาน ({count})',
       restoreBtn: 'กู้คืนปลั๊กอินที่ปิดไว้ ({count})',
       noBackup: 'ไม่มีปลั๊กอินสำรองให้กู้คืน',
+      newLabel: 'เมื่อปลั๊กอินที่ปิดไว้มีเวอร์ชันใหม่',
+      modeOff: 'ไม่ต้องทำอะไร',
+      modeNotify: 'แจ้งเตือนฉัน',
+      modeAuto: 'ติดตั้งและกู้คืน',
+      modeAutoSub: 'เวอร์ชันใหม่ก็ยังอาจพังได้',
+      newTitle: 'มีเวอร์ชันใหม่สำหรับปลั๊กอิน {count} รายการ',
+      doneTitle: 'อัปเดตและกู้คืนปลั๊กอิน {count} รายการแล้ว',
+      reloadBtn: 'โหลดใหม่',
+      checkBtn: 'ตรวจหาเวอร์ชันใหม่',
+      noneNew: 'ยังไม่มีเวอร์ชันใหม่',
+      checkFailed: 'ตรวจหาเวอร์ชันใหม่ไม่สำเร็จ',
     },
     tr: {
       updateTitle: 'Valenced güncellemesi',
@@ -472,6 +747,17 @@
       disabledList: 'Devre dışı eklentiler ({count})',
       restoreBtn: 'Devre dışı eklentileri geri yükle ({count})',
       noBackup: 'Geri yüklenecek yedeklenmiş eklenti yok.',
+      newLabel: 'Devre dışı bir eklentinin yeni sürümü çıkınca',
+      modeOff: 'Hiçbir şey yapma',
+      modeNotify: 'Bana bildir',
+      modeAuto: 'Yükle ve geri yükle',
+      modeAutoSub: 'Yeni sürüm de çökebilir',
+      newTitle: '{count} eklenti için yeni sürüm',
+      doneTitle: '{count} eklenti güncellendi ve geri yüklendi',
+      reloadBtn: 'Yeniden yükle',
+      checkBtn: 'Yeni sürümleri denetle',
+      noneNew: 'Henüz yeni sürüm yok.',
+      checkFailed: 'Yeni sürümler denetlenemedi.',
     },
     uk: {
       updateTitle: 'Оновлення Valenced',
@@ -490,6 +776,17 @@
       disabledList: 'Вимкнені плагіни ({count})',
       restoreBtn: 'Відновити вимкнені плагіни ({count})',
       noBackup: 'Немає збережених плагінів для відновлення.',
+      newLabel: 'Коли у вимкненого плагіна виходить нова версія',
+      modeOff: 'Нічого не робити',
+      modeNotify: 'Сповістити мене',
+      modeAuto: 'Встановити й відновити',
+      modeAutoSub: 'Нова версія теж може спричинити збій',
+      newTitle: 'Нова версія для плагінів: {count}',
+      doneTitle: 'Оновлено й відновлено плагінів: {count}',
+      reloadBtn: 'Перезавантажити',
+      checkBtn: 'Перевірити нові версії',
+      noneNew: 'Нової версії поки немає.',
+      checkFailed: 'Не вдалося перевірити нові версії.',
     },
     vi: {
       updateTitle: 'Cập nhật Valenced',
@@ -508,6 +805,17 @@
       disabledList: 'Plugin đã tắt ({count})',
       restoreBtn: 'Khôi phục plugin đã tắt ({count})',
       noBackup: 'Không có plugin sao lưu nào để khôi phục.',
+      newLabel: 'Khi plugin đã tắt có phiên bản mới',
+      modeOff: 'Không làm gì',
+      modeNotify: 'Thông báo cho tôi',
+      modeAuto: 'Cài đặt và khôi phục',
+      modeAutoSub: 'Phiên bản mới vẫn có thể gặp sự cố',
+      newTitle: 'Phiên bản mới cho {count} plugin',
+      doneTitle: 'Đã cập nhật và khôi phục {count} plugin',
+      reloadBtn: 'Tải lại',
+      checkBtn: 'Kiểm tra phiên bản mới',
+      noneNew: 'Chưa có phiên bản mới.',
+      checkFailed: 'Không thể kiểm tra phiên bản mới.',
     },
     'zh-cn': {
       updateTitle: 'Valenced 更新',
@@ -526,6 +834,17 @@
       disabledList: '已禁用的插件 ({count})',
       restoreBtn: '恢复已禁用的插件 ({count})',
       noBackup: '没有可恢复的已备份插件。',
+      newLabel: '已禁用的插件有新版本时',
+      modeOff: '不执行任何操作',
+      modeNotify: '通知我',
+      modeAuto: '安装并恢复',
+      modeAutoSub: '新版本仍可能崩溃',
+      newTitle: '{count} 个插件有新版本',
+      doneTitle: '已更新并恢复 {count} 个插件',
+      reloadBtn: '重新加载',
+      checkBtn: '检查新版本',
+      noneNew: '暂无新版本。',
+      checkFailed: '无法检查新版本。',
     },
     'zh-tw': {
       updateTitle: 'Valenced 更新',
@@ -544,6 +863,17 @@
       disabledList: '已停用的外掛 ({count})',
       restoreBtn: '還原已停用的外掛 ({count})',
       noBackup: '沒有可還原的已備份外掛。',
+      newLabel: '已停用的外掛有新版本時',
+      modeOff: '不執行任何動作',
+      modeNotify: '通知我',
+      modeAuto: '安裝並還原',
+      modeAutoSub: '新版本仍可能當機',
+      newTitle: '{count} 個外掛有新版本',
+      doneTitle: '已更新並還原 {count} 個外掛',
+      reloadBtn: '重新載入',
+      checkBtn: '檢查新版本',
+      noneNew: '目前沒有新版本。',
+      checkFailed: '無法檢查新版本。',
     },
   }
 
@@ -617,6 +947,8 @@
       lastVersion: null,
       disabledBackup: {},
       pendingNotice: null,
+      onNewVersion: 'off', // 'off' | 'notify' | 'auto'
+      notified: {},
     }
   }
 
@@ -641,6 +973,8 @@
           parsed.pendingNotice && typeof parsed.pendingNotice === 'object'
             ? parsed.pendingNotice
             : null,
+        onNewVersion: parsed.onNewVersion === 'notify' || parsed.onNewVersion === 'auto' ? parsed.onNewVersion : 'off',
+        notified: parsed.notified && typeof parsed.notified === 'object' ? parsed.notified : {},
       }
     } catch (e) {
       dbg('readState ERR ' + e)
@@ -755,7 +1089,7 @@
       if (!id || !isUnofficialTarget(entry)) continue
       const st = states[id]
       if (st && st.enabled === true) {
-        targets.push({ id: id, requiredByUser: Boolean(st.requiredByUser) })
+        targets.push({ id: id, requiredByUser: Boolean(st.requiredByUser), version: String(entry.manifest.version) })
       }
     }
     return targets
@@ -778,7 +1112,7 @@
         const latest = readState(v)
         const nextBackup = Object.assign({}, latest.disabledBackup)
         succeeded.forEach(function (item) {
-          nextBackup[item.id] = { requiredByUser: item.requiredByUser }
+          nextBackup[item.id] = { requiredByUser: item.requiredByUser, version: item.version }
         })
         updateState(v, {
           lastVersion: toVersion,
@@ -792,15 +1126,15 @@
     )
   }
 
-  function restoreBackedUpPlugins(v, onComplete) {
+  function restoreBackedUpPlugins(v, onComplete, onlyIds) {
     const state = readState(v)
-    const entries = Object.keys(state.disabledBackup).map(function (id) {
+    const entries = (onlyIds || Object.keys(state.disabledBackup)).map(function (id) {
       const data = state.disabledBackup[id]
       return { id: id, requiredByUser: Boolean(data && data.requiredByUser) }
     })
 
     if (entries.length === 0) {
-      onComplete(0, 0)
+      onComplete([], [])
       return
     }
 
@@ -816,7 +1150,7 @@
           delete nextBackup[succeeded[i].id]
         }
         updateState(v, { disabledBackup: nextBackup })
-        onComplete(succeeded.length, failed.length)
+        onComplete(succeeded, failed)
       }
     )
   }
@@ -973,6 +1307,146 @@
     } catch (e) {}
   }
 
+  // --- New versions of the plugins we disabled ---
+  // Valenced's own bridge methods: they answer { result } or { error }
+  function callPlugins(v, method, args) {
+    return v.modules.native.callNativeMethod('valenced.plugins.' + method, args).then(function (raw) {
+      if (raw && raw.error) throw new Error(raw.error.message || String(raw.error))
+      return raw && raw.result !== undefined ? raw.result : raw
+    })
+  }
+
+  // -> { found: [{ id, version, install }], failed: true if a repository could not be reached }
+  async function findNewVersions(v) {
+    const entries = {}
+    readPluginList(v).forEach(function (e) {
+      if (e && e.manifest && e.manifest.id) entries[e.manifest.id] = e
+    })
+    const states = readPluginStates(v)
+    const backup = readState(v).disabledBackup
+    const ids = Object.keys(backup).filter(function (id) {
+      return entries[id] && !(states[id] && states[id].enabled === true)
+    })
+    if (!ids.length) return { found: [], failed: false }
+
+    // disabled by an older Update Guard: compare with today's version from now on
+    const unknown = ids.filter(function (id) { return !backup[id].version })
+    if (unknown.length) {
+      unknown.forEach(function (id) { backup[id].version = String(entries[id].manifest.version) })
+      updateState(v, { disabledBackup: backup })
+    }
+
+    // Valenced may have updated them itself already
+    const found = []
+    ids.forEach(function (id) {
+      const version = String(entries[id].manifest.version)
+      if (version !== backup[id].version) found.push({ id: id, version: version, install: false })
+    })
+
+    const repos = ids
+      .map(function (id) { return entries[id].source && entries[id].source.repo })
+      .filter(function (url, i, all) { return /^https?:/.test(url || '') && all.indexOf(url) === i })
+    let failed = false
+    await Promise.all(repos.map(function (url) {
+      return callPlugins(v, 'repos.refresh', [url]).catch(function () { failed = true })
+    }))
+    const updates = await callPlugins(v, 'listUpdates', [])
+    updates.forEach(function (u) {
+      if (ids.indexOf(u.id) < 0 || u.blocker) return
+      // same rule as Valenced: leave out what would break another plugin
+      if ((u.warnings || []).some(function (w) { return w.type === 'breaks' || w.type === 'conflict' })) return
+      const known = found.find(function (f) { return f.id === u.id })
+      if (known) Object.assign(known, { version: u.available, install: true })
+      else found.push({ id: u.id, version: u.available, install: true })
+    })
+    return { found: found, failed: failed }
+  }
+
+  // Nothing starts before the reload, so the old version never runs in between.
+  async function installAndRestore(v, found) {
+    const ready = []
+    await Promise.all(found.map(async function (f) {
+      try {
+        if (f.install) {
+          const plan = await callPlugins(v, 'planInstall', [f.id, { skipMissingOptionals: true }])
+          await callPlugins(v, 'install', [plan])
+        }
+        ready.push(f.id)
+      } catch (e) {
+        console.warn('[Update Guard] update failed: ' + f.id, e)
+      }
+    }))
+    if (!ready.length) return []
+    suppressNativeAlerts(v)
+    return new Promise(function (resolve) {
+      restoreBackedUpPlugins(v, function (succeeded) {
+        suppressUntil = 0
+        resolve(succeeded.map(function (s) { return s.id }))
+      }, ready)
+    })
+  }
+
+  function nameList(v, ids) {
+    const names = getPluginNames(v)
+    return ids.map(function (id) { return names[id] || id }).join(', ')
+  }
+
+  let checking = false
+  // manual: asked from the settings, so always answer
+  async function checkNewVersions(v, manual) {
+    const mode = readState(v).onNewVersion
+    if (checking || (!manual && mode === 'off')) return
+    checking = true
+    try {
+      const res = await findNewVersions(v)
+      const say = function (key) {
+        showDiscordAlert(v, 'Update Guard', t(v, key), [{ text: t(v, 'okBtn'), variant: 'primary' }])
+      }
+      if (!res.found.length) {
+        if (manual) say(res.failed ? 'checkFailed' : 'noneNew')
+        return
+      }
+
+      if (mode === 'auto' && !manual) {
+        const done = await installAndRestore(v, res.found)
+        if (done.length) {
+          // no surprise reload: it would cut a call or a message being written
+          showDiscordAlert(v, t(v, 'doneTitle', { count: done.length }), nameList(v, done), [
+            { text: t(v, 'reloadBtn'), variant: 'primary', onPress: function () { reloadNow(v) } },
+            { text: t(v, 'okBtn'), variant: 'secondary' },
+          ])
+        }
+        return
+      }
+
+      // one notification per version
+      const notified = readState(v).notified
+      if (!manual && res.found.every(function (f) { return notified[f.id] === f.version })) return
+      const seen = {}
+      res.found.forEach(function (f) { seen[f.id] = f.version })
+      updateState(v, { notified: seen })
+      const ids = res.found.map(function (f) { return f.id })
+      showDiscordAlert(v, t(v, 'newTitle', { count: ids.length }), nameList(v, ids) + '\n' + t(v, 'modeAutoSub'), [
+        {
+          text: t(v, 'confirmBtn'),
+          variant: 'primary',
+          onPress: function () {
+            installAndRestore(v, res.found).then(function (done) {
+              if (done.length) reloadNow(v)
+              else say('checkFailed')
+            })
+          },
+        },
+        { text: t(v, 'cancelBtn'), variant: 'secondary' },
+      ])
+    } catch (e) {
+      console.warn('[Update Guard] check failed', e)
+      if (manual) showDiscordAlert(v, 'Update Guard', t(v, 'checkFailed'), [{ text: t(v, 'okBtn'), variant: 'primary' }])
+    } finally {
+      checking = false
+    }
+  }
+
   function showUpdatePrompt(v, prompt) {
     showDiscordAlert(v, t(v, 'updateTitle'), t(v, 'updateBody', { count: prompt.count }), [
       {
@@ -1021,6 +1495,7 @@
     const RN = v.react.ReactNative
     const h = React.createElement
 
+    const redraw = React.useState(0)[1]
     const state = readState(v)
     const ids = Object.keys(state.disabledBackup)
     const count = ids.length
@@ -1073,10 +1548,52 @@
         backgroundColor: colors.brand,
       },
       buttonText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
+      plainButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+      plainButtonText: { color: colors.text },
+      choice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+      choiceText: { flex: 1, gap: 2 },
+      choiceSub: { color: colors.muted, fontSize: 12 },
+      radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
+      radioOn: { borderColor: colors.brand },
+      radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
     })
 
     const children = [
       h(RN.Text, { key: 'ver', style: styles.version }, t(v, 'statusCurrent', { version: currentVersion })),
+      h(
+        RN.View,
+        { key: 'mode', style: styles.section },
+        h(RN.Text, { style: styles.sectionLabel }, t(v, 'newLabel').toUpperCase()),
+        h(
+          RN.View,
+          { style: styles.card, accessibilityRole: 'radiogroup' },
+          [['off', 'modeOff'], ['notify', 'modeNotify'], ['auto', 'modeAuto']].map(function (m, i) {
+            const on = state.onNewVersion === m[0]
+            return h(
+              RN.Pressable,
+              {
+                key: m[0],
+                accessibilityRole: 'radio',
+                accessibilityState: { checked: on },
+                style: function (s) {
+                  return [styles.row, styles.choice, i > 0 && styles.rowBorder, s && s.pressed && { opacity: 0.7 }]
+                },
+                onPress: function () {
+                  updateState(v, { onNewVersion: m[0] })
+                  redraw(function (n) { return n + 1 })
+                },
+              },
+              h(
+                RN.View,
+                { style: styles.choiceText },
+                h(RN.Text, { style: styles.rowText }, t(v, m[1])),
+                m[0] === 'auto' ? h(RN.Text, { style: styles.choiceSub }, t(v, 'modeAutoSub')) : null
+              ),
+              h(RN.View, { style: [styles.radio, on && styles.radioOn] }, on ? h(RN.View, { style: styles.radioDot }) : null)
+            )
+          })
+        )
+      ),
     ]
 
     if (count === 0) {
@@ -1121,6 +1638,19 @@
             },
           },
           h(RN.Text, { style: styles.buttonText }, t(v, 'restoreBtn', { count: count }))
+        ),
+        h(
+          RN.Pressable,
+          {
+            key: 'check',
+            style: function (s) {
+              return [styles.button, styles.plainButton, s && s.pressed && { opacity: 0.7 }]
+            },
+            onPress: function () {
+              checkNewVersions(v, true)
+            },
+          },
+          h(RN.Text, { style: [styles.buttonText, styles.plainButtonText] }, t(v, 'checkBtn'))
         )
       )
     }
@@ -1132,6 +1662,7 @@
   let pendingPrompt = null
   let promptShown = false
   let noticeShown = false
+  let newChecked = false
 
   function runGuard(api) {
     if (guardRan) return
@@ -1184,6 +1715,11 @@
           if (typeof setTimeout === 'function') setTimeout(show, 1500)
           else show()
         }
+        // after the first screen is up, and never on top of the Valenced update question
+        if (!pendingPrompt && !newChecked) {
+          newChecked = true
+          setTimeout(function () { checkNewVersions(getV(api) || v, false) }, 5000)
+        }
         if (!noticeShown) {
           const notice = readState(v).pendingNotice
           if (notice && notice.count > 0) {
@@ -1207,4 +1743,4 @@
   })
 
   return exports
-})({})
+})({})

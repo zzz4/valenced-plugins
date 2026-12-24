@@ -11,15 +11,19 @@ Protects you from crashes by disabling unofficial plugins after a Valenced updat
 ## How to use
 
 1. After an update, choose **Disable & reload** or **Keep enabled**.
-2. Once your plugins are updated, tap **Restore disabled plugins** in the plugin settings.
+2. Once your plugins are updated, tap **Restore disabled plugins** in the plugin settings, or let Update Guard do it for you.
 
 ## Settings
 
-Nothing to configure.
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **When a disabled plugin gets a new version** | **Do nothing**, **Notify me**, or **Install and restore** it automatically | Do nothing |
 
 ## Good to know
 
-- Restoring a plugin that isn't updated yet may crash Valenced.
+- With the last two options, it looks for new versions at each launch. You can also tap **Check for new versions**.
+- Restoring a plugin that isn't updated yet may crash Valenced. A new version may too, if it wasn't made for the latest Valenced.
+- Plugins installed from a ZIP don't get new versions, restore them yourself.
 
 ---
 
