@@ -19,7 +19,7 @@ https://zzz4.github.io/valenced-plugins/index.json
 </p>
 
 <div align="center">
-  <picture><source media="(max-width: 600px)" srcset="assets/readme/plugins-header-mobile.svg"><img src="assets/readme/plugins-header.svg" alt="Plugins (11)" width="794"></picture>
+  <picture><source media="(max-width: 600px)" srcset="assets/readme/plugins-header-mobile.svg"><img src="assets/readme/plugins-header.svg" alt="Plugins (12)" width="794"></picture>
 </div>
 
 
@@ -33,6 +33,7 @@ https://zzz4.github.io/valenced-plugins/index.json
   <a href="src/zeno.join-soundboard/README.md"><img src="assets/cards/join-soundboard.svg" alt="Join Soundboard" width="395"></a>
   <a href="src/zeno.scrollbar/README.md"><img src="assets/cards/scrollbar.svg" alt="Scrollbar" width="395"></a>
   <a href="src/zeno.dm-typing-indicator/README.md"><img src="assets/cards/dm-typing.svg" alt="DM Typing Indicator" width="395"></a>
+  <a href="src/zeno.server-count/README.md"><img src="assets/cards/server-count.svg" alt="Server Count" width="395"></a>
   <a href="src/zeno.game-activity-toggle/README.md"><img src="assets/cards/game-activity.svg" alt="Game Activity Toggle" width="395"></a>
   <a href="src/zeno.update-guard/README.md"><img src="assets/cards/update-guard.svg" alt="Update Guard" width="395"></a>
 </p>
