@@ -33,6 +33,10 @@
       checkBtn: 'Check for new versions',
       noneNew: 'No new version yet.',
       checkFailed: 'Could not check for new versions.',
+      keepLabel: 'Never disable',
+      keepSub: 'They stay enabled after a Valenced update and may crash.',
+      keepRepo: 'Whole repository',
+      noRepo: 'Installed from a ZIP',
     },
     fr: {
       updateTitle: 'Mise à jour de Valenced',
@@ -62,6 +66,10 @@
       checkBtn: 'Chercher de nouvelles versions',
       noneNew: 'Pas encore de nouvelle version.',
       checkFailed: 'Impossible de chercher de nouvelles versions.',
+      keepLabel: 'Ne jamais désactiver',
+      keepSub: 'Ils restent activés après une mise à jour de Valenced et peuvent planter.',
+      keepRepo: 'Tout le dépôt',
+      noRepo: 'Installés par ZIP',
     },
     bg: {
       updateTitle: 'Обновление на Valenced',
@@ -91,6 +99,10 @@
       checkBtn: 'Провери за нови версии',
       noneNew: 'Все още няма нова версия.',
       checkFailed: 'Проверката за нови версии е неуспешна.',
+      keepLabel: 'Никога не изключвай',
+      keepSub: 'Остават включени след обновяване на Valenced и може да се сринат.',
+      keepRepo: 'Цялото хранилище',
+      noRepo: 'Инсталирани от ZIP',
     },
     cs: {
       updateTitle: 'Aktualizace Valenced',
@@ -120,6 +132,10 @@
       checkBtn: 'Hledat nové verze',
       noneNew: 'Zatím žádná nová verze.',
       checkFailed: 'Nové verze se nepodařilo zkontrolovat.',
+      keepLabel: 'Nikdy nevypínat',
+      keepSub: 'Po aktualizaci Valenced zůstanou zapnuté a mohou spadnout.',
+      keepRepo: 'Celý repozitář',
+      noRepo: 'Nainstalováno ze ZIP',
     },
     da: {
       updateTitle: 'Valenced-opdatering',
@@ -149,6 +165,10 @@
       checkBtn: 'Søg efter nye versioner',
       noneNew: 'Ingen ny version endnu.',
       checkFailed: 'Kunne ikke søge efter nye versioner.',
+      keepLabel: 'Deaktiver aldrig',
+      keepSub: 'De forbliver aktiveret efter en Valenced-opdatering og kan gå ned.',
+      keepRepo: 'Hele repositoriet',
+      noRepo: 'Installeret fra en ZIP',
     },
     de: {
       updateTitle: 'Valenced-Update',
@@ -178,6 +198,10 @@
       checkBtn: 'Nach neuen Versionen suchen',
       noneNew: 'Noch keine neue Version.',
       checkFailed: 'Suche nach neuen Versionen fehlgeschlagen.',
+      keepLabel: 'Nie deaktivieren',
+      keepSub: 'Sie bleiben nach einem Valenced-Update aktiviert und können abstürzen.',
+      keepRepo: 'Ganzes Repository',
+      noRepo: 'Aus einer ZIP installiert',
     },
     el: {
       updateTitle: 'Ενημέρωση Valenced',
@@ -207,6 +231,10 @@
       checkBtn: 'Έλεγχος για νέες εκδόσεις',
       noneNew: 'Δεν υπάρχει ακόμα νέα έκδοση.',
       checkFailed: 'Ο έλεγχος για νέες εκδόσεις απέτυχε.',
+      keepLabel: 'Να μην απενεργοποιούνται ποτέ',
+      keepSub: 'Μένουν ενεργά μετά από ενημέρωση του Valenced και μπορεί να καταρρεύσουν.',
+      keepRepo: 'Όλο το αποθετήριο',
+      noRepo: 'Εγκατεστημένα από ZIP',
     },
     es: {
       updateTitle: 'Actualización de Valenced',
@@ -236,6 +264,10 @@
       checkBtn: 'Buscar versiones nuevas',
       noneNew: 'Todavía no hay versiones nuevas.',
       checkFailed: 'No se pudieron buscar versiones nuevas.',
+      keepLabel: 'No desactivar nunca',
+      keepSub: 'Siguen activados tras una actualización de Valenced y pueden fallar.',
+      keepRepo: 'Todo el repositorio',
+      noRepo: 'Instalados desde un ZIP',
     },
     fi: {
       updateTitle: 'Valenced-päivitys',
@@ -265,6 +297,10 @@
       checkBtn: 'Etsi uusia versioita',
       noneNew: 'Ei vielä uutta versiota.',
       checkFailed: 'Uusien versioiden haku epäonnistui.',
+      keepLabel: 'Älä koskaan poista käytöstä',
+      keepSub: 'Ne pysyvät käytössä Valenced-päivityksen jälkeen ja voivat kaatua.',
+      keepRepo: 'Koko varasto',
+      noRepo: 'Asennettu ZIP-tiedostosta',
     },
     hi: {
       updateTitle: 'Valenced अपडेट',
@@ -294,6 +330,10 @@
       checkBtn: 'नए वर्शन जाँचें',
       noneNew: 'अभी कोई नया वर्शन नहीं है।',
       checkFailed: 'नए वर्शन जाँचे नहीं जा सके।',
+      keepLabel: 'कभी बंद न करें',
+      keepSub: 'Valenced अपडेट के बाद ये चालू रहते हैं और क्रैश हो सकते हैं।',
+      keepRepo: 'पूरी रिपॉज़िटरी',
+      noRepo: 'ZIP से इंस्टॉल किए गए',
     },
     hr: {
       updateTitle: 'Nadogradnja za Valenced',
@@ -323,6 +363,10 @@
       checkBtn: 'Provjeri nove verzije',
       noneNew: 'Još nema nove verzije.',
       checkFailed: 'Provjera novih verzija nije uspjela.',
+      keepLabel: 'Nikad ne isključuj',
+      keepSub: 'Ostaju uključeni nakon nadogradnje Valenceda i mogu se srušiti.',
+      keepRepo: 'Cijeli repozitorij',
+      noRepo: 'Instalirano iz ZIP-a',
     },
     hu: {
       updateTitle: 'Valenced-frissítés',
@@ -352,6 +396,10 @@
       checkBtn: 'Új verziók keresése',
       noneNew: 'Még nincs új verzió.',
       checkFailed: 'Nem sikerült új verziókat keresni.',
+      keepLabel: 'Soha ne kapcsolja ki',
+      keepSub: 'A Valenced frissítése után is bekapcsolva maradnak, és összeomolhatnak.',
+      keepRepo: 'Teljes tároló',
+      noRepo: 'ZIP-ből telepítve',
     },
     id: {
       updateTitle: 'Pembaruan Valenced',
@@ -381,6 +429,10 @@
       checkBtn: 'Periksa versi baru',
       noneNew: 'Belum ada versi baru.',
       checkFailed: 'Gagal memeriksa versi baru.',
+      keepLabel: 'Jangan pernah nonaktifkan',
+      keepSub: 'Tetap aktif setelah pembaruan Valenced dan bisa crash.',
+      keepRepo: 'Seluruh repositori',
+      noRepo: 'Dipasang dari ZIP',
     },
     it: {
       updateTitle: 'Aggiornamento di Valenced',
@@ -410,6 +462,10 @@
       checkBtn: 'Cerca nuove versioni',
       noneNew: 'Ancora nessuna nuova versione.',
       checkFailed: 'Impossibile cercare nuove versioni.',
+      keepLabel: 'Non disattivare mai',
+      keepSub: 'Restano attivi dopo un aggiornamento di Valenced e possono andare in crash.',
+      keepRepo: 'Intero repository',
+      noRepo: 'Installati da uno ZIP',
     },
     ja: {
       updateTitle: 'Valenced のアップデート',
@@ -439,6 +495,10 @@
       checkBtn: '新しいバージョンを確認',
       noneNew: '新しいバージョンはまだありません。',
       checkFailed: '新しいバージョンを確認できませんでした。',
+      keepLabel: '無効にしない',
+      keepSub: 'Valenced の更新後も有効のままになり、クラッシュする可能性があります。',
+      keepRepo: 'リポジトリ全体',
+      noRepo: 'ZIP からインストール',
     },
     ko: {
       updateTitle: 'Valenced 업데이트',
@@ -468,6 +528,10 @@
       checkBtn: '새 버전 확인',
       noneNew: '아직 새 버전이 없습니다.',
       checkFailed: '새 버전을 확인할 수 없습니다.',
+      keepLabel: '비활성화 안 함',
+      keepSub: 'Valenced 업데이트 후에도 활성화된 상태로 유지되며 충돌할 수 있습니다.',
+      keepRepo: '저장소 전체',
+      noRepo: 'ZIP으로 설치됨',
     },
     lt: {
       updateTitle: 'Valenced naujinimas',
@@ -497,6 +561,10 @@
       checkBtn: 'Ieškoti naujų versijų',
       noneNew: 'Naujos versijos dar nėra.',
       checkFailed: 'Nepavyko patikrinti naujų versijų.',
+      keepLabel: 'Niekada neišjungti',
+      keepSub: 'Po Valenced naujinimo lieka įjungti ir gali strigti.',
+      keepRepo: 'Visa saugykla',
+      noRepo: 'Įdiegta iš ZIP',
     },
     nl: {
       updateTitle: 'Valenced-update',
@@ -526,6 +594,10 @@
       checkBtn: 'Zoeken naar nieuwe versies',
       noneNew: 'Nog geen nieuwe versie.',
       checkFailed: 'Kan niet zoeken naar nieuwe versies.',
+      keepLabel: 'Nooit uitschakelen',
+      keepSub: 'Ze blijven ingeschakeld na een Valenced-update en kunnen crashen.',
+      keepRepo: 'Hele repository',
+      noRepo: 'Geïnstalleerd via een ZIP',
     },
     no: {
       updateTitle: 'Valenced-oppdatering',
@@ -555,6 +627,10 @@
       checkBtn: 'Se etter nye versjoner',
       noneNew: 'Ingen ny versjon ennå.',
       checkFailed: 'Kunne ikke se etter nye versjoner.',
+      keepLabel: 'Aldri deaktiver',
+      keepSub: 'De forblir aktivert etter en Valenced-oppdatering og kan krasje.',
+      keepRepo: 'Hele repositoriet',
+      noRepo: 'Installert fra en ZIP',
     },
     pl: {
       updateTitle: 'Aktualizacja Valenced',
@@ -584,6 +660,10 @@
       checkBtn: 'Sprawdź nowe wersje',
       noneNew: 'Nie ma jeszcze nowej wersji.',
       checkFailed: 'Nie udało się sprawdzić nowych wersji.',
+      keepLabel: 'Nigdy nie wyłączaj',
+      keepSub: 'Pozostają włączone po aktualizacji Valenced i mogą się zawiesić.',
+      keepRepo: 'Całe repozytorium',
+      noRepo: 'Zainstalowane z pliku ZIP',
     },
     pt: {
       updateTitle: 'Atualização do Valenced',
@@ -613,6 +693,10 @@
       checkBtn: 'Procurar novas versões',
       noneNew: 'Ainda não há nova versão.',
       checkFailed: 'Não foi possível procurar novas versões.',
+      keepLabel: 'Nunca desativar',
+      keepSub: 'Continuam ativados após uma atualização do Valenced e podem travar.',
+      keepRepo: 'Todo o repositório',
+      noRepo: 'Instalados por ZIP',
     },
     ro: {
       updateTitle: 'Actualizare Valenced',
@@ -642,6 +726,10 @@
       checkBtn: 'Caută versiuni noi',
       noneNew: 'Încă nu există o versiune nouă.',
       checkFailed: 'Nu s-au putut căuta versiuni noi.',
+      keepLabel: 'Nu dezactiva niciodată',
+      keepSub: 'Rămân activate după o actualizare Valenced și pot cădea.',
+      keepRepo: 'Întregul depozit',
+      noRepo: 'Instalate dintr-un ZIP',
     },
     ru: {
       updateTitle: 'Обновление Valenced',
@@ -671,6 +759,10 @@
       checkBtn: 'Проверить новые версии',
       noneNew: 'Новой версии пока нет.',
       checkFailed: 'Не удалось проверить новые версии.',
+      keepLabel: 'Никогда не отключать',
+      keepSub: 'Остаются включёнными после обновления Valenced и могут вызвать сбой.',
+      keepRepo: 'Весь репозиторий',
+      noRepo: 'Установлены из ZIP',
     },
     sv: {
       updateTitle: 'Valenced-uppdatering',
@@ -700,6 +792,10 @@
       checkBtn: 'Sök efter nya versioner',
       noneNew: 'Ingen ny version än.',
       checkFailed: 'Det gick inte att söka efter nya versioner.',
+      keepLabel: 'Inaktivera aldrig',
+      keepSub: 'De förblir aktiverade efter en Valenced-uppdatering och kan krascha.',
+      keepRepo: 'Hela repot',
+      noRepo: 'Installerade från en ZIP',
     },
     th: {
       updateTitle: 'อัปเดต Valenced',
@@ -729,6 +825,10 @@
       checkBtn: 'ตรวจหาเวอร์ชันใหม่',
       noneNew: 'ยังไม่มีเวอร์ชันใหม่',
       checkFailed: 'ตรวจหาเวอร์ชันใหม่ไม่สำเร็จ',
+      keepLabel: 'ไม่ต้องปิดใช้งาน',
+      keepSub: 'จะเปิดอยู่ต่อหลังอัปเดต Valenced และอาจพังได้',
+      keepRepo: 'ทั้งคลัง',
+      noRepo: 'ติดตั้งจาก ZIP',
     },
     tr: {
       updateTitle: 'Valenced güncellemesi',
@@ -758,6 +858,10 @@
       checkBtn: 'Yeni sürümleri denetle',
       noneNew: 'Henüz yeni sürüm yok.',
       checkFailed: 'Yeni sürümler denetlenemedi.',
+      keepLabel: 'Asla devre dışı bırakma',
+      keepSub: 'Valenced güncellemesinden sonra etkin kalırlar ve çökebilirler.',
+      keepRepo: 'Tüm depo',
+      noRepo: 'ZIP dosyasından yüklenenler',
     },
     uk: {
       updateTitle: 'Оновлення Valenced',
@@ -787,6 +891,10 @@
       checkBtn: 'Перевірити нові версії',
       noneNew: 'Нової версії поки немає.',
       checkFailed: 'Не вдалося перевірити нові версії.',
+      keepLabel: 'Ніколи не вимикати',
+      keepSub: 'Залишаються ввімкненими після оновлення Valenced і можуть спричинити збій.',
+      keepRepo: 'Увесь репозиторій',
+      noRepo: 'Встановлені з ZIP',
     },
     vi: {
       updateTitle: 'Cập nhật Valenced',
@@ -816,6 +924,10 @@
       checkBtn: 'Kiểm tra phiên bản mới',
       noneNew: 'Chưa có phiên bản mới.',
       checkFailed: 'Không thể kiểm tra phiên bản mới.',
+      keepLabel: 'Không bao giờ tắt',
+      keepSub: 'Chúng vẫn bật sau khi cập nhật Valenced và có thể gặp sự cố.',
+      keepRepo: 'Toàn bộ kho',
+      noRepo: 'Cài đặt từ ZIP',
     },
     'zh-cn': {
       updateTitle: 'Valenced 更新',
@@ -845,6 +957,10 @@
       checkBtn: '检查新版本',
       noneNew: '暂无新版本。',
       checkFailed: '无法检查新版本。',
+      keepLabel: '永不禁用',
+      keepSub: 'Valenced 更新后它们会保持启用，可能会崩溃。',
+      keepRepo: '整个仓库',
+      noRepo: '通过 ZIP 安装',
     },
     'zh-tw': {
       updateTitle: 'Valenced 更新',
@@ -874,6 +990,10 @@
       checkBtn: '檢查新版本',
       noneNew: '目前沒有新版本。',
       checkFailed: '無法檢查新版本。',
+      keepLabel: '永不停用',
+      keepSub: 'Valenced 更新後會保持啟用，可能會當機。',
+      keepRepo: '整個儲存庫',
+      noRepo: '透過 ZIP 安裝',
     },
   }
 
@@ -949,6 +1069,9 @@
       pendingNotice: null,
       onNewVersion: 'off', // 'off' | 'notify' | 'auto'
       notified: {},
+      bannerHidden: false,
+      keepPlugins: [],
+      keepRepos: [],
     }
   }
 
@@ -975,6 +1098,9 @@
             : null,
         onNewVersion: parsed.onNewVersion === 'notify' || parsed.onNewVersion === 'auto' ? parsed.onNewVersion : 'off',
         notified: parsed.notified && typeof parsed.notified === 'object' ? parsed.notified : {},
+        bannerHidden: parsed.bannerHidden === true,
+        keepPlugins: Array.isArray(parsed.keepPlugins) ? parsed.keepPlugins : [],
+        keepRepos: Array.isArray(parsed.keepRepos) ? parsed.keepRepos : [],
       }
     } catch (e) {
       dbg('readState ERR ' + e)
@@ -1044,6 +1170,44 @@
     return true
   }
 
+  function repoOf(entry) {
+    return (entry.source && entry.source.repo) || ''
+  }
+
+  // Excluded by the user, plus what they need: Valenced disables a plugin when one it requires is disabled.
+  function keptIds(v, list) {
+    const state = readState(v)
+    const byId = {}
+    list.forEach(function (e) {
+      if (e && e.manifest && e.manifest.id) byId[e.manifest.id] = e
+    })
+    const kept = {}
+    const keep = function (id) {
+      if (kept[id] || !byId[id]) return
+      kept[id] = true
+      const deps = byId[id].manifest.dependencies || {}
+      Object.keys(deps).forEach(function (dep) {
+        if (!(deps[dep] && deps[dep].optional)) keep(dep)
+      })
+    }
+    Object.keys(byId).forEach(function (id) {
+      if (state.keepPlugins.indexOf(id) >= 0 || state.keepRepos.indexOf(repoOf(byId[id])) >= 0) keep(id)
+    })
+    return kept
+  }
+
+  // Backed up, still installed, and not turned back on by hand
+  function stillDisabled(v) {
+    const states = readPluginStates(v)
+    const installed = {}
+    readPluginList(v).forEach(function (e) {
+      if (e && e.manifest) installed[e.manifest.id] = true
+    })
+    return Object.keys(readState(v).disabledBackup).filter(function (id) {
+      return installed[id] && !(states[id] && states[id].enabled === true)
+    })
+  }
+
   function setPluginEnabled(v, id, enabled, requiredByUser) {
     dbg('setEnabled ' + id + ' ' + enabled)
     return v.modules.native
@@ -1083,10 +1247,11 @@
     const list = readPluginList(v)
     const states = readPluginStates(v)
     const targets = []
+    const kept = keptIds(v, list)
     for (let i = 0; i < list.length; i++) {
       const entry = list[i]
       const id = entry && entry.manifest && entry.manifest.id
-      if (!id || !isUnofficialTarget(entry)) continue
+      if (!id || kept[id] || !isUnofficialTarget(entry)) continue
       const st = states[id]
       if (st && st.enabled === true) {
         targets.push({ id: id, requiredByUser: Boolean(st.requiredByUser), version: String(entry.manifest.version) })
@@ -1117,6 +1282,7 @@
         updateState(v, {
           lastVersion: toVersion,
           disabledBackup: nextBackup,
+          bannerHidden: false,
           // Affiché une seule fois après le rechargement (voir start)
           pendingNotice: succeeded.length > 0 ? { count: succeeded.length } : null,
         })
@@ -1322,11 +1488,8 @@
     readPluginList(v).forEach(function (e) {
       if (e && e.manifest && e.manifest.id) entries[e.manifest.id] = e
     })
-    const states = readPluginStates(v)
     const backup = readState(v).disabledBackup
-    const ids = Object.keys(backup).filter(function (id) {
-      return entries[id] && !(states[id] && states[id].enabled === true)
-    })
+    const ids = stillDisabled(v)
     if (!ids.length) return { found: [], failed: false }
 
     // disabled by an older Update Guard: compare with today's version from now on
@@ -1489,6 +1652,168 @@
     return fallback
   }
 
+  // --- Message at the top of Valenced's Plugins page ---
+  function RestoreBanner() {
+    const v = runtimeV
+    const React = v.react.React
+    const RN = v.react.ReactNative
+    const D = v.discord.design.Design
+    const h = React.createElement
+    const redraw = React.useState(0)[1]
+    const count = readState(v).bannerHidden ? 0 : stillDisabled(v).length
+    if (!count) return null
+    return h(
+      RN.View,
+      { style: { paddingHorizontal: 16, paddingTop: 16 } },
+      h(
+        D.Card,
+        null,
+        h(
+          D.Stack,
+          { spacing: 12 },
+          h(
+            RN.View,
+            { style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
+            h(RN.View, { style: { flex: 1 } }, h(D.Text, { variant: 'body-md/semibold' }, t(v, 'noticeTitle', { count: count }))),
+            h(
+              RN.Pressable,
+              {
+                hitSlop: 14,
+                accessibilityRole: 'button',
+                accessibilityLabel: t(v, 'cancelBtn'),
+                onPress: function () {
+                  updateState(v, { bannerHidden: true })
+                  redraw(function (n) { return n + 1 })
+                },
+              },
+              h(RN.Text, { style: { color: themeColor(v, ['TEXT_MUTED', 'CHANNEL_ICON'], '#949ba4'), fontSize: 16 } }, '\u2715')
+            )
+          ),
+          h(D.Text, { variant: 'body-sm/medium' }, t(v, 'noticeBody')),
+          h(D.Button, { size: 'sm', text: t(v, 'restoreAction'), onPress: function () { showRestoreConfirm(v) } }),
+          h(D.Button, { size: 'sm', variant: 'secondary', text: t(v, 'checkBtn'), onPress: function () { checkNewVersions(v, true) } })
+        )
+      )
+    )
+  }
+
+  // Wraps the page where Discord looks it up, its content is left alone.
+  function addBanner(v, onCleanup) {
+    const settings = v.discord.modules.settings
+    const finders = v.modules.finders
+    const patch = function () {
+      try {
+        const found = finders.lookupModule(finders.filters.withProps('SETTING_RENDERER_CONFIG'))
+        const item = found && found[0] && found[0].SETTING_RENDERER_CONFIG.ValencedPlugins
+        if (!item || !item.screen || typeof item.screen.getComponent !== 'function') throw new Error('Plugins page not found')
+        const screen = item.screen
+        const original = screen.getComponent
+        const React = v.react.React
+        const h = React.createElement
+        // This is the page people use to fix things: if the message fails, only the message goes.
+        class Safe extends React.Component {
+          constructor(props) {
+            super(props)
+            this.state = { failed: false }
+          }
+          static getDerivedStateFromError() {
+            return { failed: true }
+          }
+          componentDidCatch(e) {
+            console.warn('[Update Guard] message on the Plugins page failed', e)
+          }
+          render() {
+            return this.state.failed ? null : this.props.children
+          }
+        }
+        let page = null
+        let wrapped = null
+        const getComponent = function () {
+          const current = original.apply(this, arguments)
+          // same component every time, or the page would remount on each render
+          if (current !== page) {
+            page = current
+            wrapped = function PluginsPageWithBanner(props) {
+              return h(v.react.ReactNative.View, { style: { flex: 1 } }, h(Safe, null, h(RestoreBanner)), h(current, props))
+            }
+          }
+          return wrapped
+        }
+        screen.getComponent = getComponent
+        onCleanup(function () {
+          if (screen.getComponent === getComponent) screen.getComponent = original
+          settings.refreshSettings()
+        })
+        settings.refreshSettings()
+      } catch (e) {
+        console.warn('[Update Guard] no message on the Plugins page', e)
+      }
+    }
+    // Valenced adds its own pages right after this event
+    onCleanup(settings.onSettingsModulesLoaded(function () { setTimeout(patch, 0) }))
+  }
+
+  // Which plugins are never disabled, by repository
+  function KeepList(props) {
+    const v = props.v
+    const React = v.react.React
+    const h = React.createElement
+    const D = v.discord.design.Design
+    const repoNames = React.useState({})
+    const redraw = React.useState(0)[1]
+    React.useEffect(function () {
+      callPlugins(v, 'repos.list', []).then(function (repos) {
+        const names = {}
+        repos.forEach(function (r) { names[r.url] = r.name })
+        repoNames[1](names)
+      }).catch(function () {})
+    }, [])
+
+    const state = readState(v)
+    const list = readPluginList(v)
+    const kept = keptIds(v, list)
+    const groups = {}
+    list.filter(isUnofficialTarget).forEach(function (e) {
+      const url = repoOf(e)
+      ;(groups[url] = groups[url] || []).push(e.manifest)
+    })
+    const toggle = function (key, id) {
+      return function (on) {
+        const others = readState(v)[key].filter(function (x) { return x !== id })
+        updateState(v, { [key]: on ? others.concat(id) : others })
+        redraw(function (n) { return n + 1 })
+      }
+    }
+    return Object.keys(groups)
+      // plugins without a repository last
+      .sort(function (a, b) { return Number(!a) - Number(!b) || a.localeCompare(b) })
+      .map(function (url) {
+        const whole = state.keepRepos.indexOf(url) >= 0
+        const rows = groups[url]
+          .sort(function (a, b) { return a.name.localeCompare(b.name) })
+          .map(function (m) {
+            const own = state.keepPlugins.indexOf(m.id) >= 0
+            return h(D.TableSwitchRow, {
+              key: m.id,
+              label: m.name,
+              value: Boolean(kept[m.id]),
+              // kept by its repository or by a plugin that needs it
+              disabled: whole || (Boolean(kept[m.id]) && !own),
+              onValueChange: toggle('keepPlugins', m.id),
+            })
+          })
+        if (url) {
+          rows.unshift(h(D.TableSwitchRow, {
+            key: 'repo',
+            label: t(v, 'keepRepo'),
+            value: whole,
+            onValueChange: toggle('keepRepos', url),
+          }))
+        }
+        return h(D.TableRowGroup, { key: url || 'zip', title: url ? repoNames[0][url] || url : t(v, 'noRepo') }, rows)
+      })
+  }
+
   function SettingsView(props) {
     const v = getV(props && props.api) || runtimeV
     const React = v.react.React
@@ -1497,7 +1822,7 @@
 
     const redraw = React.useState(0)[1]
     const state = readState(v)
-    const ids = Object.keys(state.disabledBackup)
+    const ids = stillDisabled(v)
     const count = ids.length
     const pluginNames = getPluginNames(v)
     const rows = ids
@@ -1655,6 +1980,16 @@
       )
     }
 
+    children.push(
+      h(
+        RN.View,
+        { key: 'keep', style: styles.section },
+        h(RN.Text, { style: styles.sectionLabel }, t(v, 'keepLabel').toUpperCase()),
+        h(RN.Text, { style: [styles.version, { marginLeft: 4 }] }, t(v, 'keepSub')),
+        h(KeepList, { v: v })
+      )
+    )
+
     return h(RN.ScrollView, { style: styles.container, contentContainerStyle: styles.content }, children)
   }
 
@@ -1702,6 +2037,11 @@
         if (!v) return
         runtimeV = v
         runGuard(api)
+        try {
+          addBanner(v, api.cleanup)
+        } catch (e) {
+          console.warn('[Update Guard] no message on the Plugins page', e)
+        }
         if (pendingPrompt && !promptShown) {
           promptShown = true
           const prompt = pendingPrompt
