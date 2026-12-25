@@ -294,7 +294,7 @@
     },
     "zeno.update-guard": {
       "name": "Update Guard",
-      "description": "Disables unofficial plugins after a Valenced update.",
+      "description": "Protects you from plugins that crash after a Valenced update.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
         "latest": "1.1.10"
@@ -302,8 +302,8 @@
       "versions": {
         "1.1.10": {
           "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.update-guard@1.1.10.zip",
-          "sha256": "7940aa774970d2314bafb10389c586ff7f68154f661f44af2e253c9fb1d5c812",
-          "size": 36581,
+          "sha256": "5632a1f77c337118f8a8bc238fdb9fde0cc3b28f0290946b8d9aa279e0f6735e",
+          "size": 36587,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
