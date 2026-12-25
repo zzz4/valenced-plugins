@@ -20,12 +20,7 @@
       cancelBtn: 'Cancel',
       statusCurrent: 'Current Valenced: {version}',
       disabledList: 'Disabled plugins ({count})',
-      restoreBtn: 'Restore disabled plugins ({count})',
-      noBackup: 'No backed-up plugins to restore.',
       newLabel: 'When a disabled plugin gets a new version',
-      modeOff: 'Do nothing',
-      modeNotify: 'Notify me',
-      modeAuto: 'Install and restore',
       modeAutoSub: 'A new version may still crash',
       newTitle: 'New version for {count} plugin(s)',
       doneTitle: '{count} plugin(s) updated and restored',
@@ -39,6 +34,22 @@
       noRepo: 'Installed from a ZIP',
       neededBy: 'Needed by {name}',
       byAuthor: 'by {name}',
+      methodLabel: 'After a Valenced update',
+      methodWatch: 'Keep and watch',
+      methodWatchSub: 'Only disables the plugins that crash',
+      watching: 'Watching for crashes. Launches left: {count}',
+      crashBody: 'Crashed: {names}. Your other plugins stay enabled.',
+      searchBody: 'Discord crashed. Your plugins come back in groups over the next launches to find the cause.',
+      searchNone: 'No plugin seems to cause the crash, so they were restored.',
+      segAsk: 'Ask',
+      segWatch: 'Watch',
+      segDisable: 'Disable all',
+      segOff: 'Nothing',
+      segNotify: 'Notify',
+      askSub: 'You choose after each update.',
+      disableSub: 'Disables them all right away, without asking.',
+      offSub: 'You restore your plugins yourself.',
+      notifySub: 'You get an alert, nothing is installed without you.',
     },
     fr: {
       updateTitle: 'Mise à jour de Valenced',
@@ -55,12 +66,7 @@
       cancelBtn: 'Annuler',
       statusCurrent: 'Valenced actuel : {version}',
       disabledList: 'Plugins désactivés ({count})',
-      restoreBtn: 'Restaurer les plugins désactivés ({count})',
-      noBackup: 'Aucun plugin sauvegardé à restaurer.',
       newLabel: 'Quand un plugin désactivé a une nouvelle version',
-      modeOff: 'Ne rien faire',
-      modeNotify: 'Me prévenir',
-      modeAuto: 'Installer et restaurer',
       modeAutoSub: 'Une nouvelle version peut quand même planter',
       newTitle: 'Nouvelle version pour {count} plugin(s)',
       doneTitle: '{count} plugin(s) mis à jour et restauré(s)',
@@ -74,6 +80,22 @@
       noRepo: 'Installés par ZIP',
       neededBy: 'Requis par {name}',
       byAuthor: 'par {name}',
+      methodLabel: 'Après une mise à jour de Valenced',
+      methodWatch: 'Garder et surveiller',
+      methodWatchSub: 'Désactive seulement les plugins qui plantent',
+      watching: 'Surveillance des crashs. Lancements restants : {count}',
+      crashBody: 'A planté : {names}. Tes autres plugins restent activés.',
+      searchBody: 'Discord a planté. Tes plugins reviennent par groupes aux prochains lancements pour trouver le coupable.',
+      searchNone: 'Aucun plugin ne semble causer le crash, ils ont donc été restaurés.',
+      segAsk: 'Demander',
+      segWatch: 'Surveiller',
+      segDisable: 'Tout couper',
+      segOff: 'Rien',
+      segNotify: 'Prévenir',
+      askSub: 'Tu choisis après chaque mise à jour.',
+      disableSub: 'Les désactive tous directement, sans demander.',
+      offSub: 'Tu restaures tes plugins toi-même.',
+      notifySub: 'Une alerte, rien n\'est installé sans toi.',
     },
     bg: {
       updateTitle: 'Обновление на Valenced',
@@ -90,12 +112,7 @@
       cancelBtn: 'Отказ',
       statusCurrent: 'Текущ Valenced: {version}',
       disabledList: 'Изключени добавки ({count})',
-      restoreBtn: 'Възстанови изключените добавки ({count})',
-      noBackup: 'Няма запазени добавки за възстановяване.',
       newLabel: 'Когато изключена добавка получи нова версия',
-      modeOff: 'Не прави нищо',
-      modeNotify: 'Извести ме',
-      modeAuto: 'Инсталирай и възстанови',
       modeAutoSub: 'Новата версия пак може да се срине',
       newTitle: 'Нова версия за добавки: {count}',
       doneTitle: 'Обновени и възстановени добавки: {count}',
@@ -109,6 +126,22 @@
       noRepo: 'Инсталирани от ZIP',
       neededBy: 'Нужна за {name}',
       byAuthor: 'от {name}',
+      methodLabel: 'След обновяване на Valenced',
+      methodWatch: 'Остави и наблюдавай',
+      methodWatchSub: 'Изключва само добавките, които се сриват',
+      watching: 'Наблюдение за сривове. Оставащи стартирания: {count}',
+      crashBody: 'Срина се: {names}. Останалите добавки остават включени.',
+      searchBody: 'Discord се срина. Добавките се връщат на групи при следващите стартирания, за да се открие причината.',
+      searchNone: 'Изглежда никоя добавка не причинява срива, затова са възстановени.',
+      segAsk: 'Питай',
+      segWatch: 'Наблюдавай',
+      segDisable: 'Изключи',
+      segOff: 'Нищо',
+      segNotify: 'Извести',
+      askSub: 'Избираш след всяко обновяване.',
+      disableSub: 'Изключва всички веднага, без да пита.',
+      offSub: 'Сам възстановяваш добавките.',
+      notifySub: 'Получаваш известие, нищо не се инсталира без теб.',
     },
     cs: {
       updateTitle: 'Aktualizace Valenced',
@@ -125,12 +158,7 @@
       cancelBtn: 'Zrušit',
       statusCurrent: 'Aktuální Valenced: {version}',
       disabledList: 'Vypnuté pluginy ({count})',
-      restoreBtn: 'Obnovit vypnuté pluginy ({count})',
-      noBackup: 'Žádné uložené pluginy k obnovení.',
       newLabel: 'Když vypnutý plugin dostane novou verzi',
-      modeOff: 'Nedělat nic',
-      modeNotify: 'Upozornit mě',
-      modeAuto: 'Nainstalovat a obnovit',
       modeAutoSub: 'I nová verze může spadnout',
       newTitle: 'Nová verze pro pluginy: {count}',
       doneTitle: 'Aktualizované a obnovené pluginy: {count}',
@@ -144,6 +172,22 @@
       noRepo: 'Nainstalováno ze ZIP',
       neededBy: 'Vyžaduje {name}',
       byAuthor: 'od {name}',
+      methodLabel: 'Po aktualizaci Valenced',
+      methodWatch: 'Ponechat a sledovat',
+      methodWatchSub: 'Vypne jen pluginy, které spadnou',
+      watching: 'Sledování pádů. Zbývá spuštění: {count}',
+      crashBody: 'Spadlo: {names}. Ostatní pluginy zůstávají zapnuté.',
+      searchBody: 'Discord spadl. Pluginy se během dalších spuštění vracejí po skupinách, aby se našla příčina.',
+      searchNone: 'Pád zřejmě nezpůsobuje žádný plugin, proto byly obnoveny.',
+      segAsk: 'Zeptat se',
+      segWatch: 'Sledovat',
+      segDisable: 'Vypnout vše',
+      segOff: 'Nic',
+      segNotify: 'Upozornit',
+      askSub: 'Vybereš po každé aktualizaci.',
+      disableSub: 'Vypne všechny hned, bez ptaní.',
+      offSub: 'Pluginy obnovíš ručně.',
+      notifySub: 'Dostaneš upozornění, nic se nenainstaluje bez tebe.',
     },
     da: {
       updateTitle: 'Valenced-opdatering',
@@ -160,12 +204,7 @@
       cancelBtn: 'Annuller',
       statusCurrent: 'Nuværende Valenced: {version}',
       disabledList: 'Deaktiverede plugins ({count})',
-      restoreBtn: 'Gendan deaktiverede plugins ({count})',
-      noBackup: 'Ingen gemte plugins at gendanne.',
       newLabel: 'Når et deaktiveret plugin får en ny version',
-      modeOff: 'Gør intet',
-      modeNotify: 'Giv mig besked',
-      modeAuto: 'Installer og gendan',
       modeAutoSub: 'En ny version kan stadig gå ned',
       newTitle: 'Ny version til {count} plugin(s)',
       doneTitle: '{count} plugin(s) opdateret og gendannet',
@@ -179,6 +218,22 @@
       noRepo: 'Installeret fra en ZIP',
       neededBy: 'Kræves af {name}',
       byAuthor: 'af {name}',
+      methodLabel: 'Efter en Valenced-opdatering',
+      methodWatch: 'Behold og overvåg',
+      methodWatchSub: 'Deaktiverer kun de plugins, der går ned',
+      watching: 'Holder øje med nedbrud. Starter tilbage: {count}',
+      crashBody: 'Gik ned: {names}. Dine andre plugins forbliver aktiveret.',
+      searchBody: 'Discord gik ned. Dine plugins kommer tilbage i grupper ved de næste starter for at finde årsagen.',
+      searchNone: 'Ingen plugins ser ud til at være årsagen, så de blev gendannet.',
+      segAsk: 'Spørg',
+      segWatch: 'Overvåg',
+      segDisable: 'Slå alle fra',
+      segOff: 'Intet',
+      segNotify: 'Giv besked',
+      askSub: 'Du vælger efter hver opdatering.',
+      disableSub: 'Deaktiverer dem alle med det samme uden at spørge.',
+      offSub: 'Du gendanner selv dine plugins.',
+      notifySub: 'Du får besked, intet installeres uden dig.',
     },
     de: {
       updateTitle: 'Valenced-Update',
@@ -195,12 +250,7 @@
       cancelBtn: 'Abbrechen',
       statusCurrent: 'Aktuelles Valenced: {version}',
       disabledList: 'Deaktivierte Plugins ({count})',
-      restoreBtn: 'Deaktivierte Plugins wiederherstellen ({count})',
-      noBackup: 'Keine gesicherten Plugins zum Wiederherstellen.',
       newLabel: 'Wenn ein deaktiviertes Plugin eine neue Version bekommt',
-      modeOff: 'Nichts tun',
-      modeNotify: 'Benachrichtigen',
-      modeAuto: 'Installieren und wiederherstellen',
       modeAutoSub: 'Auch eine neue Version kann abstürzen',
       newTitle: 'Neue Version für {count} Plugin(s)',
       doneTitle: '{count} Plugin(s) aktualisiert und wiederhergestellt',
@@ -214,6 +264,22 @@
       noRepo: 'Aus einer ZIP installiert',
       neededBy: 'Benötigt von {name}',
       byAuthor: 'von {name}',
+      methodLabel: 'Nach einem Valenced-Update',
+      methodWatch: 'Behalten und überwachen',
+      methodWatchSub: 'Deaktiviert nur Plugins, die abstürzen',
+      watching: 'Überwachung auf Abstürze. Verbleibende Starts: {count}',
+      crashBody: 'Abgestürzt: {names}. Deine anderen Plugins bleiben aktiviert.',
+      searchBody: 'Discord ist abgestürzt. Deine Plugins kommen bei den nächsten Starts gruppenweise zurück, um die Ursache zu finden.',
+      searchNone: 'Kein Plugin scheint den Absturz zu verursachen, daher wurden sie wiederhergestellt.',
+      segAsk: 'Fragen',
+      segWatch: 'Überwachen',
+      segDisable: 'Alle aus',
+      segOff: 'Nichts',
+      segNotify: 'Melden',
+      askSub: 'Du entscheidest nach jedem Update.',
+      disableSub: 'Deaktiviert alle sofort, ohne zu fragen.',
+      offSub: 'Du stellst deine Plugins selbst wieder her.',
+      notifySub: 'Du bekommst einen Hinweis, nichts wird ohne dich installiert.',
     },
     el: {
       updateTitle: 'Ενημέρωση Valenced',
@@ -230,12 +296,7 @@
       cancelBtn: 'Ακύρωση',
       statusCurrent: 'Τρέχον Valenced: {version}',
       disabledList: 'Απενεργοποιημένα πρόσθετα ({count})',
-      restoreBtn: 'Επαναφορά απενεργοποιημένων προσθέτων ({count})',
-      noBackup: 'Δεν υπάρχουν αποθηκευμένα πρόσθετα για επαναφορά.',
       newLabel: 'Όταν ένα απενεργοποιημένο πρόσθετο έχει νέα έκδοση',
-      modeOff: 'Καμία ενέργεια',
-      modeNotify: 'Ειδοποίησέ με',
-      modeAuto: 'Εγκατάσταση και επαναφορά',
       modeAutoSub: 'Και μια νέα έκδοση μπορεί να καταρρεύσει',
       newTitle: 'Νέα έκδοση για {count} πρόσθετα',
       doneTitle: '{count} πρόσθετα ενημερώθηκαν και επανήλθαν',
@@ -249,6 +310,22 @@
       noRepo: 'Εγκατεστημένα από ZIP',
       neededBy: 'Απαιτείται από: {name}',
       byAuthor: 'από {name}',
+      methodLabel: 'Μετά από ενημέρωση του Valenced',
+      methodWatch: 'Διατήρηση και παρακολούθηση',
+      methodWatchSub: 'Απενεργοποιεί μόνο όσα πρόσθετα καταρρέουν',
+      watching: 'Παρακολούθηση για σφάλματα. Εκκινήσεις που απομένουν: {count}',
+      crashBody: 'Κατέρρευσε: {names}. Τα υπόλοιπα πρόσθετα μένουν ενεργά.',
+      searchBody: 'Το Discord κατέρρευσε. Τα πρόσθετα επιστρέφουν σε ομάδες στις επόμενες εκκινήσεις για να βρεθεί η αιτία.',
+      searchNone: 'Κανένα πρόσθετο δεν φαίνεται να φταίει, οπότε επανήλθαν.',
+      segAsk: 'Ερώτηση',
+      segWatch: 'Έλεγχος',
+      segDisable: 'Όλα κλειστά',
+      segOff: 'Τίποτα',
+      segNotify: 'Ειδοποίηση',
+      askSub: 'Επιλέγεις μετά από κάθε ενημέρωση.',
+      disableSub: 'Τα απενεργοποιεί όλα αμέσως, χωρίς ερώτηση.',
+      offSub: 'Επαναφέρεις τα πρόσθετα μόνος σου.',
+      notifySub: 'Παίρνεις ειδοποίηση, τίποτα δεν εγκαθίσταται χωρίς εσένα.',
     },
     es: {
       updateTitle: 'Actualización de Valenced',
@@ -265,12 +342,7 @@
       cancelBtn: 'Cancelar',
       statusCurrent: 'Valenced actual: {version}',
       disabledList: 'Plugins desactivados ({count})',
-      restoreBtn: 'Restaurar plugins desactivados ({count})',
-      noBackup: 'No hay plugins guardados para restaurar.',
       newLabel: 'Cuando un plugin desactivado tenga una versión nueva',
-      modeOff: 'No hacer nada',
-      modeNotify: 'Avisarme',
-      modeAuto: 'Instalar y restaurar',
       modeAutoSub: 'Una versión nueva también puede fallar',
       newTitle: 'Versión nueva para {count} plugin(s)',
       doneTitle: '{count} plugin(s) actualizado(s) y restaurado(s)',
@@ -284,6 +356,22 @@
       noRepo: 'Instalados desde un ZIP',
       neededBy: 'Lo necesita {name}',
       byAuthor: 'de {name}',
+      methodLabel: 'Tras una actualización de Valenced',
+      methodWatch: 'Mantener y vigilar',
+      methodWatchSub: 'Solo desactiva los plugins que fallan',
+      watching: 'Vigilando fallos. Inicios restantes: {count}',
+      crashBody: 'Falló: {names}. Tus otros plugins siguen activados.',
+      searchBody: 'Discord falló. Tus plugins vuelven por grupos en los próximos inicios para encontrar la causa.',
+      searchNone: 'Ningún plugin parece causar el fallo, así que se han restaurado.',
+      segAsk: 'Preguntar',
+      segWatch: 'Vigilar',
+      segDisable: 'Quitar todos',
+      segOff: 'Nada',
+      segNotify: 'Avisar',
+      askSub: 'Eliges tras cada actualización.',
+      disableSub: 'Los desactiva todos al momento, sin preguntar.',
+      offSub: 'Restauras tus plugins tú mismo.',
+      notifySub: 'Recibes un aviso, nada se instala sin ti.',
     },
     fi: {
       updateTitle: 'Valenced-päivitys',
@@ -300,12 +388,7 @@
       cancelBtn: 'Peruuta',
       statusCurrent: 'Nykyinen Valenced: {version}',
       disabledList: 'Käytöstä poistetut laajennukset ({count})',
-      restoreBtn: 'Palauta käytöstä poistetut laajennukset ({count})',
-      noBackup: 'Ei tallennettuja laajennuksia palautettavaksi.',
       newLabel: 'Kun käytöstä poistettu laajennus saa uuden version',
-      modeOff: 'Älä tee mitään',
-      modeNotify: 'Ilmoita minulle',
-      modeAuto: 'Asenna ja palauta',
       modeAutoSub: 'Uusikin versio voi kaatua',
       newTitle: 'Uusi versio {count} laajennukselle',
       doneTitle: '{count} laajennusta päivitetty ja palautettu',
@@ -319,6 +402,22 @@
       noRepo: 'Asennettu ZIP-tiedostosta',
       neededBy: 'Tarvitsee: {name}',
       byAuthor: 'tekijä: {name}',
+      methodLabel: 'Valenced-päivityksen jälkeen',
+      methodWatch: 'Pidä ja valvo',
+      methodWatchSub: 'Poistaa käytöstä vain kaatuvat laajennukset',
+      watching: 'Kaatumisia valvotaan. Käynnistyksiä jäljellä: {count}',
+      crashBody: 'Kaatui: {names}. Muut laajennukset pysyvät käytössä.',
+      searchBody: 'Discord kaatui. Laajennukset palaavat ryhmissä seuraavilla käynnistyksillä syyn löytämiseksi.',
+      searchNone: 'Mikään laajennus ei näytä aiheuttavan kaatumista, joten ne palautettiin.',
+      segAsk: 'Kysy',
+      segWatch: 'Valvo',
+      segDisable: 'Kaikki pois',
+      segOff: 'Ei mitään',
+      segNotify: 'Ilmoita',
+      askSub: 'Valitset jokaisen päivityksen jälkeen.',
+      disableSub: 'Poistaa kaikki käytöstä heti kysymättä.',
+      offSub: 'Palautat laajennukset itse.',
+      notifySub: 'Saat ilmoituksen, mitään ei asenneta ilman sinua.',
     },
     hi: {
       updateTitle: 'Valenced अपडेट',
@@ -335,12 +434,7 @@
       cancelBtn: 'रद्द करें',
       statusCurrent: 'वर्तमान Valenced: {version}',
       disabledList: 'बंद किए गए प्लगइन ({count})',
-      restoreBtn: 'बंद किए गए प्लगइन बहाल करें ({count})',
-      noBackup: 'बहाल करने के लिए कोई बैकअप प्लगइन नहीं है।',
       newLabel: 'जब किसी बंद प्लगइन का नया वर्शन आए',
-      modeOff: 'कुछ न करें',
-      modeNotify: 'मुझे सूचित करें',
-      modeAuto: 'इंस्टॉल और बहाल करें',
       modeAutoSub: 'नया वर्शन भी क्रैश हो सकता है',
       newTitle: '{count} प्लगइन का नया वर्शन',
       doneTitle: '{count} प्लगइन अपडेट और बहाल किए गए',
@@ -354,6 +448,22 @@
       noRepo: 'ZIP से इंस्टॉल किए गए',
       neededBy: '{name} के लिए ज़रूरी',
       byAuthor: '{name} द्वारा',
+      methodLabel: 'Valenced अपडेट के बाद',
+      methodWatch: 'चालू रखें और नज़र रखें',
+      methodWatchSub: 'सिर्फ़ क्रैश होने वाले प्लगइन बंद करता है',
+      watching: 'क्रैश पर नज़र। बाकी लॉन्च: {count}',
+      crashBody: 'क्रैश हुआ: {names}। बाकी प्लगइन चालू रहेंगे।',
+      searchBody: 'Discord क्रैश हो गया। कारण ढूँढने के लिए प्लगइन अगले लॉन्च में समूहों में वापस आएँगे।',
+      searchNone: 'कोई प्लगइन क्रैश का कारण नहीं लगता, इसलिए उन्हें बहाल कर दिया गया।',
+      segAsk: 'पूछें',
+      segWatch: 'नज़र रखें',
+      segDisable: 'सब बंद',
+      segOff: 'कुछ नहीं',
+      segNotify: 'सूचित करें',
+      askSub: 'हर अपडेट के बाद आप चुनते हैं।',
+      disableSub: 'बिना पूछे सभी को तुरंत बंद करता है।',
+      offSub: 'आप खुद प्लगइन बहाल करते हैं।',
+      notifySub: 'सूचना मिलती है, आपके बिना कुछ इंस्टॉल नहीं होता।',
     },
     hr: {
       updateTitle: 'Nadogradnja za Valenced',
@@ -370,12 +480,7 @@
       cancelBtn: 'Odustani',
       statusCurrent: 'Trenutni Valenced: {version}',
       disabledList: 'Isključeni dodaci ({count})',
-      restoreBtn: 'Vrati isključene dodatke ({count})',
-      noBackup: 'Nema spremljenih dodataka za vraćanje.',
       newLabel: 'Kad isključeni dodatak dobije novu verziju',
-      modeOff: 'Ne čini ništa',
-      modeNotify: 'Obavijesti me',
-      modeAuto: 'Instaliraj i vrati',
       modeAutoSub: 'I nova se verzija može srušiti',
       newTitle: 'Nova verzija za dodatke: {count}',
       doneTitle: 'Nadograđeni i vraćeni dodaci: {count}',
@@ -389,6 +494,22 @@
       noRepo: 'Instalirano iz ZIP-a',
       neededBy: 'Potrebno za {name}',
       byAuthor: 'autor: {name}',
+      methodLabel: 'Nakon nadogradnje Valenceda',
+      methodWatch: 'Zadrži i prati',
+      methodWatchSub: 'Isključuje samo dodatke koji se ruše',
+      watching: 'Praćenje rušenja. Preostala pokretanja: {count}',
+      crashBody: 'Srušilo se: {names}. Ostali dodaci ostaju uključeni.',
+      searchBody: 'Discord se srušio. Dodaci se vraćaju u grupama pri sljedećim pokretanjima kako bi se našao uzrok.',
+      searchNone: 'Čini se da nijedan dodatak ne uzrokuje rušenje, pa su vraćeni.',
+      segAsk: 'Pitaj',
+      segWatch: 'Prati',
+      segDisable: 'Isključi sve',
+      segOff: 'Ništa',
+      segNotify: 'Obavijesti',
+      askSub: 'Biraš nakon svake nadogradnje.',
+      disableSub: 'Odmah isključuje sve, bez pitanja.',
+      offSub: 'Sam vraćaš dodatke.',
+      notifySub: 'Dobiješ obavijest, ništa se ne instalira bez tebe.',
     },
     hu: {
       updateTitle: 'Valenced-frissítés',
@@ -405,12 +526,7 @@
       cancelBtn: 'Mégse',
       statusCurrent: 'Jelenlegi Valenced: {version}',
       disabledList: 'Kikapcsolt bővítmények ({count})',
-      restoreBtn: 'Kikapcsolt bővítmények visszaállítása ({count})',
-      noBackup: 'Nincs visszaállítható mentett bővítmény.',
       newLabel: 'Ha egy kikapcsolt bővítmény új verziót kap',
-      modeOff: 'Ne tegyen semmit',
-      modeNotify: 'Értesítsen',
-      modeAuto: 'Telepítés és visszaállítás',
       modeAutoSub: 'Az új verzió is összeomolhat',
       newTitle: 'Új verzió {count} bővítményhez',
       doneTitle: '{count} bővítmény frissítve és visszaállítva',
@@ -424,6 +540,22 @@
       noRepo: 'ZIP-ből telepítve',
       neededBy: 'Szükséges ehhez: {name}',
       byAuthor: 'készítő: {name}',
+      methodLabel: 'Valenced-frissítés után',
+      methodWatch: 'Megtartás és figyelés',
+      methodWatchSub: 'Csak az összeomló bővítményeket kapcsolja ki',
+      watching: 'Összeomlások figyelése. Hátralévő indítások: {count}',
+      crashBody: 'Összeomlott: {names}. A többi bővítmény bekapcsolva marad.',
+      searchBody: 'A Discord összeomlott. A bővítmények a következő indításokkor csoportonként térnek vissza, hogy kiderüljön az ok.',
+      searchNone: 'Úgy tűnik, egyik bővítmény sem okozza az összeomlást, ezért vissza lettek állítva.',
+      segAsk: 'Kérdez',
+      segWatch: 'Figyel',
+      segDisable: 'Mind ki',
+      segOff: 'Semmi',
+      segNotify: 'Értesít',
+      askSub: 'Minden frissítés után te döntesz.',
+      disableSub: 'Azonnal kikapcsolja mindet, kérdés nélkül.',
+      offSub: 'Te állítod vissza a bővítményeket.',
+      notifySub: 'Értesítést kapsz, semmi sem települ nélküled.',
     },
     id: {
       updateTitle: 'Pembaruan Valenced',
@@ -440,12 +572,7 @@
       cancelBtn: 'Batal',
       statusCurrent: 'Valenced saat ini: {version}',
       disabledList: 'Plugin nonaktif ({count})',
-      restoreBtn: 'Pulihkan plugin nonaktif ({count})',
-      noBackup: 'Tidak ada plugin cadangan untuk dipulihkan.',
       newLabel: 'Saat plugin nonaktif mendapat versi baru',
-      modeOff: 'Jangan lakukan apa pun',
-      modeNotify: 'Beri tahu saya',
-      modeAuto: 'Pasang dan pulihkan',
       modeAutoSub: 'Versi baru tetap bisa crash',
       newTitle: 'Versi baru untuk {count} plugin',
       doneTitle: '{count} plugin diperbarui dan dipulihkan',
@@ -459,6 +586,22 @@
       noRepo: 'Dipasang dari ZIP',
       neededBy: 'Dibutuhkan oleh {name}',
       byAuthor: 'oleh {name}',
+      methodLabel: 'Setelah pembaruan Valenced',
+      methodWatch: 'Biarkan dan pantau',
+      methodWatchSub: 'Hanya menonaktifkan plugin yang crash',
+      watching: 'Memantau crash. Sisa peluncuran: {count}',
+      crashBody: 'Crash: {names}. Plugin lain tetap aktif.',
+      searchBody: 'Discord crash. Plugin kembali per kelompok pada peluncuran berikutnya untuk menemukan penyebabnya.',
+      searchNone: 'Sepertinya tidak ada plugin penyebab crash, jadi semuanya dipulihkan.',
+      segAsk: 'Tanya',
+      segWatch: 'Pantau',
+      segDisable: 'Matikan semua',
+      segOff: 'Tidak ada',
+      segNotify: 'Beri tahu',
+      askSub: 'Anda memilih setelah setiap pembaruan.',
+      disableSub: 'Langsung menonaktifkan semuanya tanpa bertanya.',
+      offSub: 'Anda memulihkan plugin sendiri.',
+      notifySub: 'Anda diberi tahu, tidak ada yang dipasang tanpa Anda.',
     },
     it: {
       updateTitle: 'Aggiornamento di Valenced',
@@ -475,12 +618,7 @@
       cancelBtn: 'Annulla',
       statusCurrent: 'Valenced attuale: {version}',
       disabledList: 'Plugin disattivati ({count})',
-      restoreBtn: 'Ripristina i plugin disattivati ({count})',
-      noBackup: 'Nessun plugin salvato da ripristinare.',
       newLabel: 'Quando un plugin disattivato riceve una nuova versione',
-      modeOff: 'Non fare nulla',
-      modeNotify: 'Avvisami',
-      modeAuto: 'Installa e ripristina',
       modeAutoSub: 'Anche una nuova versione può andare in crash',
       newTitle: 'Nuova versione per {count} plugin',
       doneTitle: '{count} plugin aggiornati e ripristinati',
@@ -494,6 +632,22 @@
       noRepo: 'Installati da uno ZIP',
       neededBy: 'Richiesto da {name}',
       byAuthor: 'di {name}',
+      methodLabel: 'Dopo un aggiornamento di Valenced',
+      methodWatch: 'Mantieni e controlla',
+      methodWatchSub: 'Disattiva solo i plugin che vanno in crash',
+      watching: 'Controllo dei crash. Avvii rimanenti: {count}',
+      crashBody: 'In crash: {names}. Gli altri plugin restano attivi.',
+      searchBody: 'Discord è andato in crash. I plugin tornano a gruppi nei prossimi avvii per trovare la causa.',
+      searchNone: 'Nessun plugin sembra causare il crash, quindi sono stati ripristinati.',
+      segAsk: 'Chiedi',
+      segWatch: 'Controlla',
+      segDisable: 'Togli tutti',
+      segOff: 'Niente',
+      segNotify: 'Avvisa',
+      askSub: 'Scegli dopo ogni aggiornamento.',
+      disableSub: 'Li disattiva tutti subito, senza chiedere.',
+      offSub: 'Ripristini tu i plugin.',
+      notifySub: 'Ricevi un avviso, nulla viene installato senza di te.',
     },
     ja: {
       updateTitle: 'Valenced のアップデート',
@@ -510,12 +664,7 @@
       cancelBtn: 'キャンセル',
       statusCurrent: '現在の Valenced: {version}',
       disabledList: '無効なプラグイン ({count})',
-      restoreBtn: '無効にしたプラグインを復元 ({count})',
-      noBackup: '復元できるバックアップ済みプラグインはありません。',
       newLabel: '無効なプラグインに新しいバージョンが出たとき',
-      modeOff: '何もしない',
-      modeNotify: '通知する',
-      modeAuto: 'インストールして復元',
       modeAutoSub: '新しいバージョンでもクラッシュする可能性があります',
       newTitle: '{count} 個のプラグインに新しいバージョンがあります',
       doneTitle: '{count} 個のプラグインを更新して復元しました',
@@ -529,6 +678,22 @@
       noRepo: 'ZIP からインストール',
       neededBy: '{name} に必要',
       byAuthor: '作者: {name}',
+      methodLabel: 'Valenced の更新後',
+      methodWatch: '有効のまま監視する',
+      methodWatchSub: 'クラッシュするプラグインだけを無効にします',
+      watching: 'クラッシュを監視中。残りの起動回数: {count}',
+      crashBody: 'クラッシュ: {names}。他のプラグインは有効のままです。',
+      searchBody: 'Discord がクラッシュしました。原因を探すため、次回以降の起動でプラグインをグループごとに戻します。',
+      searchNone: 'クラッシュの原因となるプラグインは見つからなかったため、復元しました。',
+      segAsk: '確認',
+      segWatch: '監視',
+      segDisable: 'すべて無効',
+      segOff: 'なし',
+      segNotify: '通知',
+      askSub: '更新のたびに選びます。',
+      disableSub: '確認せずにすぐすべて無効にします。',
+      offSub: 'プラグインは自分で復元します。',
+      notifySub: '通知のみ。勝手にインストールされることはありません。',
     },
     ko: {
       updateTitle: 'Valenced 업데이트',
@@ -545,12 +710,7 @@
       cancelBtn: '취소',
       statusCurrent: '현재 Valenced: {version}',
       disabledList: '비활성화된 플러그인 ({count})',
-      restoreBtn: '비활성화한 플러그인 복원 ({count})',
-      noBackup: '복원할 백업된 플러그인이 없습니다.',
       newLabel: '비활성화된 플러그인의 새 버전이 나오면',
-      modeOff: '아무것도 안 함',
-      modeNotify: '알림 받기',
-      modeAuto: '설치 후 복원',
       modeAutoSub: '새 버전도 충돌할 수 있습니다',
       newTitle: '플러그인 {count}개의 새 버전',
       doneTitle: '플러그인 {count}개 업데이트 및 복원됨',
@@ -564,6 +724,22 @@
       noRepo: 'ZIP으로 설치됨',
       neededBy: '{name}에 필요',
       byAuthor: '제작: {name}',
+      methodLabel: 'Valenced 업데이트 후',
+      methodWatch: '유지하고 감시',
+      methodWatchSub: '충돌하는 플러그인만 비활성화합니다',
+      watching: '충돌 감시 중. 남은 실행 횟수: {count}',
+      crashBody: '충돌: {names}. 다른 플러그인은 계속 활성화됩니다.',
+      searchBody: 'Discord가 충돌했습니다. 원인을 찾기 위해 다음 실행부터 플러그인이 그룹별로 돌아옵니다.',
+      searchNone: '충돌을 일으키는 플러그인이 없는 것 같아 복원했습니다.',
+      segAsk: '묻기',
+      segWatch: '감시',
+      segDisable: '모두 끄기',
+      segOff: '없음',
+      segNotify: '알림',
+      askSub: '업데이트할 때마다 직접 선택합니다.',
+      disableSub: '묻지 않고 바로 모두 비활성화합니다.',
+      offSub: '플러그인을 직접 복원합니다.',
+      notifySub: '알림만 표시되며 동의 없이 설치되지 않습니다.',
     },
     lt: {
       updateTitle: 'Valenced naujinimas',
@@ -580,12 +756,7 @@
       cancelBtn: 'Atšaukti',
       statusCurrent: 'Dabartinis Valenced: {version}',
       disabledList: 'Išjungti papildiniai ({count})',
-      restoreBtn: 'Atkurti išjungtus papildinius ({count})',
-      noBackup: 'Nėra išsaugotų papildinių, kuriuos būtų galima atkurti.',
       newLabel: 'Kai išjungtas papildinys gauna naują versiją',
-      modeOff: 'Nieko nedaryti',
-      modeNotify: 'Pranešti man',
-      modeAuto: 'Įdiegti ir atkurti',
       modeAutoSub: 'Nauja versija irgi gali strigti',
       newTitle: 'Nauja versija papildiniams: {count}',
       doneTitle: 'Atnaujinta ir atkurta papildinių: {count}',
@@ -599,6 +770,22 @@
       noRepo: 'Įdiegta iš ZIP',
       neededBy: 'Reikalingas: {name}',
       byAuthor: 'autorius: {name}',
+      methodLabel: 'Po Valenced naujinimo',
+      methodWatch: 'Palikti ir stebėti',
+      methodWatchSub: 'Išjungia tik stringančius papildinius',
+      watching: 'Stebimos strigtys. Liko paleidimų: {count}',
+      crashBody: 'Užstrigo: {names}. Kiti papildiniai lieka įjungti.',
+      searchBody: 'Discord užstrigo. Papildiniai grįžta grupėmis per kitus paleidimus, kad būtų rasta priežastis.',
+      searchNone: 'Atrodo, joks papildinys nesukelia strigties, todėl jie atkurti.',
+      segAsk: 'Klausti',
+      segWatch: 'Stebėti',
+      segDisable: 'Išjungti visus',
+      segOff: 'Nieko',
+      segNotify: 'Pranešti',
+      askSub: 'Renkiesi po kiekvieno naujinimo.',
+      disableSub: 'Iškart išjungia visus, neklausdamas.',
+      offSub: 'Papildinius atkuri pats.',
+      notifySub: 'Gauni pranešimą, niekas neįdiegiama be tavęs.',
     },
     nl: {
       updateTitle: 'Valenced-update',
@@ -615,12 +802,7 @@
       cancelBtn: 'Annuleren',
       statusCurrent: 'Huidige Valenced: {version}',
       disabledList: 'Uitgeschakelde plug-ins ({count})',
-      restoreBtn: 'Uitgeschakelde plug-ins herstellen ({count})',
-      noBackup: 'Geen opgeslagen plug-ins om te herstellen.',
       newLabel: 'Als een uitgeschakelde plug-in een nieuwe versie krijgt',
-      modeOff: 'Niets doen',
-      modeNotify: 'Laat het me weten',
-      modeAuto: 'Installeren en herstellen',
       modeAutoSub: 'Een nieuwe versie kan ook crashen',
       newTitle: 'Nieuwe versie voor {count} plug-in(s)',
       doneTitle: '{count} plug-in(s) bijgewerkt en hersteld',
@@ -634,6 +816,22 @@
       noRepo: 'Geïnstalleerd via een ZIP',
       neededBy: 'Nodig voor {name}',
       byAuthor: 'door {name}',
+      methodLabel: 'Na een Valenced-update',
+      methodWatch: 'Behouden en bewaken',
+      methodWatchSub: 'Schakelt alleen crashende plug-ins uit',
+      watching: 'Let op crashes. Resterende starts: {count}',
+      crashBody: 'Gecrasht: {names}. Je andere plug-ins blijven ingeschakeld.',
+      searchBody: 'Discord is gecrasht. Je plug-ins komen bij de volgende starts in groepen terug om de oorzaak te vinden.',
+      searchNone: 'Geen enkele plug-in lijkt de crash te veroorzaken, dus ze zijn hersteld.',
+      segAsk: 'Vragen',
+      segWatch: 'Bewaken',
+      segDisable: 'Alles uit',
+      segOff: 'Niets',
+      segNotify: 'Melden',
+      askSub: 'Je kiest na elke update.',
+      disableSub: 'Schakelt ze meteen allemaal uit, zonder te vragen.',
+      offSub: 'Je herstelt je plug-ins zelf.',
+      notifySub: 'Je krijgt een melding, er wordt niets zonder jou geïnstalleerd.',
     },
     no: {
       updateTitle: 'Valenced-oppdatering',
@@ -650,12 +848,7 @@
       cancelBtn: 'Avbryt',
       statusCurrent: 'Nåværende Valenced: {version}',
       disabledList: 'Deaktiverte plugins ({count})',
-      restoreBtn: 'Gjenopprett deaktiverte plugins ({count})',
-      noBackup: 'Ingen lagrede plugins å gjenopprette.',
       newLabel: 'Når et deaktivert plugin får en ny versjon',
-      modeOff: 'Ikke gjør noe',
-      modeNotify: 'Varsle meg',
-      modeAuto: 'Installer og gjenopprett',
       modeAutoSub: 'En ny versjon kan også krasje',
       newTitle: 'Ny versjon for {count} plugin(s)',
       doneTitle: '{count} plugin(s) oppdatert og gjenopprettet',
@@ -669,6 +862,22 @@
       noRepo: 'Installert fra en ZIP',
       neededBy: 'Kreves av {name}',
       byAuthor: 'av {name}',
+      methodLabel: 'Etter en Valenced-oppdatering',
+      methodWatch: 'Behold og overvåk',
+      methodWatchSub: 'Deaktiverer bare plugins som krasjer',
+      watching: 'Ser etter krasj. Oppstarter igjen: {count}',
+      crashBody: 'Krasjet: {names}. De andre pluginene forblir aktivert.',
+      searchBody: 'Discord krasjet. Pluginene kommer tilbake i grupper ved de neste oppstartene for å finne årsaken.',
+      searchNone: 'Ingen plugins ser ut til å være årsaken, så de ble gjenopprettet.',
+      segAsk: 'Spør',
+      segWatch: 'Overvåk',
+      segDisable: 'Slå av alle',
+      segOff: 'Ingenting',
+      segNotify: 'Varsle',
+      askSub: 'Du velger etter hver oppdatering.',
+      disableSub: 'Deaktiverer alle med en gang, uten å spørre.',
+      offSub: 'Du gjenoppretter pluginene selv.',
+      notifySub: 'Du får et varsel, ingenting installeres uten deg.',
     },
     pl: {
       updateTitle: 'Aktualizacja Valenced',
@@ -685,12 +894,7 @@
       cancelBtn: 'Anuluj',
       statusCurrent: 'Obecny Valenced: {version}',
       disabledList: 'Wyłączone wtyczki ({count})',
-      restoreBtn: 'Przywróć wyłączone wtyczki ({count})',
-      noBackup: 'Brak zapisanych wtyczek do przywrócenia.',
       newLabel: 'Gdy wyłączona wtyczka dostanie nową wersję',
-      modeOff: 'Nic nie rób',
-      modeNotify: 'Powiadom mnie',
-      modeAuto: 'Zainstaluj i przywróć',
       modeAutoSub: 'Nowa wersja też może się zawiesić',
       newTitle: 'Nowa wersja wtyczek: {count}',
       doneTitle: 'Zaktualizowane i przywrócone wtyczki: {count}',
@@ -704,6 +908,22 @@
       noRepo: 'Zainstalowane z pliku ZIP',
       neededBy: 'Wymagane przez {name}',
       byAuthor: 'autor: {name}',
+      methodLabel: 'Po aktualizacji Valenced',
+      methodWatch: 'Zostaw i obserwuj',
+      methodWatchSub: 'Wyłącza tylko wtyczki, które się zawieszają',
+      watching: 'Obserwowanie awarii. Pozostałe uruchomienia: {count}',
+      crashBody: 'Awaria: {names}. Pozostałe wtyczki są nadal włączone.',
+      searchBody: 'Discord uległ awarii. Wtyczki wracają grupami przy kolejnych uruchomieniach, aby znaleźć przyczynę.',
+      searchNone: 'Żadna wtyczka nie wydaje się przyczyną awarii, więc zostały przywrócone.',
+      segAsk: 'Pytaj',
+      segWatch: 'Obserwuj',
+      segDisable: 'Wyłącz',
+      segOff: 'Nic',
+      segNotify: 'Powiadom',
+      askSub: 'Wybierasz po każdej aktualizacji.',
+      disableSub: 'Od razu wyłącza wszystkie, bez pytania.',
+      offSub: 'Sam przywracasz wtyczki.',
+      notifySub: 'Dostajesz powiadomienie, nic nie instaluje się bez ciebie.',
     },
     pt: {
       updateTitle: 'Atualização do Valenced',
@@ -720,12 +940,7 @@
       cancelBtn: 'Cancelar',
       statusCurrent: 'Valenced atual: {version}',
       disabledList: 'Plugins desativados ({count})',
-      restoreBtn: 'Restaurar plugins desativados ({count})',
-      noBackup: 'Nenhum plugin salvo para restaurar.',
       newLabel: 'Quando um plugin desativado tiver uma nova versão',
-      modeOff: 'Não fazer nada',
-      modeNotify: 'Me avisar',
-      modeAuto: 'Instalar e restaurar',
       modeAutoSub: 'Uma nova versão também pode travar',
       newTitle: 'Nova versão para {count} plugin(s)',
       doneTitle: '{count} plugin(s) atualizado(s) e restaurado(s)',
@@ -739,6 +954,22 @@
       noRepo: 'Instalados por ZIP',
       neededBy: 'Necessário para {name}',
       byAuthor: 'por {name}',
+      methodLabel: 'Após uma atualização do Valenced',
+      methodWatch: 'Manter e observar',
+      methodWatchSub: 'Desativa só os plugins que travam',
+      watching: 'Observando falhas. Inicializações restantes: {count}',
+      crashBody: 'Travou: {names}. Os outros plugins continuam ativados.',
+      searchBody: 'O Discord travou. Os plugins voltam em grupos nas próximas inicializações para encontrar a causa.',
+      searchNone: 'Nenhum plugin parece causar a falha, então eles foram restaurados.',
+      segAsk: 'Perguntar',
+      segWatch: 'Observar',
+      segDisable: 'Desativar',
+      segOff: 'Nada',
+      segNotify: 'Avisar',
+      askSub: 'Você escolhe após cada atualização.',
+      disableSub: 'Desativa todos na hora, sem perguntar.',
+      offSub: 'Você mesmo restaura os plugins.',
+      notifySub: 'Você recebe um aviso, nada é instalado sem você.',
     },
     ro: {
       updateTitle: 'Actualizare Valenced',
@@ -755,12 +986,7 @@
       cancelBtn: 'Anulează',
       statusCurrent: 'Valenced curent: {version}',
       disabledList: 'Pluginuri dezactivate ({count})',
-      restoreBtn: 'Restaurează pluginurile dezactivate ({count})',
-      noBackup: 'Niciun plugin salvat de restaurat.',
       newLabel: 'Când un plugin dezactivat primește o versiune nouă',
-      modeOff: 'Nu face nimic',
-      modeNotify: 'Anunță-mă',
-      modeAuto: 'Instalează și restaurează',
       modeAutoSub: 'Și o versiune nouă poate cădea',
       newTitle: 'Versiune nouă pentru {count} plugin(uri)',
       doneTitle: '{count} plugin(uri) actualizate și restaurate',
@@ -774,6 +1000,22 @@
       noRepo: 'Instalate dintr-un ZIP',
       neededBy: 'Necesar pentru {name}',
       byAuthor: 'de {name}',
+      methodLabel: 'După o actualizare Valenced',
+      methodWatch: 'Păstrează și urmărește',
+      methodWatchSub: 'Dezactivează doar pluginurile care cad',
+      watching: 'Se urmăresc erorile. Porniri rămase: {count}',
+      crashBody: 'A căzut: {names}. Celelalte pluginuri rămân activate.',
+      searchBody: 'Discord a căzut. Pluginurile revin pe grupuri la următoarele porniri pentru a găsi cauza.',
+      searchNone: 'Niciun plugin nu pare să cauzeze eroarea, așa că au fost restaurate.',
+      segAsk: 'Întreabă',
+      segWatch: 'Urmărește',
+      segDisable: 'Oprește tot',
+      segOff: 'Nimic',
+      segNotify: 'Anunță',
+      askSub: 'Alegi după fiecare actualizare.',
+      disableSub: 'Le dezactivează pe toate imediat, fără să întrebe.',
+      offSub: 'Restaurezi singur pluginurile.',
+      notifySub: 'Primești o alertă, nimic nu se instalează fără tine.',
     },
     ru: {
       updateTitle: 'Обновление Valenced',
@@ -790,12 +1032,7 @@
       cancelBtn: 'Отмена',
       statusCurrent: 'Текущий Valenced: {version}',
       disabledList: 'Отключённые плагины ({count})',
-      restoreBtn: 'Восстановить отключённые плагины ({count})',
-      noBackup: 'Нет сохранённых плагинов для восстановления.',
       newLabel: 'Когда у отключённого плагина выходит новая версия',
-      modeOff: 'Ничего не делать',
-      modeNotify: 'Уведомить меня',
-      modeAuto: 'Установить и восстановить',
       modeAutoSub: 'Новая версия тоже может вызвать сбой',
       newTitle: 'Новая версия для плагинов: {count}',
       doneTitle: 'Обновлено и восстановлено плагинов: {count}',
@@ -809,6 +1046,22 @@
       noRepo: 'Установлены из ZIP',
       neededBy: 'Требуется для {name}',
       byAuthor: 'автор: {name}',
+      methodLabel: 'После обновления Valenced',
+      methodWatch: 'Оставить и следить',
+      methodWatchSub: 'Отключает только плагины, вызывающие сбой',
+      watching: 'Отслеживание сбоев. Осталось запусков: {count}',
+      crashBody: 'Сбой: {names}. Остальные плагины остаются включёнными.',
+      searchBody: 'Произошёл сбой Discord. Плагины вернутся группами при следующих запусках, чтобы найти причину.',
+      searchNone: 'Похоже, ни один плагин не вызывает сбой, поэтому они восстановлены.',
+      segAsk: 'Спросить',
+      segWatch: 'Следить',
+      segDisable: 'Отключить',
+      segOff: 'Ничего',
+      segNotify: 'Сообщить',
+      askSub: 'Ты выбираешь после каждого обновления.',
+      disableSub: 'Сразу отключает все, без вопросов.',
+      offSub: 'Ты сам восстанавливаешь плагины.',
+      notifySub: 'Приходит уведомление, без тебя ничего не ставится.',
     },
     sv: {
       updateTitle: 'Valenced-uppdatering',
@@ -825,12 +1078,7 @@
       cancelBtn: 'Avbryt',
       statusCurrent: 'Nuvarande Valenced: {version}',
       disabledList: 'Inaktiverade plugins ({count})',
-      restoreBtn: 'Återställ inaktiverade plugins ({count})',
-      noBackup: 'Inga sparade plugins att återställa.',
       newLabel: 'När ett inaktiverat plugin får en ny version',
-      modeOff: 'Gör ingenting',
-      modeNotify: 'Meddela mig',
-      modeAuto: 'Installera och återställ',
       modeAutoSub: 'Även en ny version kan krascha',
       newTitle: 'Ny version för {count} plugin(s)',
       doneTitle: '{count} plugin(s) uppdaterade och återställda',
@@ -844,6 +1092,22 @@
       noRepo: 'Installerade från en ZIP',
       neededBy: 'Krävs av {name}',
       byAuthor: 'av {name}',
+      methodLabel: 'Efter en Valenced-uppdatering',
+      methodWatch: 'Behåll och bevaka',
+      methodWatchSub: 'Inaktiverar bara plugins som kraschar',
+      watching: 'Bevakar krascher. Starter kvar: {count}',
+      crashBody: 'Kraschade: {names}. Dina andra plugins förblir aktiverade.',
+      searchBody: 'Discord kraschade. Dina plugins kommer tillbaka i grupper vid nästa starter för att hitta orsaken.',
+      searchNone: 'Inget plugin verkar orsaka kraschen, så de återställdes.',
+      segAsk: 'Fråga',
+      segWatch: 'Bevaka',
+      segDisable: 'Stäng av alla',
+      segOff: 'Inget',
+      segNotify: 'Meddela',
+      askSub: 'Du väljer efter varje uppdatering.',
+      disableSub: 'Inaktiverar alla direkt utan att fråga.',
+      offSub: 'Du återställer dina plugins själv.',
+      notifySub: 'Du får ett meddelande, inget installeras utan dig.',
     },
     th: {
       updateTitle: 'อัปเดต Valenced',
@@ -860,12 +1124,7 @@
       cancelBtn: 'ยกเลิก',
       statusCurrent: 'Valenced ปัจจุบัน: {version}',
       disabledList: 'ปลั๊กอินที่ปิดใช้งาน ({count})',
-      restoreBtn: 'กู้คืนปลั๊กอินที่ปิดไว้ ({count})',
-      noBackup: 'ไม่มีปลั๊กอินสำรองให้กู้คืน',
       newLabel: 'เมื่อปลั๊กอินที่ปิดไว้มีเวอร์ชันใหม่',
-      modeOff: 'ไม่ต้องทำอะไร',
-      modeNotify: 'แจ้งเตือนฉัน',
-      modeAuto: 'ติดตั้งและกู้คืน',
       modeAutoSub: 'เวอร์ชันใหม่ก็ยังอาจพังได้',
       newTitle: 'มีเวอร์ชันใหม่สำหรับปลั๊กอิน {count} รายการ',
       doneTitle: 'อัปเดตและกู้คืนปลั๊กอิน {count} รายการแล้ว',
@@ -879,6 +1138,22 @@
       noRepo: 'ติดตั้งจาก ZIP',
       neededBy: 'จำเป็นสำหรับ {name}',
       byAuthor: 'โดย {name}',
+      methodLabel: 'หลังอัปเดต Valenced',
+      methodWatch: 'เปิดไว้และเฝ้าดู',
+      methodWatchSub: 'ปิดเฉพาะปลั๊กอินที่พัง',
+      watching: 'กำลังเฝ้าดูการพัง เหลือการเปิดอีก {count} ครั้ง',
+      crashBody: 'พัง: {names} ปลั๊กอินอื่นยังเปิดอยู่',
+      searchBody: 'Discord พัง ปลั๊กอินจะกลับมาทีละกลุ่มในการเปิดครั้งถัดไปเพื่อหาสาเหตุ',
+      searchNone: 'ดูเหมือนไม่มีปลั๊กอินใดเป็นสาเหตุ จึงกู้คืนทั้งหมดแล้ว',
+      segAsk: 'ถาม',
+      segWatch: 'เฝ้าดู',
+      segDisable: 'ปิดทั้งหมด',
+      segOff: 'ไม่ทำ',
+      segNotify: 'แจ้ง',
+      askSub: 'คุณเลือกเองหลังอัปเดตทุกครั้ง',
+      disableSub: 'ปิดทั้งหมดทันทีโดยไม่ถาม',
+      offSub: 'คุณกู้คืนปลั๊กอินเอง',
+      notifySub: 'คุณจะได้รับแจ้ง ไม่มีการติดตั้งโดยไม่ผ่านคุณ',
     },
     tr: {
       updateTitle: 'Valenced güncellemesi',
@@ -895,12 +1170,7 @@
       cancelBtn: 'İptal',
       statusCurrent: 'Mevcut Valenced: {version}',
       disabledList: 'Devre dışı eklentiler ({count})',
-      restoreBtn: 'Devre dışı eklentileri geri yükle ({count})',
-      noBackup: 'Geri yüklenecek yedeklenmiş eklenti yok.',
       newLabel: 'Devre dışı bir eklentinin yeni sürümü çıkınca',
-      modeOff: 'Hiçbir şey yapma',
-      modeNotify: 'Bana bildir',
-      modeAuto: 'Yükle ve geri yükle',
       modeAutoSub: 'Yeni sürüm de çökebilir',
       newTitle: '{count} eklenti için yeni sürüm',
       doneTitle: '{count} eklenti güncellendi ve geri yüklendi',
@@ -914,6 +1184,22 @@
       noRepo: 'ZIP dosyasından yüklenenler',
       neededBy: '{name} için gerekli',
       byAuthor: 'yapan: {name}',
+      methodLabel: 'Valenced güncellemesinden sonra',
+      methodWatch: 'Etkin bırak ve izle',
+      methodWatchSub: 'Yalnızca çöken eklentileri devre dışı bırakır',
+      watching: 'Çökmeler izleniyor. Kalan açılış: {count}',
+      crashBody: 'Çöktü: {names}. Diğer eklentilerin etkin kalır.',
+      searchBody: 'Discord çöktü. Nedeni bulmak için eklentilerin sonraki açılışlarda gruplar hâlinde geri gelecek.',
+      searchNone: 'Çökmeye neden olan eklenti yok gibi görünüyor, bu yüzden geri yüklendiler.',
+      segAsk: 'Sor',
+      segWatch: 'İzle',
+      segDisable: 'Hepsini kapat',
+      segOff: 'Hiçbiri',
+      segNotify: 'Bildir',
+      askSub: 'Her güncellemeden sonra sen seçersin.',
+      disableSub: 'Sormadan hepsini hemen devre dışı bırakır.',
+      offSub: 'Eklentileri kendin geri yüklersin.',
+      notifySub: 'Bildirim alırsın, sensiz hiçbir şey yüklenmez.',
     },
     uk: {
       updateTitle: 'Оновлення Valenced',
@@ -930,12 +1216,7 @@
       cancelBtn: 'Скасувати',
       statusCurrent: 'Поточний Valenced: {version}',
       disabledList: 'Вимкнені плагіни ({count})',
-      restoreBtn: 'Відновити вимкнені плагіни ({count})',
-      noBackup: 'Немає збережених плагінів для відновлення.',
       newLabel: 'Коли у вимкненого плагіна виходить нова версія',
-      modeOff: 'Нічого не робити',
-      modeNotify: 'Сповістити мене',
-      modeAuto: 'Встановити й відновити',
       modeAutoSub: 'Нова версія теж може спричинити збій',
       newTitle: 'Нова версія для плагінів: {count}',
       doneTitle: 'Оновлено й відновлено плагінів: {count}',
@@ -949,6 +1230,22 @@
       noRepo: 'Встановлені з ZIP',
       neededBy: 'Потрібен для {name}',
       byAuthor: 'автор: {name}',
+      methodLabel: 'Після оновлення Valenced',
+      methodWatch: 'Залишити й стежити',
+      methodWatchSub: 'Вимикає лише плагіни, що спричиняють збій',
+      watching: 'Відстеження збоїв. Залишилося запусків: {count}',
+      crashBody: 'Збій: {names}. Інші плагіни залишаються ввімкненими.',
+      searchBody: 'Стався збій Discord. Плагіни повертатимуться групами під час наступних запусків, щоб знайти причину.',
+      searchNone: 'Схоже, жоден плагін не спричиняє збій, тому їх відновлено.',
+      segAsk: 'Питати',
+      segWatch: 'Стежити',
+      segDisable: 'Вимкнути',
+      segOff: 'Нічого',
+      segNotify: 'Сповістити',
+      askSub: 'Ти обираєш після кожного оновлення.',
+      disableSub: 'Одразу вимикає всі, без запитань.',
+      offSub: 'Ти сам відновлюєш плагіни.',
+      notifySub: 'Надходить сповіщення, без тебе нічого не встановлюється.',
     },
     vi: {
       updateTitle: 'Cập nhật Valenced',
@@ -965,12 +1262,7 @@
       cancelBtn: 'Hủy',
       statusCurrent: 'Valenced hiện tại: {version}',
       disabledList: 'Plugin đã tắt ({count})',
-      restoreBtn: 'Khôi phục plugin đã tắt ({count})',
-      noBackup: 'Không có plugin sao lưu nào để khôi phục.',
       newLabel: 'Khi plugin đã tắt có phiên bản mới',
-      modeOff: 'Không làm gì',
-      modeNotify: 'Thông báo cho tôi',
-      modeAuto: 'Cài đặt và khôi phục',
       modeAutoSub: 'Phiên bản mới vẫn có thể gặp sự cố',
       newTitle: 'Phiên bản mới cho {count} plugin',
       doneTitle: 'Đã cập nhật và khôi phục {count} plugin',
@@ -984,6 +1276,22 @@
       noRepo: 'Cài đặt từ ZIP',
       neededBy: 'Cần cho {name}',
       byAuthor: 'bởi {name}',
+      methodLabel: 'Sau khi cập nhật Valenced',
+      methodWatch: 'Giữ và theo dõi',
+      methodWatchSub: 'Chỉ tắt những plugin gây sự cố',
+      watching: 'Đang theo dõi sự cố. Số lần mở còn lại: {count}',
+      crashBody: 'Gặp sự cố: {names}. Các plugin khác vẫn bật.',
+      searchBody: 'Discord gặp sự cố. Plugin sẽ trở lại theo nhóm trong các lần mở tới để tìm nguyên nhân.',
+      searchNone: 'Có vẻ không plugin nào gây sự cố nên chúng đã được khôi phục.',
+      segAsk: 'Hỏi',
+      segWatch: 'Theo dõi',
+      segDisable: 'Tắt hết',
+      segOff: 'Không',
+      segNotify: 'Báo',
+      askSub: 'Bạn chọn sau mỗi lần cập nhật.',
+      disableSub: 'Tắt tất cả ngay lập tức, không hỏi.',
+      offSub: 'Bạn tự khôi phục plugin.',
+      notifySub: 'Bạn nhận thông báo, không có gì được cài nếu không có bạn.',
     },
     'zh-cn': {
       updateTitle: 'Valenced 更新',
@@ -1000,12 +1308,7 @@
       cancelBtn: '取消',
       statusCurrent: '当前 Valenced：{version}',
       disabledList: '已禁用的插件 ({count})',
-      restoreBtn: '恢复已禁用的插件 ({count})',
-      noBackup: '没有可恢复的已备份插件。',
       newLabel: '已禁用的插件有新版本时',
-      modeOff: '不执行任何操作',
-      modeNotify: '通知我',
-      modeAuto: '安装并恢复',
       modeAutoSub: '新版本仍可能崩溃',
       newTitle: '{count} 个插件有新版本',
       doneTitle: '已更新并恢复 {count} 个插件',
@@ -1019,6 +1322,22 @@
       noRepo: '通过 ZIP 安装',
       neededBy: '{name} 需要它',
       byAuthor: '作者：{name}',
+      methodLabel: 'Valenced 更新后',
+      methodWatch: '保留并监视',
+      methodWatchSub: '仅禁用崩溃的插件',
+      watching: '正在监视崩溃。剩余启动次数：{count}',
+      crashBody: '已崩溃：{names}。其他插件保持启用。',
+      searchBody: 'Discord 崩溃了。接下来几次启动时，插件会分组恢复以找出原因。',
+      searchNone: '似乎没有插件导致崩溃，因此已全部恢复。',
+      segAsk: '询问',
+      segWatch: '监视',
+      segDisable: '全部禁用',
+      segOff: '无',
+      segNotify: '通知',
+      askSub: '每次更新后由你选择。',
+      disableSub: '立即全部禁用，不再询问。',
+      offSub: '由你自己恢复插件。',
+      notifySub: '仅提醒，未经你同意不会安装。',
     },
     'zh-tw': {
       updateTitle: 'Valenced 更新',
@@ -1035,12 +1354,7 @@
       cancelBtn: '取消',
       statusCurrent: '目前的 Valenced：{version}',
       disabledList: '已停用的外掛 ({count})',
-      restoreBtn: '還原已停用的外掛 ({count})',
-      noBackup: '沒有可還原的已備份外掛。',
       newLabel: '已停用的外掛有新版本時',
-      modeOff: '不執行任何動作',
-      modeNotify: '通知我',
-      modeAuto: '安裝並還原',
       modeAutoSub: '新版本仍可能當機',
       newTitle: '{count} 個外掛有新版本',
       doneTitle: '已更新並還原 {count} 個外掛',
@@ -1054,6 +1368,22 @@
       noRepo: '透過 ZIP 安裝',
       neededBy: '{name} 需要它',
       byAuthor: '作者：{name}',
+      methodLabel: 'Valenced 更新後',
+      methodWatch: '保留並監視',
+      methodWatchSub: '僅停用當機的外掛',
+      watching: '正在監視當機。剩餘啟動次數：{count}',
+      crashBody: '已當機：{names}。其他外掛保持啟用。',
+      searchBody: 'Discord 當機了。接下來幾次啟動時，外掛會分組恢復以找出原因。',
+      searchNone: '似乎沒有外掛導致當機，因此已全部還原。',
+      segAsk: '詢問',
+      segWatch: '監視',
+      segDisable: '全部停用',
+      segOff: '無',
+      segNotify: '通知',
+      askSub: '每次更新後由你選擇。',
+      disableSub: '立即全部停用，不再詢問。',
+      offSub: '由你自己還原外掛。',
+      notifySub: '僅提醒，未經你同意不會安裝。',
     },
   }
 
@@ -1132,6 +1462,9 @@
       bannerHidden: false,
       keepPlugins: [],
       keepRepos: [],
+      method: 'ask', // 'ask' | 'disable' | 'watch'
+      watch: null, // { left: launches, search: null | { ids: [id], testing: [id] | null, queue: [[id]], bad: [id] } }
+      crashed: [], // named by an error, handled at the next launch
     }
   }
 
@@ -1159,6 +1492,9 @@
         onNewVersion: parsed.onNewVersion === 'notify' || parsed.onNewVersion === 'auto' ? parsed.onNewVersion : 'off',
         notified: parsed.notified && typeof parsed.notified === 'object' ? parsed.notified : {},
         bannerHidden: parsed.bannerHidden === true,
+        method: parsed.method === 'disable' || parsed.method === 'watch' ? parsed.method : 'ask',
+        watch: parsed.watch && typeof parsed.watch === 'object' ? parsed.watch : null,
+        crashed: Array.isArray(parsed.crashed) ? parsed.crashed : [],
         keepPlugins: Array.isArray(parsed.keepPlugins) ? parsed.keepPlugins : [],
         keepRepos: Array.isArray(parsed.keepRepos) ? parsed.keepRepos : [],
       }
@@ -1323,36 +1659,51 @@
     return targets
   }
 
-  function doDisable(v, toVersion) {
+  // Disables and backs up. Valenced also disables what needs them, so compare before and after.
+  function disablePlugins(v, ids) {
     suppressNativeAlerts(v)
-    let targets = []
-    try {
-      targets = collectEnabledTargets(v)
-    } catch (e) {
-      dbg('collectEnabledTargets ERR ' + e)
+    const before = collectEnabledTargets(v)
+    return new Promise(function (resolve) {
+      runSequential(
+        ids,
+        function (id) {
+          return setPluginEnabled(v, id, false, false)
+        },
+        function () {
+          resolve(backUpMissing(v, before))
+        }
+      )
+    })
+  }
+
+  // Backs up the plugins of `before` that are off now -> their IDs
+  function backUpMissing(v, before) {
+    const states = readPluginStates(v)
+    const off = before.filter(function (p) { return !(states[p.id] && states[p.id].enabled === true) })
+    if (off.length) {
+      const backup = Object.assign({}, readState(v).disabledBackup)
+      off.forEach(function (p) {
+        backup[p.id] = { requiredByUser: p.requiredByUser, version: p.version }
+      })
+      updateState(v, { disabledBackup: backup, bannerHidden: false })
     }
-    runSequential(
-      targets,
-      function (target) {
-        return setPluginEnabled(v, target.id, false, false)
-      },
-      function (succeeded, failed) {
-        const latest = readState(v)
-        const nextBackup = Object.assign({}, latest.disabledBackup)
-        succeeded.forEach(function (item) {
-          nextBackup[item.id] = { requiredByUser: item.requiredByUser, version: item.version }
-        })
-        updateState(v, {
-          lastVersion: toVersion,
-          disabledBackup: nextBackup,
-          bannerHidden: false,
-          // Affiché une seule fois après le rechargement (voir start)
-          pendingNotice: succeeded.length > 0 ? { count: succeeded.length } : null,
-        })
-        // Désactiver à chaud re-render l'UI en cours de route : on recharge tout de suite.
-        reloadNow(v)
-      }
-    )
+    return off.map(function (p) { return p.id })
+  }
+
+  function idOf(plugin) {
+    return plugin.id
+  }
+
+  function doDisable(v, toVersion) {
+    disablePlugins(v, collectEnabledTargets(v).map(idOf)).then(function (off) {
+      updateState(v, {
+        lastVersion: toVersion,
+        // Affiché une seule fois après le rechargement (voir start)
+        pendingNotice: off.length > 0 ? { count: off.length } : null,
+      })
+      // Désactiver à chaud re-render l'UI en cours de route : on recharge tout de suite.
+      reloadNow(v)
+    })
   }
 
   function restoreBackedUpPlugins(v, onComplete, onlyIds) {
@@ -1490,6 +1841,8 @@
 
   function restoreAndReload(v) {
     suppressNativeAlerts(v)
+    // everything comes back at once, so a search in progress means nothing anymore
+    if (readState(v).watch) updateState(v, { watch: { left: WATCH_LAUNCHES, search: null } })
     restoreBackedUpPlugins(v, function () {
       reloadNow(v)
     })
@@ -1509,8 +1862,15 @@
   }
 
   // Affiché une seule fois, au démarrage qui suit le rechargement.
-  function showNotice(v, count) {
-    showDiscordAlert(v, t(v, 'noticeTitle', { count: count }), t(v, 'noticeBody'), [
+  function showNotice(v, notice) {
+    if (notice.kind === 'none') {
+      showDiscordAlert(v, 'Update Guard', t(v, 'searchNone'), [{ text: t(v, 'okBtn'), variant: 'primary' }])
+      return
+    }
+    const body =
+      notice.kind === 'crash' ? t(v, 'crashBody', { names: nameList(v, notice.ids) })
+      : t(v, notice.kind === 'search' ? 'searchBody' : 'noticeBody')
+    showDiscordAlert(v, t(v, 'noticeTitle', { count: notice.count }), body, [
       { text: t(v, 'okBtn'), variant: 'primary' },
       {
         text: t(v, 'restoreAction'),
@@ -1621,7 +1981,7 @@
   // manual: asked from the settings, so always answer
   async function checkNewVersions(v, manual) {
     const mode = readState(v).onNewVersion
-    if (checking || (!manual && mode === 'off')) return
+    if (checking || (!manual && (mode === 'off' || ((readState(v).watch || {}).search)))) return
     checking = true
     try {
       const res = await findNewVersions(v)
@@ -1673,6 +2033,249 @@
     }
   }
 
+  // --- Keep and watch: after an update, only disable what crashes ---
+  const WATCH_LAUNCHES = 5
+  // Valenced calls a launch good after 8 s
+  const STABLE_MS = 10000
+
+  function startWatch(v, version) {
+    updateState(v, { lastVersion: version, watch: { left: WATCH_LAUNCHES, search: null }, crashed: [] })
+  }
+
+  // Valenced counts launches that ended in a crash (Android): 1 or less is a normal launch.
+  function crashCountFile(v) {
+    const dir = v.plugins.constants.pluginStorageDirFor(SELF_ID)
+    const i = dir.indexOf('/files/valenced/')
+    return i < 0 ? null : dir.slice(0, i) + '/files/valenced/recovery_crash_count'
+  }
+
+  function lastLaunchCrashed(v) {
+    try {
+      const file = crashCountFile(v)
+      return Boolean(file) && v.modules.native.fs.existsSync(file) && Number(v.modules.native.fs.readFileSync(file)) >= 2
+    } catch (e) {
+      return false
+    }
+  }
+
+  // The crash is dealt with: don't let it add up to Valenced's Recovery Mode.
+  function forgetCrash(v) {
+    try {
+      const file = crashCountFile(v)
+      if (file) v.modules.native.fs.writeFileSync(file, '0')
+    } catch (e) {}
+  }
+
+  // Valenced names each plugin's script, so errors tell where they come from.
+  // Only near the top: further down, it's often a plugin that merely wraps Discord's code.
+  function pluginInError(v, error, componentStack) {
+    const lines = String((error && error.stack) || '').split('\n').filter(function (l) { return /^\s+at /.test(l) }).slice(0, 5)
+    lines.push(String(componentStack || '').trim().split('\n')[0])
+    for (let i = 0; i < lines.length; i++) {
+      const m = /Valenced:Plugin:([^\s:)]+)/.exec(lines[i])
+      if (m) return collectEnabledTargets(v).some(function (p) { return p.id === m[1] }) ? m[1] : null
+    }
+    return null
+  }
+
+  let lastError = null
+  // -> a promise when a plugin is being disabled for this error
+  function onCrash(error, componentStack) {
+    try {
+      const v = runtimeV
+      if (!v || !error || error === lastError) return null
+      lastError = error
+      const state = readState(v)
+      if (!state.watch) return null
+      const id = pluginInError(v, error, componentStack)
+      if (!id || state.crashed.indexOf(id) >= 0) return null
+      // written first: the app may close at any moment
+      updateState(v, { crashed: state.crashed.concat(id) })
+      return disablePlugins(v, [id])
+    } catch (e) {
+      return null
+    }
+  }
+
+  function watchErrors(v, onCleanup) {
+    // errors that close the app
+    const utils = typeof globalThis !== 'undefined' && globalThis.ErrorUtils
+    if (utils && utils.getGlobalHandler && utils.setGlobalHandler) {
+      const original = utils.getGlobalHandler()
+      const handler = function (error, isFatal) {
+        const self = this
+        const args = arguments
+        const forward = function () { if (original) original.apply(self, args) }
+        const disabling = isFatal ? onCrash(error) : null
+        if (!disabling) return forward()
+        // the time to save, then the crash goes on as usual
+        let sent = false
+        const once = function () {
+          if (sent) return
+          sent = true
+          forward()
+        }
+        disabling.then(once, once)
+        setTimeout(once, 1000)
+      }
+      utils.setGlobalHandler(handler)
+      onCleanup(function () { if (utils.getGlobalHandler() === handler) utils.setGlobalHandler(original) })
+    }
+
+    // errors that replace the app with an error screen
+    const finders = v.modules.finders
+    const filter = finders.filters.withName('ErrorBoundary')
+    const patch = function (Boundary) {
+      const proto = Boundary && Boundary.prototype
+      if (!proto || typeof proto.render !== 'function') return
+      const original = proto.render
+      const render = function () {
+        const s = this.state
+        if (s && s.error) onCrash(s.error, s.error.componentStack || (s.info && s.info.componentStack))
+        return original.apply(this, arguments)
+      }
+      proto.render = render
+      onCleanup(function () { if (proto.render === render) proto.render = original })
+    }
+    const found = finders.lookupModule(filter)
+    if (found && found[0]) patch(found[0])
+    else {
+      const stop = finders.waitForModules(filter, function (exports) {
+        stop()
+        patch(exports)
+      })
+      onCleanup(stop)
+    }
+  }
+
+  function halves(ids) {
+    const middle = Math.ceil(ids.length / 2)
+    return [ids.slice(0, middle), ids.slice(middle)].filter(function (g) { return g.length })
+  }
+
+  // At launch, after a crash -> true when the app is about to reload
+  async function handleLastCrash(v) {
+    const state = readState(v)
+    const watch = state.watch
+    if (!watch) return false
+    const crashed = lastLaunchCrashed(v)
+
+    if (state.crashed.length) {
+      const ids = state.crashed
+      const enabled = collectEnabledTargets(v).map(idOf)
+      const left = ids.filter(function (id) { return enabled.indexOf(id) >= 0 })
+      if (left.length) await disablePlugins(v, left)
+      updateState(v, {
+        crashed: [],
+        pendingNotice: { kind: 'crash', count: ids.length, ids: ids },
+        watch: {
+          left: WATCH_LAUNCHES,
+          search: watch.search && Object.assign({}, watch.search, { bad: watch.search.bad.concat(ids) }),
+        },
+      })
+      forgetCrash(v)
+      if (left.length) reloadNow(v)
+      return left.length > 0
+    }
+    if (!crashed) return false
+    forgetCrash(v)
+
+    const search = watch.search
+    if (!search) {
+      const ids = collectEnabledTargets(v).map(idOf)
+      if (!ids.length) return false
+      await disablePlugins(v, ids)
+      updateState(v, {
+        pendingNotice: { kind: 'search', count: ids.length },
+        watch: { left: WATCH_LAUNCHES, search: { ids: ids, testing: null, queue: ids.length > 1 ? halves(ids) : [ids], bad: [] } },
+      })
+      reloadNow(v)
+      return true
+    }
+
+    if (search.testing) {
+      const group = search.testing
+      await disablePlugins(v, group)
+      const alone = group.length === 1
+      updateState(v, {
+        watch: {
+          left: WATCH_LAUNCHES,
+          search: {
+            ids: search.ids,
+            testing: null,
+            queue: alone ? search.queue : halves(group).concat(search.queue),
+            bad: alone ? search.bad.concat(group) : search.bad,
+          },
+        },
+      })
+      reloadNow(v)
+      return true
+    }
+
+    // it still crashes with all of them off: stop here, or it would search forever
+    await endSearch(v, search)
+    updateState(v, { watch: null })
+    reloadNow(v)
+    return true
+  }
+
+  // Everything but the culprits comes back -> the notice to show
+  function endSearch(v, search) {
+    const backup = readState(v).disabledBackup
+    const ids = search.ids.filter(function (id) { return backup[id] && search.bad.indexOf(id) < 0 })
+    return enableBackedUp(v, ids).then(function () {
+      const notice = search.bad.length
+        ? { kind: 'crash', count: search.bad.length, ids: search.bad }
+        : { kind: 'none', count: 0 }
+      updateState(v, { watch: { left: WATCH_LAUNCHES, search: null }, pendingNotice: notice })
+      return notice
+    })
+  }
+
+  function enableBackedUp(v, ids) {
+    suppressNativeAlerts(v)
+    return new Promise(function (resolve) {
+      restoreBackedUpPlugins(v, function (done) {
+        suppressUntil = 0
+        resolve(done.map(idOf))
+      }, ids)
+    })
+  }
+
+  // The app has been running for a while without crashing
+  async function onStableLaunch(v, enabledAtBoot) {
+    const watch = readState(v).watch
+    if (!watch) return
+    const search = watch.search
+    if (!search) {
+      // Valenced turns off by itself a plugin that fails to start: list it with ours
+      const failed = backUpMissing(v, enabledAtBoot)
+      updateState(v, { watch: watch.left > 1 ? { left: watch.left - 1, search: null } : null })
+      if (failed.length) showNotice(v, { kind: 'crash', count: failed.length, ids: failed })
+      return
+    }
+
+    // the group being tested is fine, the next one starts at the next launch
+    const backup = readState(v).disabledBackup
+    const queue = search.queue.map(function (g) {
+      return g.filter(function (id) { return backup[id] })
+    }).filter(function (g) { return g.length })
+    if (queue.length) {
+      const next = queue.shift()
+      const save = function (testing) {
+        updateState(v, { watch: { left: WATCH_LAUNCHES, search: { ids: search.ids, testing: testing, queue: queue, bad: search.bad } } })
+      }
+      save(next) // first, in case the app closes in between
+      const on = await enableBackedUp(v, next)
+      // one that needs a plugin still off can't start yet, it comes back at the end
+      save(on.length ? on : null)
+      return
+    }
+    const notice = await endSearch(v, search)
+    updateState(v, { pendingNotice: null })
+    showNotice(v, notice)
+  }
+
   function showUpdatePrompt(v, prompt) {
     showDiscordAlert(v, t(v, 'updateTitle'), t(v, 'updateBody', { count: prompt.count }), [
       {
@@ -1680,6 +2283,13 @@
         variant: 'primary',
         onPress: function () {
           doDisable(v, prompt.to)
+        },
+      },
+      {
+        text: t(v, 'methodWatch'),
+        variant: 'secondary',
+        onPress: function () {
+          startWatch(v, prompt.to)
         },
       },
       {
@@ -1752,7 +2362,7 @@
               h(RN.Text, { style: { color: themeColor(v, ['TEXT_MUTED', 'CHANNEL_ICON'], '#949ba4'), fontSize: 16 } }, '\u2715')
             )
           ),
-          h(D.Text, { variant: 'body-sm/medium' }, t(v, 'noticeBody')),
+          h(D.Text, { variant: 'body-sm/medium' }, t(v, (readState(v).watch || {}).search ? 'searchBody' : 'noticeBody')),
           h(D.Button, { size: 'sm', text: t(v, 'restoreAction'), onPress: function () { showRestoreConfirm(v) } }),
           h(D.Button, { size: 'sm', variant: 'secondary', text: t(v, 'checkBtn'), onPress: function () { checkNewVersions(v, true) } })
         )
@@ -1953,17 +2563,12 @@
     const h = React.createElement
 
     const redraw = React.useState(0)[1]
+    const keepOpen = React.useState(false)
     const state = readState(v)
     const ids = stillDisabled(v)
     const count = ids.length
     const pluginNames = getPluginNames(v)
-    const rows = ids
-      .map(function (id) {
-        return { id: id, name: pluginNames[id] || id }
-      })
-      .sort(function (a, b) {
-        return a.name.localeCompare(b.name)
-      })
+    const disabledNames = ids.map(function (id) { return pluginNames[id] || id }).sort().join(', ')
     const currentVersion = getCurrentVersion(v) || '?'
 
     const colors = {
@@ -1972,20 +2577,13 @@
       text: themeColor(v, ['TEXT_DEFAULT', 'TEXT_NORMAL', 'HEADER_PRIMARY'], '#f2f3f5'),
       muted: themeColor(v, ['TEXT_MUTED', 'CHANNEL_ICON'], '#949ba4'),
       brand: themeColor(v, ['BUTTON_FILLED_BRAND_BACKGROUND', 'BRAND_500'], '#5865f2'),
+      track: themeColor(v, ['BACKGROUND_BASE_LOWEST', 'BACKGROUND_TERTIARY', 'INPUT_BACKGROUND'], '#121214'),
     }
 
     const styles = RN.StyleSheet.create({
       container: { flex: 1 },
       content: { padding: 16, gap: 16 },
       version: { color: colors.muted, fontSize: 13 },
-      section: { gap: 8 },
-      sectionLabel: {
-        color: colors.muted,
-        fontSize: 12,
-        fontWeight: '700',
-        letterSpacing: 0.4,
-        marginLeft: 4,
-      },
       card: {
         backgroundColor: colors.card,
         borderRadius: 16,
@@ -1996,7 +2594,6 @@
       row: { paddingVertical: 12, paddingHorizontal: 14 },
       rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
       rowText: { color: colors.text, fontSize: 14 },
-      empty: { color: colors.muted, fontSize: 14, textAlign: 'center', padding: 20 },
       button: {
         paddingVertical: 13,
         paddingHorizontal: 14,
@@ -2005,122 +2602,135 @@
         backgroundColor: colors.brand,
       },
       buttonText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
-      plainButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+      plainButton: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
       plainButtonText: { color: colors.text },
       choice: { flexDirection: 'row', alignItems: 'center', gap: 12 },
       choiceText: { flex: 1, gap: 2 },
       choiceSub: { color: colors.muted, fontSize: 12 },
-      radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
-      radioOn: { borderColor: colors.brand },
-      radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
+      padded: { padding: 14, gap: 12 },
+      title: { color: colors.text, fontSize: 15, fontWeight: '600' },
+      stepTitle: { flex: 1 },
+      number: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand },
+      numberText: { color: '#ffffff', fontSize: 12, fontWeight: '700' },
+      segments: { flexDirection: 'row', borderRadius: 12, padding: 3, backgroundColor: colors.track },
+      segment: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 38, paddingHorizontal: 4, borderRadius: 10 },
+      segmentOn: { backgroundColor: colors.brand },
+      segmentText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+      segmentTextOn: { color: '#ffffff' },
     })
 
-    const children = [
-      h(RN.Text, { key: 'ver', style: styles.version }, t(v, 'statusCurrent', { version: currentVersion })),
-      h(
+    const button = function (label, plain, onPress) {
+      return h(
+        RN.Pressable,
+        {
+          accessibilityRole: 'button',
+          style: function (s) {
+            return [styles.button, plain && styles.plainButton, s && s.pressed && { opacity: 0.7 }]
+          },
+          onPress: onPress,
+        },
+        h(RN.Text, { style: [styles.buttonText, plain && styles.plainButtonText] }, label)
+      )
+    }
+
+    // options: [value, short label, what it does]. Only the selected one is explained.
+    const step = function (number, title, key, options, extra) {
+      const selected = options.find(function (o) { return o[0] === state[key] })
+      return h(
         RN.View,
-        { key: 'mode', style: styles.section },
-        h(RN.Text, { style: styles.sectionLabel }, t(v, 'newLabel').toUpperCase()),
+        { key: key, style: [styles.card, styles.padded] },
         h(
           RN.View,
-          { style: styles.card, accessibilityRole: 'radiogroup' },
-          [['off', 'modeOff'], ['notify', 'modeNotify'], ['auto', 'modeAuto']].map(function (m, i) {
-            const on = state.onNewVersion === m[0]
+          { style: styles.choice },
+          h(RN.View, { style: styles.number }, h(RN.Text, { style: styles.numberText }, String(number))),
+          h(RN.Text, { style: [styles.title, styles.stepTitle] }, t(v, title))
+        ),
+        h(
+          RN.View,
+          { style: styles.segments, accessibilityRole: 'radiogroup' },
+          options.map(function (o) {
+            const on = o === selected
             return h(
               RN.Pressable,
               {
-                key: m[0],
+                key: o[0],
                 accessibilityRole: 'radio',
                 accessibilityState: { checked: on },
                 style: function (s) {
-                  return [styles.row, styles.choice, i > 0 && styles.rowBorder, s && s.pressed && { opacity: 0.7 }]
+                  return [styles.segment, on && styles.segmentOn, s && s.pressed && { opacity: 0.7 }]
                 },
                 onPress: function () {
-                  updateState(v, { onNewVersion: m[0] })
+                  updateState(v, { [key]: o[0] })
                   redraw(function (n) { return n + 1 })
                 },
               },
               h(
-                RN.View,
-                { style: styles.choiceText },
-                h(RN.Text, { style: styles.rowText }, t(v, m[1])),
-                m[0] === 'auto' ? h(RN.Text, { style: styles.choiceSub }, t(v, 'modeAutoSub')) : null
-              ),
-              h(RN.View, { style: [styles.radio, on && styles.radioOn] }, on ? h(RN.View, { style: styles.radioDot }) : null)
+                RN.Text,
+                { style: [styles.segmentText, on && styles.segmentTextOn], numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 },
+                t(v, o[1])
+              )
             )
           })
-        )
-      ),
-    ]
-
-    if (count === 0) {
-      children.push(
-        h(
-          RN.View,
-          { key: 'card', style: styles.card },
-          h(RN.Text, { style: styles.empty }, t(v, 'noBackup'))
-        )
-      )
-    } else {
-      children.push(
-        h(
-          RN.View,
-          { key: 'list', style: styles.section },
-          h(
-            RN.Text,
-            { style: styles.sectionLabel },
-            t(v, 'disabledList', { count: count }).toUpperCase()
-          ),
-          h(
-            RN.View,
-            { style: styles.card },
-            rows.map(function (row, i) {
-              return h(
-                RN.View,
-                { key: row.id, style: [styles.row, i > 0 && styles.rowBorder] },
-                h(RN.Text, { style: styles.rowText, numberOfLines: 1 }, row.name)
-              )
-            })
-          )
         ),
-        h(
-          RN.Pressable,
-          {
-            key: 'restore',
-            style: function (s) {
-              return [styles.button, s && s.pressed && { opacity: 0.7 }]
-            },
-            onPress: function () {
-              showRestoreConfirm(v)
-            },
-          },
-          h(RN.Text, { style: styles.buttonText }, t(v, 'restoreBtn', { count: count }))
-        ),
-        h(
-          RN.Pressable,
-          {
-            key: 'check',
-            style: function (s) {
-              return [styles.button, styles.plainButton, s && s.pressed && { opacity: 0.7 }]
-            },
-            onPress: function () {
-              checkNewVersions(v, true)
-            },
-          },
-          h(RN.Text, { style: [styles.buttonText, styles.plainButtonText] }, t(v, 'checkBtn'))
-        )
+        h(RN.Text, { style: styles.version }, t(v, selected[2])),
+        extra ? h(RN.Text, { style: styles.version }, extra) : null
       )
     }
 
-    children.push(
+    const unofficial = readPluginList(v).filter(isUnofficialTarget)
+    const kept = keptIds(v, readPluginList(v))
+    const keptCount = unofficial.filter(function (e) { return kept[e.manifest.id] }).length
+
+    const children = [
+      count
+        ? h(
+            RN.View,
+            { key: 'disabled', style: [styles.card, styles.padded] },
+            h(
+              RN.View,
+              { style: { gap: 2 } },
+              h(RN.Text, { style: styles.title }, t(v, 'disabledList', { count: count })),
+              h(RN.Text, { style: styles.version }, disabledNames)
+            ),
+            button(t(v, 'restoreAction'), false, function () { showRestoreConfirm(v) }),
+            button(t(v, 'checkBtn'), true, function () { checkNewVersions(v, true) })
+          )
+        : null,
+      step(
+        1,
+        'methodLabel',
+        'method',
+        [['ask', 'segAsk', 'askSub'], ['watch', 'segWatch', 'methodWatchSub'], ['disable', 'segDisable', 'disableSub']],
+        state.watch ? (state.watch.search ? t(v, 'searchBody') : t(v, 'watching', { count: state.watch.left })) : null
+      ),
+      step(2, 'newLabel', 'onNewVersion', [
+        ['off', 'segOff', 'offSub'],
+        ['notify', 'segNotify', 'notifySub'],
+        ['auto', 'restoreAction', 'modeAutoSub'],
+      ]),
       h(
-        RN.View,
-        { key: 'keep', style: styles.section },
-        h(RN.Text, { style: styles.sectionLabel }, t(v, 'keepLabel').toUpperCase()),
-        h(RN.Text, { style: [styles.version, { marginLeft: 4 }] }, t(v, 'keepSub')),
-        h(KeepList, { v: v, colors: colors, styles: styles })
-      )
-    )
+        RN.Pressable,
+        {
+          key: 'keep',
+          accessibilityRole: 'button',
+          accessibilityLabel: t(v, 'keepLabel'),
+          accessibilityState: { expanded: keepOpen[0] },
+          style: function (s) {
+            return [styles.card, styles.padded, styles.choice, s && s.pressed && { opacity: 0.7 }]
+          },
+          onPress: function () { keepOpen[1](!keepOpen[0]) },
+        },
+        h(
+          RN.View,
+          { style: styles.choiceText },
+          h(RN.Text, { style: styles.title }, t(v, 'keepLabel')),
+          h(RN.Text, { style: styles.version }, keepOpen[0] ? t(v, 'keepSub') : keptCount + ' / ' + unofficial.length)
+        ),
+        h(RN.Text, { style: { color: colors.muted, fontSize: 18, transform: [{ rotate: keepOpen[0] ? '90deg' : '0deg' }] } }, '\u203A')
+      ),
+      keepOpen[0] ? h(KeepList, { key: 'list', v: v, colors: colors, styles: styles }) : null,
+      h(RN.Text, { key: 'ver', style: [styles.version, { textAlign: 'center' }] }, t(v, 'statusCurrent', { version: currentVersion })),
+    ]
 
     return h(RN.ScrollView, { style: styles.container, contentContainerStyle: styles.content }, children)
   }
@@ -2130,6 +2740,8 @@
   let promptShown = false
   let noticeShown = false
   let newChecked = false
+  let enabledAtBoot = []
+  let crashHandled = false
 
   function runGuard(api) {
     if (guardRan) return
@@ -2142,14 +2754,21 @@
       const state = readState(v)
       guardRan = true
       dbg('current=' + currentVersion + ' last=' + state.lastVersion)
+      enabledAtBoot = collectEnabledTargets(v)
       if (state.lastVersion === null) {
         updateState(v, { lastVersion: currentVersion })
         return
       }
       if (state.lastVersion === currentVersion) return
-      const targets = collectEnabledTargets(v)
+      // what was learned with the old version doesn't hold anymore
+      updateState(v, { watch: null, crashed: [] })
+      const targets = enabledAtBoot
       if (targets.length === 0) {
         updateState(v, { lastVersion: currentVersion })
+        return
+      }
+      if (state.method === 'watch') {
+        startWatch(v, currentVersion)
         return
       }
       pendingPrompt = { from: state.lastVersion, to: currentVersion, count: targets.length }
@@ -2174,6 +2793,40 @@
         } catch (e) {
           console.warn('[Update Guard] no message on the Plugins page', e)
         }
+        try {
+          watchErrors(v, api.cleanup)
+        } catch (e) {
+          console.warn('[Update Guard] can not watch errors', e)
+        }
+        if (pendingPrompt && !promptShown && readState(v).method === 'disable') {
+          promptShown = true
+          doDisable(v, pendingPrompt.to)
+          return
+        }
+        if (!crashHandled) {
+          crashHandled = true
+          handleLastCrash(v).then(function (reloading) {
+            if (reloading) return
+            greet(api, v)
+            setTimeout(function () {
+              onStableLaunch(v, enabledAtBoot).catch(function (e) {
+                console.warn('[Update Guard] watch failed', e)
+              })
+            }, STABLE_MS)
+          }).catch(function (e) {
+            console.warn('[Update Guard] crash check failed', e)
+            greet(api, v)
+          })
+        }
+      } catch (e) {
+        dbg('start ERR ' + (e && e.stack || e))
+      }
+    },
+  })
+
+  // Questions and notices of this launch
+  function greet(api, v) {
+      try {
         if (pendingPrompt && !promptShown) {
           promptShown = true
           const prompt = pendingPrompt
@@ -2194,12 +2847,13 @@
         }
         if (!noticeShown) {
           const notice = readState(v).pendingNotice
-          if (notice && notice.count > 0) {
+          if (notice && (notice.count > 0 || notice.kind === 'none')) {
             noticeShown = true
-            updateState(v, { pendingNotice: null })
             const showN = function () {
               try {
-                showNotice(getV(api) || v, notice.count)
+                // only now: a crash before this point would lose it
+                updateState(v, { pendingNotice: null })
+                showNotice(getV(api) || v, notice)
               } catch (e) {
                 dbg('notice ERR ' + e)
               }
@@ -2209,10 +2863,9 @@
           }
         }
       } catch (e) {
-        dbg('start ERR ' + (e && e.stack || e))
+        dbg('greet ERR ' + (e && e.stack || e))
       }
-    },
-  })
+  }
 
   return exports
 })({})
