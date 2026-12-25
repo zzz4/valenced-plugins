@@ -5,7 +5,7 @@
   "description": "The jump to latest messages button goes there instantly instead of scrolling.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "ArrowSmallDownIcon",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

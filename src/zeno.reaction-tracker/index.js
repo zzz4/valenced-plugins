@@ -1280,9 +1280,10 @@
     // the hook may stay in place if something else wrapped it, so it also gets switched off
     let active = true
     const pairs = safeGet(function () { return finders.lookupModules(finders.filters.withProps('updateRows')) }) || []
-    for (const pair of pairs) {
+    // Hermes shares loop variables between closures, so a for loop would use the last value everywhere
+    Array.from(pairs).forEach(function (pair) {
       const obj = Array.isArray(pair) ? pair[0] : pair
-      if (!obj || seen.has(obj) || !isFn(obj.updateRows)) continue
+      if (!obj || seen.has(obj) || !isFn(obj.updateRows)) return
       seen.add(obj)
       const orig = obj.updateRows
       const hooked = function (...args) {
@@ -1298,7 +1299,7 @@
       }
       safeGet(function () { obj.updateRows = hooked })
       if (obj.updateRows === hooked) targets.push({ obj: obj, orig: orig, hooked: hooked })
-    }
+    })
     if (!targets.length) {
       console.warn('[Reaction Tracker] chat rows not found, no highlight')
       return

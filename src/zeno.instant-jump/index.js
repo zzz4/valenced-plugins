@@ -105,9 +105,9 @@ function startRecording(version) {
     spied.add(target);
     const keys = Object.keys(target).filter((k) => /scroll|jump|present/i.test(k) && typeof target[k] === "function").slice(0, 20);
     data.lists.push(label + ": " + (keys.join(",") || "none"));
-    for (const k of keys) {
+    keys.forEach((k) => {
       try { undo.push(before(target, k, (args) => { note(label + "." + k, args); return args; })); } catch (e) {}
-    }
+    });
   };
 
   DBG.data = data;
@@ -192,7 +192,7 @@ function Settings({ api }) {
             "3. Scroll up until the ↓ button appears\n" +
             "4. Tap the ↓ button\n\n" +
             "A message tells you when it is done. The report is then in your clipboard: paste it in your message. It contains no messages, names or channels."),
-          button("Start report", () => { setPopup(false); startRecording(api?.plugin?.manifest?.version); }),
+          button("Start report", () => { setPopup(false); startRecording(api?.plugin?.manifest?.version?.nums?.join(".") ?? api?.plugin?.manifest?.version); }),
           h(Pressable, { onPress: () => setPopup(false), accessibilityRole: "button", style: { marginTop: 8, alignItems: "center", paddingVertical: 12 } },
             h(Text, { style: { color: "#DBDEE1", fontWeight: "700", fontSize: 14 } }, "Cancel"))))),
     DBG.report && !recording ? button("Copy last report again", copyReport) : null,
@@ -240,8 +240,9 @@ exports.default = plugin({
         patched.add(Commands);
         state.targets.push(Commands);
         state.commands.push(Object.keys(Commands).join(","));
-        for (const [key, animated] of [["scrollToBottom", 1], ["scrollTo", 2]]) {
-          if (typeof Commands[key] !== "function") continue;
+        // Hermes shares loop variables between closures, so a for loop would use the last value everywhere
+        [["scrollToBottom", 1], ["scrollTo", 2]].forEach(([key, animated]) => {
+          if (typeof Commands[key] !== "function") return;
           cleanup(before(Commands, key, (args) => {
             const instant = Date.now() < until && args[animated] !== false;
             note(key, args, instant ? "made instant" : "unchanged");
@@ -250,7 +251,7 @@ exports.default = plugin({
             next[animated] = false;
             return next;
           }));
-        }
+        });
       }),
     );
   },

@@ -1667,7 +1667,8 @@
         });
       };
       launch(0);
-      for (let i = 1; i < cands.length; i++) timers.push(setTimeout(() => launch(i), i * PX_DL_STAGGER));
+      // Hermes shares loop variables between closures, so a for loop would use the last value everywhere
+      cands.forEach((_, i) => { if (i) timers.push(setTimeout(() => launch(i), i * PX_DL_STAGGER)); });
     });
   }
 

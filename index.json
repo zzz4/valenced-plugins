@@ -105,13 +105,13 @@
       "description": "The jump to latest messages button goes there instantly instead of scrolling.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
-        "1.0.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.instant-jump@1.0.1.zip",
-          "sha256": "d45b115764b75d2926e5d3651968bd82c38291e7a04c60ffbf39490cb91c6a80",
-          "size": 4626,
+        "1.0.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.instant-jump@1.0.2.zip",
+          "sha256": "cd703d9d997284e911c3e69ce26c0aefd1a7ffc7e217fc13544dcce11599a01f",
+          "size": 4709,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -201,13 +201,13 @@
       "description": "Hold a message to see what its author recently reacted with.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.2.16"
+        "latest": "1.2.17"
       },
       "versions": {
-        "1.2.16": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reaction-tracker@1.2.16.zip",
-          "sha256": "8c0b95f0f3d36bd9b1a9046a23a1090dcf59eedb3600379878d3fda8929aa2b2",
-          "size": 21885,
+        "1.2.17": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.reaction-tracker@1.2.17.zip",
+          "sha256": "fb5242131f889cc3e158e94e5390ce96a4114c7e35871a8ba896f3c2667dae30",
+          "size": 21823,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -321,13 +321,13 @@
       "description": "Sends social media links as real files that fit your upload limit.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.15.29"
+        "latest": "1.15.30"
       },
       "versions": {
-        "1.15.29": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.29.zip",
-          "sha256": "973bbe61e3dc68bdc51a989dde0e46f9353aae1cebb9a50779384886c17cd8d1",
-          "size": 49431,
+        "1.15.30": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.30.zip",
+          "sha256": "9c74660abbad8b06b9e19382b27ffcdb6ef00e8a5a4d9998c3a14f767393d220",
+          "size": 49225,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
