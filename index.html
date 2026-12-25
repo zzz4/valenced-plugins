@@ -381,6 +381,11 @@ const android = /android/i.test(navigator.userAgent);
 const APP = android
   ? "intent://app/channels/@me#Intent;scheme=discord;package=app.valenced;S.browser_fallback_url=https%3A%2F%2Fdiscord.com%2Fapp;end"
   : "https://discord.com/app";
+// Android would hand these links to the official Discord app: name Valenced, and keep the web page if it is missing
+if (android) document.querySelectorAll(".ask a").forEach((a) => {
+  a.removeAttribute("target");
+  a.href = `intent://${a.host}${a.pathname}#Intent;scheme=https;package=app.valenced;S.browser_fallback_url=${encodeURIComponent(a.href)};end`;
+});
 async function copyLink(button) {
   const url = $("#url"), label = button.dataset.label ||= button.textContent;
   let ok = false;
