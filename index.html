@@ -31,7 +31,13 @@ a { color: var(--link); }
 .top .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 64px; align-items: end; padding-top: 56px; }
 .intro { align-self: center; padding: 24px 0 88px; }
 h1 { font-size: clamp(42px, 6.6vw, 84px); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
-.lead { max-width: 30ch; margin: 22px 0 36px; font-size: 21px; line-height: 1.4; }
+.lead { max-width: 34ch; margin: 22px 0 20px; font-size: 19px; line-height: 1.4; }
+.lead b { display: block; margin-top: 10px; font-size: 25px; line-height: 1.25; text-wrap: balance; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-bottom: 36px; font-size: 15px; }
+.ask a { color: #fff; }
+.ask span a { display: inline-block; padding: 10px 0; font-weight: 700; }
+.thread { padding: 10px 20px; border: 2px solid #fff; border-radius: 14px; font-weight: 700; font-size: 16px; text-decoration: none; }
+.thread:hover { background: var(--deep); }
 .source { display: flex; max-width: 540px; padding: 6px; border-radius: 18px; background: var(--deep); }
 .source input { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: none; color: #fff; font: 500 15px Onest, sans-serif; text-overflow: ellipsis; }
 button { font: 700 16px Onest, sans-serif; cursor: pointer; }
@@ -144,7 +150,11 @@ footer a { display: inline-block; padding: 6px 0; }
   <div class="wrap">
     <div class="intro">
       <h1>Zeno’s Plugins</h1>
-      <p class="lead">Small upgrades for Valenced, the Discord mobile mod.</p>
+      <p class="lead">Plugins for Valenced, the Discord mobile mod. <b>You asked, I made it. Yours could be next.</b></p>
+      <div class="ask">
+        <a class="thread" href="https://discord.com/channels/1488282667781980220/1584902470906286182" target="_blank" rel="noopener">Ask for a plugin</a>
+        <span>Not in the server yet? <a href="https://discord.gg/valenced" target="_blank" rel="noopener">Join it first</a></span>
+      </div>
       <div class="source">
         <input id="url" readonly value="https://zzz4.github.io/valenced-plugins/index.json" aria-label="Plugin source link">
         <button class="copy" type="button">Copy link</button>
@@ -178,7 +188,7 @@ footer a { display: inline-block; padding: 6px 0; }
     </section>
     <article class="detail" aria-live="off"></article>
   </div>
-  <footer><div class="wrap">Found a bug or have an idea? <a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue on GitHub</a></div></footer>
+  <footer><div class="wrap">Found a bug? <a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue on GitHub</a></div></footer>
 </main>
 
 <script>
