@@ -28,7 +28,9 @@ a { color: var(--link); }
 /* Top */
 .top { background: var(--blurple); color: #fff; overflow: hidden; }
 .top :focus-visible { outline-color: #fff; }
-.top .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 64px; align-items: end; padding-top: 56px; }
+.top .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 64px; align-items: end; padding-top: 56px; }
+.repo { position: absolute; top: 6px; right: 0; display: flex; align-items: center; gap: 8px; height: 44px; color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; }
+.repo:hover { text-decoration: underline; }
 .intro { align-self: center; padding: 24px 0 88px; }
 h1 { font-size: clamp(42px, 6.6vw, 84px); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
 .lead { max-width: 34ch; margin: 22px 0 20px; font-size: 19px; line-height: 1.4; }
@@ -148,6 +150,7 @@ footer a { display: inline-block; padding: 6px 0; }
 <body>
 <header class="top">
   <div class="wrap">
+    <a class="repo" href="https://github.com/zzz4/valenced-plugins"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5"/></svg>Source on GitHub</a>
     <div class="intro">
       <h1>Zeno’s Plugins</h1>
       <p class="lead">Plugins for Valenced. <b>You asked, I made it. Yours could be next.</b></p>
