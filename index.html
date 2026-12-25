@@ -40,7 +40,7 @@ button { font: 700 16px Onest, sans-serif; cursor: pointer; }
 .steps { display: grid; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; counter-reset: s; font-size: 17px; }
 .steps li { display: flex; gap: 12px; counter-increment: s; }
 .steps li::before { content: counter(s); flex: none; width: 1ch; font: 800 14px/1.85 Unbounded, sans-serif; }
-.openapp { display: none; width: 100%; max-width: 540px; height: 64px; margin-bottom: 12px; border: 0; border-radius: 18px; background: #fff; color: #2c37b5; font-size: 19px; }
+.openapp { display: none; width: 100%; max-width: 540px; height: 64px; margin-top: 12px; border: 0; border-radius: 18px; background: #fff; color: #2c37b5; font-size: 19px; }
 .openapp:active { background: #e4e6ff; }
 /* Only where the app can be installed: the link alone is what a computer needs */
 @media (pointer: coarse), (max-width: 1024px) {
@@ -145,11 +145,11 @@ footer a { display: inline-block; padding: 6px 0; }
     <div class="intro">
       <h1>Zeno’s Plugins</h1>
       <p class="lead">Small upgrades for Valenced, the Discord mobile mod.</p>
-      <button class="openapp" type="button">Copy &amp; open Valenced</button>
       <div class="source">
         <input id="url" readonly value="https://zzz4.github.io/valenced-plugins/index.json" aria-label="Plugin source link">
         <button class="copy" type="button">Copy link</button>
       </div>
+      <button class="openapp" type="button">Copy &amp; open Valenced</button>
       <ol class="steps">
         <li>Copy the link.</li>
         <li>In Valenced, add it as a plugin source.</li>
