@@ -23,9 +23,10 @@ https://zzz4.github.io/valenced-plugins/index.json
 </div>
 
 
-<h3 align="center"><picture><img src="assets/readme/section-chat.svg" alt="Chat"></picture></h3>
-
-<p align="center">
+<div align="center">
+<details open>
+<summary><picture><img src="assets/readme/section-chat.svg" alt="Chat" align="absmiddle"></picture></summary>
+<p>
   <a href="src/zeno.quick-messages/README.md"><img src="assets/cards/quickmessages.svg" alt="QuickMessages" width="395"></a>
   <a href="src/zeno.chat-status/README.md"><img src="assets/cards/chat-status.svg" alt="Chat Status" width="395"></a>
   <a href="src/zeno.video-shrink/README.md"><img src="assets/cards/video-shrink.svg" alt="Video Shrink" width="395"></a>
@@ -35,22 +36,30 @@ https://zzz4.github.io/valenced-plugins/index.json
   <a href="src/zeno.reaction-tracker/README.md"><img src="assets/cards/reaction-tracker.svg" alt="Reaction Tracker" width="395"></a>
   <a href="src/zeno.raw-markdown/README.md"><img src="assets/cards/raw-markdown.svg" alt="Raw Markdown" width="395"></a>
 </p>
+</details>
+</div>
 
-<h3 align="center"><picture><img src="assets/readme/section-navigation.svg" alt="Navigation"></picture></h3>
-
-<p align="center">
+<div align="center">
+<details open>
+<summary><picture><img src="assets/readme/section-navigation.svg" alt="Navigation" align="absmiddle"></picture></summary>
+<p>
   <a href="src/zeno.scrollbar/README.md"><img src="assets/cards/scrollbar.svg" alt="Scrollbar" width="395"></a>
   <a href="src/zeno.dm-typing-indicator/README.md"><img src="assets/cards/dm-typing.svg" alt="DM Typing Indicator" width="395"></a>
   <a href="src/zeno.server-count/README.md"><img src="assets/cards/server-count.svg" alt="Server Count" width="395"></a>
 </p>
+</details>
+</div>
 
-<h3 align="center"><picture><img src="assets/readme/section-voice-app.svg" alt="Voice &amp; app"></picture></h3>
-
-<p align="center">
+<div align="center">
+<details open>
+<summary><picture><img src="assets/readme/section-voice-app.svg" alt="Voice &amp; app" align="absmiddle"></picture></summary>
+<p>
   <a href="src/zeno.update-guard/README.md"><img src="assets/cards/update-guard.svg" alt="Update Guard" width="395"></a>
   <a href="src/zeno.join-soundboard/README.md"><img src="assets/cards/join-soundboard.svg" alt="Join Soundboard" width="395"></a>
   <a href="src/zeno.game-activity-toggle/README.md"><img src="assets/cards/game-activity.svg" alt="Game Activity Toggle" width="395"></a>
 </p>
+</details>
+</div>
 
 ---
 
