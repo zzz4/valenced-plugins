@@ -2,7 +2,6 @@
 
 <p align="center">
   <b>Discord mobile, minus the annoying parts.</b><br>
-  <a href="https://zzz4.github.io/valenced-plugins/">See what changes</a>
 </p>
 
 ---
