@@ -7,5 +7,5 @@
 ---
 
 <div align="center">
-  <sub>Found a bug or have an idea? <a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue</a>.</sub>
+  <sub>Found a bug ?<a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue</a>.</sub>
 </div>
