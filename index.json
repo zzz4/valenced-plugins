@@ -105,13 +105,13 @@
       "description": "The jump to latest messages button goes there instantly instead of scrolling.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.instant-jump@1.0.0.zip",
-          "sha256": "30b8ac58f41e5866df8a8bcb4f6302860bf06c02e25afe766e0136631331f677",
-          "size": 1316,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.instant-jump@1.0.1.zip",
+          "sha256": "d45b115764b75d2926e5d3651968bd82c38291e7a04c60ffbf39490cb91c6a80",
+          "size": 4626,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
