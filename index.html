@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="Plugins for Valenced, the Discord mobile mod.">
+<title>Zeno’s Plugins</title>
+<style>
+@font-face { font-family: "Unbounded"; src: url("assets/fonts/unbounded.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Onest"; src: url("assets/fonts/onest.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: dark light;
+  --blurple: #5865f2; --deep: #3a45c4;
+  --sheet: #1a1a1e; --panel: #26262c; --line: #3a3b43; --text: #f2f3f5; --sub: #b0b4bd; --link: #a5adff;
+}
+@media (prefers-color-scheme: light) {
+  :root { --sheet: #ffffff; --panel: #eff0f6; --line: #d5d8e2; --text: #1c1d26; --sub: #5a5f6e; --link: #4551d6; }
+}
+* { box-sizing: border-box; }
+html { background: var(--sheet); scroll-behavior: smooth; }
+body { margin: 0; color: var(--text); font: 400 16px/1.55 Onest, "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3 { margin: 0; font-family: Unbounded, "Segoe UI", system-ui, sans-serif; line-height: 1.1; text-wrap: balance; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--blurple); outline-offset: 2px; }
+.wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
+
+/* Top */
+.top { background: var(--blurple); color: #fff; overflow: hidden; }
+.top :focus-visible { outline-color: #fff; }
+.top .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 64px; align-items: end; padding-top: 56px; }
+.intro { align-self: center; padding: 24px 0 88px; }
+h1 { font-size: clamp(42px, 6.6vw, 84px); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
+.lead { max-width: 30ch; margin: 22px 0 36px; font-size: 21px; line-height: 1.4; }
+.source { display: flex; max-width: 540px; padding: 6px; border-radius: 18px; background: var(--deep); }
+.source input { flex: 1; min-width: 0; padding: 0 14px; border: 0; background: none; color: #fff; font: 500 15px Onest, sans-serif; text-overflow: ellipsis; }
+button { font: 700 16px Onest, sans-serif; cursor: pointer; }
+.copy { flex: none; min-width: 124px; height: 52px; border: 0; border-radius: 13px; background: #fff; color: #2c37b5; }
+.copy:hover { background: #e4e6ff; }
+.steps { display: grid; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; counter-reset: s; font-size: 17px; }
+.steps li { display: flex; gap: 12px; counter-increment: s; }
+.steps li::before { content: counter(s); flex: none; width: 1ch; font: 800 14px/1.85 Unbounded, sans-serif; }
+.openapp { display: none; margin-top: 24px; color: #fff; font-weight: 600; }
+@media (pointer: coarse) { .openapp { display: inline-block; padding: 8px 0; } }
+
+/* Phone: a channel where each message is a plugin */
+.phone { position: relative; height: 620px; padding: 11px 11px 0; border-radius: 52px 52px 0 0; background: #0c0c10; }
+.screen { position: relative; height: 100%; overflow: hidden; border-radius: 42px 42px 0 0; background: #1a1a1e; color: #f2f3f5; }
+.bar { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: flex-end; gap: 8px; height: 82px; padding: 0 22px 14px; background: #1a1a1e; border-bottom: 1px solid #2c2d34; font-weight: 700; }
+.bar::before { content: ""; position: absolute; top: 14px; left: 50%; width: 96px; height: 24px; margin-left: -48px; border-radius: 12px; background: #000; }
+.bar span { color: #949ba4; font-weight: 500; font-size: 22px; line-height: 1; }
+.feed { height: 100%; padding: 94px 12px 40px; overflow-y: auto; scrollbar-width: none; }
+.feed::-webkit-scrollbar { display: none; }
+.feed a { display: block; margin-bottom: 10px; border-radius: 13px; }
+.feed img { display: block; width: 100%; aspect-ratio: 440 / 236; }
+.grip { position: absolute; z-index: 2; right: 0; top: 0; width: 44px; height: 92px; touch-action: none; cursor: grab; }
+.grip::after { content: ""; position: absolute; right: 5px; top: 8px; bottom: 8px; width: 7px; border-radius: 4px; background: #fff; transition: width .15s; }
+.grip:hover::after, .grip.on::after { width: 11px; }
+.grip.on { cursor: grabbing; }
+.bubble { position: absolute; right: 34px; top: 50%; transform: translateY(-50%); padding: 9px 15px; border-radius: 19px; background: var(--blurple); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 18px rgb(0 0 0 / .45); }
+
+/* Plugins */
+.sheet { position: relative; background: var(--sheet); }
+.cols { display: grid; grid-template-columns: 384px minmax(0, 1fr); gap: 64px; padding: 48px 0 96px; align-items: start; }
+.search { position: sticky; top: 0; z-index: 2; padding: 16px 0 12px; margin-top: -16px; background: var(--sheet); }
+.search input { width: 100%; height: 56px; padding: 0 20px 0 54px; border: 2px solid transparent; border-radius: 28px; background: var(--panel); color: var(--text); font: 500 17px Onest, sans-serif; }
+.search input::placeholder { color: var(--sub); opacity: 1; }
+.search input:focus { outline: 0; border-color: var(--blurple); }
+.search svg { position: absolute; left: 20px; top: 33px; }
+.status { min-height: 24px; margin: 4px 20px 0; color: var(--sub); font-size: 15px; }
+.list h3 { margin: 22px 12px 8px; font-size: 15px; font-weight: 600; }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 16px; color: inherit; text-decoration: none; }
+.row:hover { background: var(--panel); }
+.row b { display: block; line-height: 1.3; }
+.row small { display: block; color: var(--sub); font-size: 14px; line-height: 1.35; }
+.tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--blurple); }
+.tile img { width: 24px; height: 24px; }
+.row[aria-current] { background: var(--blurple); color: #fff; }
+.row[aria-current] small { color: #fff; }
+.row[aria-current] .tile { background: var(--deep); }
+.row .live { display: none; }
+
+.detail { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 4px 8px 24px 4px; scrollbar-width: thin; }
+.detail .back { display: none; }
+/* Only the animated part of the card: its footer repeats the title below */
+.demo { max-width: 600px; aspect-ratio: 424 / 150; overflow: hidden; border-radius: 18px; background: #1a1a1e; }
+.demo img { display: block; width: 103.774%; margin: -1.887% 0 0 -1.887%; }
+.detail h2 { margin-top: 28px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+.detail h2:focus { outline: 0; }
+.detail .about { max-width: 56ch; margin: 12px 0 0; font-size: 19px; line-height: 1.45; }
+.detail h3 { margin: 32px 0 10px; font-size: 17px; font-weight: 600; }
+.detail p, .detail li { max-width: 66ch; }
+.detail p { margin: 0 0 10px; }
+.detail ol, .detail ul { margin: 0; padding-left: 22px; }
+.detail li { margin-bottom: 6px; }
+.detail code { padding: 2px 7px; border-radius: 7px; background: var(--panel); font: 500 .9em ui-monospace, Consolas, monospace; }
+.sets { max-width: 600px; margin: 0; border-radius: 18px; background: var(--panel); }
+.sets div { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; padding: 14px 18px; }
+.sets div + div { border-top: 1px solid var(--line); }
+.sets dt { font-weight: 700; }
+.sets dd { margin: 0; color: var(--sub); font-size: 15px; }
+.sets .val { grid-column: 2; grid-row: 1 / 3; align-self: center; max-width: 130px; text-align: right; color: var(--text); font-weight: 600; }
+.more { margin-top: 28px !important; color: var(--sub); font-size: 15px; }
+footer { padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--sub); font-size: 15px; }
+footer a { display: inline-block; padding: 6px 0; }
+
+@media (max-width: 960px) {
+  .top .wrap { grid-template-columns: 1fr; padding-top: 28px; }
+  .phone { display: none; }
+  .intro { padding: 24px 0 48px; }
+  .cols { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .list ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+  .list h3 { margin: 24px 4px 12px; font-size: 18px; }
+  .row { display: block; padding: 0; }
+  .row > :not(.live) { display: none; }
+  .row .live { display: block; width: 100%; aspect-ratio: 440 / 236; }
+  .row:hover, .row[aria-current] { background: none; }
+  .detail { position: fixed; inset: 0; z-index: 5; max-height: none; padding: 0 20px 48px; background: var(--sheet); visibility: hidden; transform: translateX(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .28s; }
+  .open .detail { visibility: visible; transform: none; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+  .open { overflow: hidden; }
+  .detail .back { position: sticky; top: 0; z-index: 1; display: block; margin: 0 -20px 8px; padding: 18px 20px; background: var(--sheet); font-weight: 700; text-decoration: none; }
+  .detail h2 { font-size: 28px; }
+}
+@media (max-width: 460px) {
+  .source { display: block; }
+  .source input { width: 100%; height: 48px; }
+  .copy { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="intro">
+      <h1>Zeno’s Plugins</h1>
+      <p class="lead">Small upgrades for Valenced, the Discord mobile mod.</p>
+      <div class="source">
+        <input id="url" readonly value="https://zzz4.github.io/valenced-plugins/index.json" aria-label="Plugin source link">
+        <button class="copy" type="button">Copy link</button>
+      </div>
+      <ol class="steps">
+        <li>Copy the link.</li>
+        <li>In Valenced, add it as a plugin source.</li>
+        <li>Turn on the plugins you want.</li>
+      </ol>
+      <a class="openapp" href="assets/open.html">Copy the link and open the app</a>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <div class="bar"><span>#</span>plugins</div>
+        <div class="feed" tabindex="0" role="region" aria-label="Plugin previews"></div>
+        <div class="grip" aria-hidden="true"><div class="bubble">Drag me</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="sheet">
+  <div class="wrap cols">
+    <section aria-label="Plugins">
+      <form class="search" role="search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7983F5" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input type="search" placeholder="Search a plugin" aria-label="Search a plugin" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      </form>
+      <p class="status" role="status">Loading plugins...</p>
+      <div class="list"></div>
+    </section>
+    <article class="detail" aria-live="off"></article>
+  </div>
+  <footer><div class="wrap">Found a bug or have an idea? <a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue on GitHub</a></div></footer>
+</main>
+
+<script>
+const REPO = "https://github.com/zzz4/valenced-plugins";
+// A plugin missing here still shows up, under Other
+const CATEGORIES = {
+  Chat: ["quick-messages", "chat-status", "video-shrink", "gif-sticker-draft", "instant-jump", "reply-ping-highlight", "reaction-tracker", "raw-markdown"],
+  Navigation: ["scrollbar", "dm-typing-indicator", "server-count"],
+  "Voice & app": ["update-guard", "join-soundboard", "game-activity-toggle"],
+};
+const asset = (path) => path;
+const readText = async (path) => {
+  const r = await fetch(path, { cache: "no-cache" });
+  if (!r.ok) throw new Error(path + " " + r.status);
+  return r.text();
+};
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+};
+const field = $(".search input"), statusLine = $(".status"), list = $(".list"), detail = $(".detail"), feed = $(".feed"), grip = $(".grip"), bubble = $(".bubble");
+const narrow = matchMedia("(max-width: 960px)");
+let plugins = [];
+
+/* Plugin READMEs: the small part of Markdown they use */
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function inline(text, slug) {
+  return text.split(/(`[^`]+`)/).map((part, i) => {
+    if (i % 2) return "<code>" + escapeHtml(part.slice(1, -1)) + "</code>";
+    return escapeHtml(part).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  }).join("").replace(/\[(.+?)\]\(([^)\s]+)\)/g, (_, label, url) =>
+    '<a href="' + (/^https?:/.test(url) ? url : REPO + "/blob/main/src/zeno." + slug + "/" + url) + '">' + label + "</a>");
+}
+function blocks(lines, slug) {
+  const out = [];
+  let items = [], kind = "";
+  const flush = () => { if (items.length) out.push("<" + kind + ">" + items.join("") + "</" + kind + ">"); items = []; };
+  const rows = lines.filter((l) => l.startsWith("|")).slice(2).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+  if (rows.length) out.push('<dl class="sets">' + rows.map(([name, what, value]) =>
+    "<div><dt>" + inline(name.replace(/^\*\*|\*\*$/g, ""), slug) + "</dt><dd>" + inline(what, slug) + '</dd><dd class="val">' + inline(value || "", slug) + "</dd></div>").join("") + "</dl>");
+  for (const l of lines) {
+    const m = l.match(/^(?:(-)|\d+\.) (.*)/);
+    if (m) {
+      const k = m[1] ? "ul" : "ol";
+      if (k !== kind) flush();
+      kind = k;
+      items.push("<li>" + inline(m[2], slug) + "</li>");
+    } else {
+      flush();
+      if (l.trim() && !l.startsWith("|")) out.push("<p>" + inline(l, slug) + "</p>");
+    }
+  }
+  flush();
+  return out.join("");
+}
+function parse(readme, slug) {
+  const lines = readme.replace(/\r/g, "").split("\n");
+  const end = lines.lastIndexOf("---");
+  const body = end > 0 ? lines.slice(0, end) : lines;
+  const title = body.findIndex((l) => l.startsWith("# "));
+  const parts = [];
+  for (const l of body.slice(title + 1)) {
+    if (l.startsWith("## ")) parts.push({ title: l.slice(3), lines: [] });
+    else if (parts.length) parts.at(-1).lines.push(l);
+  }
+  return {
+    about: inline(body.slice(title + 1).find((l) => l.trim()) || "", slug),
+    card: readme.match(/assets\/cards\/[\w.-]+/)?.[0],
+    html: parts.map((p) => "<h3>" + escapeHtml(p.title) + "</h3>" + blocks(p.lines, slug)).join(""),
+  };
+}
+
+async function load() {
+  const index = JSON.parse(await readText("index.json"));
+  const order = Object.values(CATEGORIES).flat();
+  const all = await Promise.all(Object.entries(index.plugins).map(async ([id, p]) => {
+    const slug = id.replace(/^zeno\./, "");
+    const doc = parse(await readText("src/" + id + "/README.md").catch(() => ""), slug);
+    const category = Object.keys(CATEGORIES).find((c) => CATEGORIES[c].includes(slug)) || "Other";
+    return { id, slug, category, name: p.name, description: p.description || "", icon: p.icon, version: p.channels?.latest, ...doc,
+      text: " " + plain([p.name, p.description, category, slug.replace(/-/g, " ")].join(" ")), squashed: squash(p.name) };
+  }));
+  const rank = (p) => (order.indexOf(p.slug) + 1) || 999;
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
+/* Search */
+const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const squash = (s) => plain(s).replace(/[^a-z0-9]/g, "");
+function loose(query, name) {
+  let i = 0;
+  for (const c of name) if (c === query[i]) i++;
+  return i === query.length;
+}
+function search(query) {
+  const words = plain(query).split(/\s+/).filter(Boolean), q = squash(query);
+  // From strict to loose: "ping" does not bring up "typing", and "scrolbar" still finds Scrollbar
+  const tests = [
+    (p) => words.every((w) => p.text.includes(" " + w)),
+    (p) => words.every((w) => p.text.includes(w)) || (q && p.squashed.includes(q)),
+    (p) => q.length >= 4 && loose(q, p.squashed),
+  ];
+  for (const test of tests) {
+    const hits = plugins.filter(test);
+    if (hits.length) return hits;
+  }
+  return [];
+}
+
+const cardImage = (p, className) => el("img", { src: p.card ? asset(p.card) : "", alt: p.name + " preview", className, loading: "lazy" });
+function renderList() {
+  const hits = search(field.value);
+  statusLine.textContent = hits.length ? hits.length + (hits.length > 1 ? " plugins" : " plugin") : "No plugin found. Try another word, like chat or voice.";
+  const groups = new Map();
+  hits.forEach((p) => groups.set(p.category, [...(groups.get(p.category) || []), p]));
+  list.replaceChildren(...[...groups].flatMap(([category, items]) => [
+    el("h3", { textContent: category }),
+    el("ul", {}, ...items.map((p) => {
+      const tile = el("span", { className: "tile" });
+      if (p.icon) tile.append(el("img", { src: asset("assets/icons/" + p.icon + ".png"), alt: "" }));
+      const row = el("a", { className: "row", href: "#" + p.slug }, tile, el("span", {}, el("b", { textContent: p.name }), el("small", { textContent: p.description })));
+      if (p.card) row.append(cardImage(p, "live"));
+      row.dataset.slug = p.slug;
+      return el("li", {}, row);
+    })),
+  ]));
+  mark();
+}
+
+/* Details: the address holds the open plugin, so links and the back button work */
+const current = () => plugins.find((p) => "#" + p.slug === location.hash);
+function mark() {
+  const slug = (current() || (narrow.matches ? null : plugins[0]))?.slug;
+  list.querySelectorAll(".row").forEach((r) => (r.dataset.slug === slug ? r.setAttribute("aria-current", "true") : r.removeAttribute("aria-current")));
+}
+function show() {
+  const picked = current(), p = picked || plugins[0];
+  document.documentElement.classList.toggle("open", Boolean(picked));
+  mark();
+  if (!p || (narrow.matches && !picked)) return;
+  const title = el("h2", { textContent: p.name, tabIndex: -1 });
+  const back = el("a", { className: "back", href: "#", textContent: "Back to plugins" });
+  back.addEventListener("click", (e) => { e.preventDefault(); close(); });
+  const more = el("p", { className: "more" }, "Version " + p.version + ". ", el("a", { href: REPO + "/tree/main/src/" + p.id, textContent: "Source code on GitHub" }));
+  detail.replaceChildren(back, ...(p.card ? [el("div", { className: "demo" }, el("img", { src: asset(p.card), alt: p.name + " preview" }))] : []), title,
+    el("p", { className: "about", innerHTML: p.about || escapeHtml(p.description) }), el("div", { innerHTML: p.html }), more);
+  detail.scrollTop = 0;
+  if (narrow.matches) title.focus({ preventScroll: true });
+}
+function close() {
+  const slug = location.hash.slice(1);
+  history.pushState(null, "", location.pathname + location.search);
+  show();
+  list.querySelector('[data-slug="' + CSS.escape(slug) + '"]')?.focus({ preventScroll: true });
+}
+
+/* The phone and its scrollbar */
+function gripRange() { return { top: 90, size: feed.clientHeight - 90 - grip.offsetHeight - 16, scroll: feed.scrollHeight - feed.clientHeight }; }
+let moved = false;
+function placeGrip() {
+  const { top, size, scroll } = gripRange();
+  grip.style.transform = "translateY(" + (top + size * (scroll > 0 ? feed.scrollTop / scroll : 0)) + "px)";
+  if (!moved && feed.scrollTop < 2) return;
+  moved = true;
+  const ratio = scroll > 0 ? feed.scrollTop / scroll : 0;
+  bubble.textContent = plugins[Math.min(plugins.length - 1, Math.floor(ratio * plugins.length))]?.name || "";
+}
+grip.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  grip.classList.add("on");
+  const startY = e.clientY, startScroll = feed.scrollTop;
+  const drag = (ev) => {
+    const { size, scroll } = gripRange();
+    feed.scrollTop = startScroll + ((ev.clientY - startY) / size) * scroll;
+  };
+  const stop = () => { grip.classList.remove("on"); grip.removeEventListener("pointermove", drag); };
+  grip.addEventListener("pointermove", drag);
+  grip.addEventListener("pointerup", stop, { once: true });
+  grip.addEventListener("pointercancel", stop, { once: true });
+});
+feed.addEventListener("scroll", placeGrip, { passive: true });
+addEventListener("resize", placeGrip);
+
+/* Copy */
+$(".copy").addEventListener("click", async (e) => {
+  const url = $("#url"), button = e.currentTarget;
+  let ok = false;
+  try { await navigator.clipboard.writeText(url.value); ok = true; } catch {
+    url.select();
+    try { ok = document.execCommand("copy"); } catch {}
+  }
+  button.textContent = ok ? "Copied" : "Press Ctrl+C";
+  setTimeout(() => { button.textContent = "Copy link"; }, 2000);
+});
+
+field.addEventListener("input", renderList);
+$(".search").addEventListener("submit", (e) => { e.preventDefault(); if (field.value.trim()) list.querySelector(".row")?.click(); });
+addEventListener("hashchange", show);
+addEventListener("popstate", show);
+narrow.addEventListener("change", () => { show(); placeGrip(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && narrow.matches && current()) close(); });
+
+load().then((all) => {
+  plugins = all;
+  feed.append(...plugins.filter((p) => p.card).map((p) => {
+    const a = el("a", { href: "#" + p.slug }, cardImage(p));
+    a.addEventListener("click", () => $(".sheet").scrollIntoView());
+    return a;
+  }));
+  renderList();
+  show();
+  placeGrip();
+}).catch(() => {
+  statusLine.textContent = "The plugins could not be loaded. Reload the page, or see them on GitHub.";
+  list.replaceChildren(el("a", { href: REPO, textContent: "Open the GitHub page" }));
+});
+</script>
+</body>
+</html>
