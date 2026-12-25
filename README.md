@@ -23,11 +23,13 @@ https://zzz4.github.io/valenced-plugins/index.json
 </div>
 
 
-<!-- the nested <samp> shrink the browser's default triangle to nothing -->
+<!-- nested samp: hides the browser's triangle. outer details + h3: makes the title as wide as its content, so the svg sees open (wide) or closed (narrow) and flips its arrow -->
 <div align="center">
 <samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp>
+<details>
+<summary><h3>
 <details open>
-<summary><picture><img src="assets/readme/section-chat.svg" alt="Chat" align="absmiddle"></picture></summary>
+<summary><picture><img src="assets/readme/section-chat.svg" alt="Chat" width="100%" height="46"></picture></summary>
 <p>
   <a href="src/zeno.quick-messages/README.md"><img src="assets/cards/quickmessages.svg" alt="QuickMessages" width="395"></a>
   <picture><img src="assets/readme/empty.svg" alt="" width="4" height="8" align="absmiddle"></picture>
@@ -47,13 +49,17 @@ https://zzz4.github.io/valenced-plugins/index.json
   <picture><img src="assets/readme/empty.svg" alt="" width="4" height="8" align="absmiddle"></picture>
 </p>
 </details>
+</h3></summary>
+</details>
 </samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp>
 </div>
 
 <div align="center">
 <samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp>
+<details>
+<summary><h3>
 <details open>
-<summary><picture><img src="assets/readme/section-navigation.svg" alt="Navigation" align="absmiddle"></picture></summary>
+<summary><picture><img src="assets/readme/section-navigation.svg" alt="Navigation" width="100%" height="46"></picture></summary>
 <p>
   <a href="src/zeno.scrollbar/README.md"><img src="assets/cards/scrollbar.svg" alt="Scrollbar" width="395"></a>
   <picture><img src="assets/readme/empty.svg" alt="" width="4" height="8" align="absmiddle"></picture>
@@ -62,13 +68,17 @@ https://zzz4.github.io/valenced-plugins/index.json
   <a href="src/zeno.server-count/README.md"><img src="assets/cards/server-count.svg" alt="Server Count" width="395"></a>
 </p>
 </details>
+</h3></summary>
+</details>
 </samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp>
 </div>
 
 <div align="center">
 <samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp><samp>
+<details>
+<summary><h3>
 <details open>
-<summary><picture><img src="assets/readme/section-voice-app.svg" alt="Voice &amp; app" align="absmiddle"></picture></summary>
+<summary><picture><img src="assets/readme/section-voice-app.svg" alt="Voice &amp; app" width="100%" height="46"></picture></summary>
 <p>
   <a href="src/zeno.update-guard/README.md"><img src="assets/cards/update-guard.svg" alt="Update Guard" width="395"></a>
   <picture><img src="assets/readme/empty.svg" alt="" width="4" height="8" align="absmiddle"></picture>
@@ -76,6 +86,8 @@ https://zzz4.github.io/valenced-plugins/index.json
   <picture><img src="assets/readme/empty.svg" alt="" width="4" height="8" align="absmiddle"></picture>
   <a href="src/zeno.game-activity-toggle/README.md"><img src="assets/cards/game-activity.svg" alt="Game Activity Toggle" width="395"></a>
 </p>
+</details>
+</h3></summary>
 </details>
 </samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp></samp>
 </div>
