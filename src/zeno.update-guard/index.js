@@ -1457,7 +1457,7 @@
       lastVersion: null,
       disabledBackup: {},
       pendingNotice: null,
-      onNewVersion: 'off', // 'off' | 'notify' | 'auto'
+      onNewVersion: 'notify', // 'off' | 'notify' | 'auto'
       notified: {},
       bannerHidden: false,
       keepPlugins: [],
@@ -1489,7 +1489,7 @@
           parsed.pendingNotice && typeof parsed.pendingNotice === 'object'
             ? parsed.pendingNotice
             : null,
-        onNewVersion: parsed.onNewVersion === 'notify' || parsed.onNewVersion === 'auto' ? parsed.onNewVersion : 'off',
+        onNewVersion: parsed.onNewVersion === 'off' || parsed.onNewVersion === 'auto' ? parsed.onNewVersion : 'notify',
         notified: parsed.notified && typeof parsed.notified === 'object' ? parsed.notified : {},
         bannerHidden: parsed.bannerHidden === true,
         method: parsed.method === 'disable' || parsed.method === 'watch' ? parsed.method : 'ask',
@@ -2279,17 +2279,17 @@
   function showUpdatePrompt(v, prompt) {
     showDiscordAlert(v, t(v, 'updateTitle'), t(v, 'updateBody', { count: prompt.count }), [
       {
-        text: t(v, 'disableBtn'),
+        text: t(v, 'methodWatch'),
         variant: 'primary',
         onPress: function () {
-          doDisable(v, prompt.to)
+          startWatch(v, prompt.to)
         },
       },
       {
-        text: t(v, 'methodWatch'),
+        text: t(v, 'disableBtn'),
         variant: 'secondary',
         onPress: function () {
-          startWatch(v, prompt.to)
+          doDisable(v, prompt.to)
         },
       },
       {

@@ -10,7 +10,7 @@ Protects you from plugins that crash after a Valenced update.
 
 ## How to use
 
-1. After an update, choose **Disable & reload**, **Keep and watch** or **Keep enabled**.
+1. After an update, choose **Keep and watch**, **Disable & reload** or **Keep enabled**.
 2. If plugins were disabled, tap **Restore** at the top of **Settings > Plugins** once they're updated.
 
 ## Settings
@@ -18,7 +18,7 @@ Protects you from plugins that crash after a Valenced update.
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **After a Valenced update** | **Ask** you what to do, **Watch** to only disable plugins that crash, or **Disable all** | Ask |
-| **When a disabled plugin gets a new version** | **Nothing**, **Notify** you, or **Restore** it automatically, with its update installed | Nothing |
+| **When a disabled plugin gets a new version** | **Nothing**, **Notify** you, or **Restore** it automatically, with its update installed | Notify |
 | **Never disable** | Keeps the plugins or whole repositories you pick enabled after an update | None |
 
 ## Good to know
