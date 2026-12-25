@@ -16,10 +16,6 @@
 https://zzz4.github.io/valenced-plugins/index.json
 ```
 
-<p align="center">
-  <a href="https://zzz4.github.io/valenced-plugins/assets/open.html"><picture><source media="(max-width: 1024px)" srcset="assets/readme/copy&amp;open-discord.svg"><img src="assets/readme/empty.svg" alt=""></picture></a>
-</p>
-
 ---
 
 <div align="center">

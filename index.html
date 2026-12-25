@@ -366,7 +366,7 @@ grip.addEventListener("pointerdown", (e) => {
 feed.addEventListener("scroll", placeGrip, { passive: true });
 addEventListener("resize", placeGrip);
 
-/* Copy, and open the app: Valenced on Android, Discord elsewhere, like assets/open.html */
+/* Copy, and open the app: Valenced on Android, Discord elsewhere */
 const android = /android/i.test(navigator.userAgent);
 const APP = android
   ? "intent://app/channels/@me#Intent;scheme=discord;package=app.valenced;S.browser_fallback_url=https%3A%2F%2Fdiscord.com%2Fapp;end"
