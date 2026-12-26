@@ -1,11 +1,11 @@
 {
     "format": 1,
     "id": "zeno.video-shrink",
-    "name": "Video Shrink",
+    "name": "Link to File",
     "description": "Sends social media links as real files that fit your upload limit.",
     "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
     "icon": "DownloadIcon",
-    "version": "1.15.30",
+    "version": "1.15.31",
     "dependencies": {
         "valenced.api": {
             "version": ">=1 <2"

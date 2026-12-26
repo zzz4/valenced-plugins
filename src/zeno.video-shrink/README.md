@@ -1,11 +1,11 @@
 [← All plugins](https://github.com/zzz4/valenced-plugins#readme)
 
-# <img src="../../assets/icons/DownloadIcon.png" width="20" alt=""> Video Shrink
+# <img src="../../assets/icons/DownloadIcon.png" width="20" alt=""> Link to File
 
 Sends media links as real files, in the best quality that fits your upload limit.
 
 <p align="center">
-  <img src="../../assets/cards/video-shrink.svg" alt="Video Shrink preview" width="440">
+  <img src="../../assets/cards/video-shrink.svg" alt="Link to File preview" width="440">
 </p>
 
 ## How to use

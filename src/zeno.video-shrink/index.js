@@ -4453,7 +4453,7 @@
             return true;
           }
         } catch (err) {
-          const copied = await copyToClipboard(`[Video Shrink] send link failed: ${err?.message || String(err)}`);
+          const copied = await copyToClipboard(`[Link to File] send link failed: ${err?.message || String(err)}`);
           showDoneToast(copied ? t.sendFailedCopied() : t.sendFailed(), "critical");
           return false;
         }
@@ -4559,7 +4559,7 @@
             const detail = errorsLog.length
               ? errorsLog.join(" | ")
               : `No media found for ${videoUrl}`;
-            const copied = await copyToClipboard(`[Video Shrink] ${detail}`);
+            const copied = await copyToClipboard(`[Link to File] ${detail}`);
             hideSendingToast();
             if (originalMessage) {
               sendNormally(channelId, originalMessage, extraArgs);
@@ -4608,7 +4608,7 @@
             return;
           }
           const extra = errorsLog.length ? ` (${errorsLog.join(" | ")})` : "";
-          const copied = await copyToClipboard(`[Video Shrink] ${msg}${extra}`);
+          const copied = await copyToClipboard(`[Link to File] ${msg}${extra}`);
           hideSendingToast();
           if (originalMessage) {
             sendNormally(channelId, originalMessage, extraArgs);

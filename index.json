@@ -4,6 +4,30 @@
   "description": "Custom plugins for Valenced.",
   "icon": "ChevronSmallRightIcon",
   "plugins": {
+    "zeno.audio-shrink": {
+      "name": "Audio Shrink",
+      "description": "Offers to convert songs that are over your upload limit.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.audio-shrink@1.0.0.zip",
+          "sha256": "6f08db6cf1a4509b993a377331975de98106644d0e72158348f9bf84c4204866",
+          "size": 15138,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "MusicIcon"
+    },
     "zeno.chat-status": {
       "name": "Chat Status",
       "description": "Shows each person's status (and platform if enabled) on their avatar in chat.",
@@ -317,17 +341,17 @@
       "icon": "ShieldIcon"
     },
     "zeno.video-shrink": {
-      "name": "Video Shrink",
+      "name": "Link to File",
       "description": "Sends social media links as real files that fit your upload limit.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.15.30"
+        "latest": "1.15.31"
       },
       "versions": {
-        "1.15.30": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.30.zip",
-          "sha256": "9c74660abbad8b06b9e19382b27ffcdb6ef00e8a5a4d9998c3a14f767393d220",
-          "size": 49225,
+        "1.15.31": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.31.zip",
+          "sha256": "6b03bc3e4e6985d7698fda60139191a7a43ba876e561a3528395f813d6ae1be6",
+          "size": 49231,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
