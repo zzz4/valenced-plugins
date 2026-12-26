@@ -33,6 +33,8 @@ a { color: var(--link); }
 .repo:hover { text-decoration: underline; }
 .intro { align-self: center; padding: 24px 0 88px; }
 h1 { font-size: clamp(42px, 6.6vw, 84px); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
+h1 a { color: inherit; text-decoration: underline rgb(255 255 255 / .45) .05em; text-underline-offset: .1em; }
+h1 a:hover { text-decoration-color: #fff; }
 .lead { max-width: 34ch; margin: 22px 0 20px; font-size: 19px; line-height: 1.4; }
 .lead b { display: block; margin-top: 10px; font-size: 25px; line-height: 1.25; text-wrap: balance; }
 .ask { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 36px; font-size: 15px; }
@@ -155,7 +157,7 @@ footer a { display: inline-block; padding: 6px 0; }
   <div class="wrap">
     <a class="repo" href="https://github.com/zzz4/valenced-plugins"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5"/></svg>Source on GitHub</a>
     <div class="intro">
-      <h1>Zeno’s Plugins</h1>
+      <h1><a href="https://discord.com/users/793083413119893504" target="_blank" rel="noopener" title="Zeno on Discord">Zeno</a>’s Plugins</h1>
       <p class="lead">Plugins for Valenced. <b>You asked, I made it. Yours could be next.</b></p>
       <div class="ask">
         <a class="thread" href="https://discord.com/channels/1488282667781980220/1584902470906286182" target="_blank" rel="noopener">Ask for a plugin</a>
@@ -389,7 +391,7 @@ const APP = android
   ? "intent://app/channels/@me#Intent;scheme=discord;package=app.valenced;S.browser_fallback_url=https%3A%2F%2Fdiscord.com%2Fapp;end"
   : "https://discord.com/app";
 // Android would hand these links to the official Discord app: name Valenced, and keep the web page if it is missing
-if (android) document.querySelectorAll(".ask a").forEach((a) => {
+if (android) document.querySelectorAll("h1 a, .ask a").forEach((a) => {
   a.removeAttribute("target");
   a.href = `intent://${a.host}${a.pathname}#Intent;scheme=https;package=app.valenced;S.browser_fallback_url=${encodeURIComponent(a.href)};end`;
 });
