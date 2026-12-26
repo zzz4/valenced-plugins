@@ -23,12 +23,27 @@ final class Converter {
     private static final int STEREO_BITRATE = 160000, MONO_BITRATE = 96000, MIN_BITRATE = 24000;
     private static final long WAIT_US = 5000, STALLED_NS = 20_000_000_000L, KEEP_MS = 24 * 3600 * 1000L;
 
-    static long size(Context context, String uri) throws IOException {
+    /** The size in bytes and the length in seconds, 0 for what can't be read. */
+    static Map<String, Object> info(Context context, String uri) throws IOException {
         ParcelFileDescriptor source = open(context, uri);
-        try { return Math.max(0, source.getStatSize()); } finally { source.close(); }
+        Map<String, Object> result = new HashMap<>();
+        double seconds = 0;
+        MediaMetadataRetriever reader = new MediaMetadataRetriever();
+        try {
+            result.put("size", (double) Math.max(0, source.getStatSize()));
+            reader.setDataSource(source.getFileDescriptor());
+            String length = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            if (length != null) seconds = Long.parseLong(length) / 1000d;
+        } catch (RuntimeException ignored) {
+            // The size alone is enough to offer the conversion.
+        }
+        try { reader.release(); } catch (Exception ignored) { }
+        source.close();
+        result.put("seconds", seconds);
+        return result;
     }
 
-    static Map<String, Object> convert(Context context, String uri, long limit) throws IOException {
+    static Map<String, Object> convert(Context context, String uri, long limit, AudioShrink.Job job) throws IOException {
         ParcelFileDescriptor source = open(context, uri);
         MediaExtractor extractor = new MediaExtractor();
         File target = null;
@@ -50,7 +65,7 @@ final class Converter {
             double budget = limit * 0.92;
             for (int attempt = 0; attempt < 3; attempt++) {
                 extractor.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
-                new Converter(extractor, format, target, budget, tags).run();
+                new Converter(extractor, format, target, budget, tags, job).run();
                 if (target.length() <= limit) break;
                 budget *= 0.95 * limit / target.length();
             }
@@ -114,6 +129,8 @@ final class Converter {
     private final MediaFormat input;
     private final File target;
     private final Map<String, String> tags;
+    private final AudioShrink.Job job;
+    private final double seconds;
     private final int bitrate, sourceRate;
     private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
     private MediaCodec decoder, encoder;
@@ -123,14 +140,15 @@ final class Converter {
     private int rate, channelsIn, channels, encoding = 2, preSkip = 312; // 312 is what Android's encoder uses
     private long samples, progress;
 
-    private Converter(MediaExtractor extractor, MediaFormat input, File target, double budget, Map<String, String> tags) throws IOException {
+    private Converter(MediaExtractor extractor, MediaFormat input, File target, double budget, Map<String, String> tags, AudioShrink.Job job) throws IOException {
         this.extractor = extractor;
         this.input = input;
         this.target = target;
         this.tags = tags;
+        this.job = job;
         sourceRate = input.getInteger(MediaFormat.KEY_SAMPLE_RATE);
         int best = input.getInteger(MediaFormat.KEY_CHANNEL_COUNT) > 1 ? STEREO_BITRATE : MONO_BITRATE;
-        double seconds = input.containsKey(MediaFormat.KEY_DURATION) ? input.getLong(MediaFormat.KEY_DURATION) / 1e6 : 0;
+        seconds = input.containsKey(MediaFormat.KEY_DURATION) ? input.getLong(MediaFormat.KEY_DURATION) / 1e6 : 0;
         double fits = seconds > 0 ? budget * 8 / seconds : best;
         if (fits < MIN_BITRATE) throw new IOException("Too long for your upload limit");
         bitrate = (int) Math.min(best, fits);
@@ -167,14 +185,14 @@ final class Converter {
                     } else decoder.releaseOutputBuffer(index, false);
                     progress = System.nanoTime();
                 }
-                checkStalled();
+                check();
             }
             if (encoder == null) throw new IOException("This file has no sound");
             if (resampler != null) queue(resampler.finish());
             int index;
-            while ((index = encoder.dequeueInputBuffer(WAIT_US)) < 0) { drain(0); checkStalled(); }
+            while ((index = encoder.dequeueInputBuffer(WAIT_US)) < 0) { drain(0); check(); }
             encoder.queueInputBuffer(index, 0, 0, samples * 1000000 / RATE, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-            while (!drain(WAIT_US)) checkStalled();
+            while (!drain(WAIT_US)) check();
             if (ogg == null) throw new IOException("This file has no sound");
             ogg.close(samples);
         } finally {
@@ -184,7 +202,10 @@ final class Converter {
         }
     }
 
-    private void checkStalled() throws IOException {
+    /** Called on every turn of every loop. */
+    private void check() throws IOException {
+        if (job.cancelled) throw new IOException("Cancelled");
+        if (seconds > 0) job.progress = Math.min(1, samples / (seconds * RATE));
         if (System.nanoTime() - progress > STALLED_NS) throw new IOException("The converter stopped answering");
     }
 
@@ -247,7 +268,7 @@ final class Converter {
         for (int i = 0; i < pcm.length; ) {
             drain(0);
             int index = encoder.dequeueInputBuffer(WAIT_US);
-            if (index < 0) { checkStalled(); continue; }
+            if (index < 0) { check(); continue; }
             ByteBuffer data = encoder.getInputBuffer(index);
             data.clear();
             data.order(ByteOrder.nativeOrder());

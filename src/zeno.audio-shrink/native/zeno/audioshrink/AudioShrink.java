@@ -4,6 +4,8 @@ import android.content.Context;
 import app.valenced.plugins.PluginBuilder;
 import app.valenced.plugins.PluginScope;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
@@ -11,6 +13,12 @@ import kotlin.jvm.functions.Function2;
 /** Entry point: Valenced takes the PluginBuilder this class exposes. */
 public final class AudioShrink {
     private static volatile Context context;
+    private static final Map<String, Job> jobs = new ConcurrentHashMap<>();
+
+    static final class Job {
+        volatile double progress; // 0 to 1
+        volatile boolean cancelled;
+    }
 
     public static PluginBuilder getPlugin() {
         PluginBuilder builder = new PluginBuilder();
@@ -22,12 +30,34 @@ public final class AudioShrink {
                         return Unit.INSTANCE;
                     }
                 });
-                // Both run on a background thread. Arguments: uri, then the upload limit in bytes.
-                scope.getBridge().registerAsyncMethod("zeno.audio-shrink.size", new Method() {
-                    @Override Object run(List<?> args) throws Exception { return (double) Converter.size(context, (String) args.get(0)); }
+                // All run on background threads. A job is an id chosen by the script, to follow or cancel a conversion.
+                scope.getBridge().registerAsyncMethod("zeno.audio-shrink.info", new Method() {
+                    @Override Object run(List<?> args) throws Exception { return Converter.info(context, (String) args.get(0)); }
                 });
                 scope.getBridge().registerAsyncMethod("zeno.audio-shrink.convert", new Method() {
-                    @Override Object run(List<?> args) throws Exception { return Converter.convert(context, (String) args.get(0), ((Number) args.get(1)).longValue()); }
+                    @Override Object run(List<?> args) throws Exception {
+                        Job job = new Job();
+                        String id = (String) args.get(2);
+                        jobs.put(id, job);
+                        try {
+                            return Converter.convert(context, (String) args.get(0), ((Number) args.get(1)).longValue(), job);
+                        } finally {
+                            jobs.remove(id);
+                        }
+                    }
+                });
+                scope.getBridge().registerAsyncMethod("zeno.audio-shrink.progress", new Method() {
+                    @Override Object run(List<?> args) {
+                        Job job = jobs.get((String) args.get(0));
+                        return job == null ? 0d : job.progress;
+                    }
+                });
+                scope.getBridge().registerAsyncMethod("zeno.audio-shrink.cancel", new Method() {
+                    @Override Object run(List<?> args) {
+                        Job job = jobs.get((String) args.get(0));
+                        if (job != null) job.cancelled = true;
+                        return null;
+                    }
                 });
                 return Unit.INSTANCE;
             }

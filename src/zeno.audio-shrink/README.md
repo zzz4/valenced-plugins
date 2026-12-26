@@ -10,7 +10,7 @@ Converts songs that are over your upload limit to Opus, without another app.
 
 ## How to use
 
-Attach a song from the **+** button. If it's too big, choose **Convert and attach** or **Attach the original**.
+Attach a song from the **+** button. If it's too big, choose **Convert and attach** or **Attach the original**. You can follow the conversion and cancel it.
 
 ## Settings
 
