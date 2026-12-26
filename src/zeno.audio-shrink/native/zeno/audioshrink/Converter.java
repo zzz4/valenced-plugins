@@ -13,13 +13,20 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /** Turns any audio file Android can read into an .opus file that fits the upload limit. */
 final class Converter {
-    private static final int RATE = 48000; // the rate Opus works at
+    private static final int RATE = Encoder.RATE;
+    // Parts of 20 s, each warmed up with the last 160 ms of the one before. Both are whole numbers of 20 ms packets.
+    private static final int PART = 20 * RATE, WARM_UP = 8 * 960;
     private static final int STEREO_BITRATE = 160000, MONO_BITRATE = 96000, MIN_BITRATE = 24000;
     private static final long WAIT_US = 5000, STALLED_NS = 20_000_000_000L, KEEP_MS = 24 * 3600 * 1000L;
 
@@ -130,15 +137,20 @@ final class Converter {
     private final File target;
     private final Map<String, String> tags;
     private final AudioShrink.Job job;
-    private final double seconds;
     private final int bitrate, sourceRate;
     private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-    private MediaCodec decoder, encoder;
+    private final ArrayDeque<Future<Encoder>> parts = new ArrayDeque<>();
+    private ExecutorService workers;
+    private int cores;
+    private MediaCodec decoder;
     private Resampler resampler;
     private OggOpus ogg;
     private FileOutputStream file;
-    private int rate, channelsIn, channels, encoding = 2, preSkip = 312; // 312 is what Android's encoder uses
-    private long samples, progress;
+    private int rate, channelsIn, channels, encoding = 2;
+    private short[] part; // the part being filled, starting with its warm-up
+    private int filled, warmUp;
+    private long samples;
+    private final Watch watch;
 
     private Converter(MediaExtractor extractor, MediaFormat input, File target, double budget, Map<String, String> tags, AudioShrink.Job job) throws IOException {
         this.extractor = extractor;
@@ -146,33 +158,36 @@ final class Converter {
         this.target = target;
         this.tags = tags;
         this.job = job;
+        watch = new Watch(job);
         sourceRate = input.getInteger(MediaFormat.KEY_SAMPLE_RATE);
         int best = input.getInteger(MediaFormat.KEY_CHANNEL_COUNT) > 1 ? STEREO_BITRATE : MONO_BITRATE;
-        seconds = input.containsKey(MediaFormat.KEY_DURATION) ? input.getLong(MediaFormat.KEY_DURATION) / 1e6 : 0;
+        double seconds = input.containsKey(MediaFormat.KEY_DURATION) ? input.getLong(MediaFormat.KEY_DURATION) / 1e6 : 0;
         double fits = seconds > 0 ? budget * 8 / seconds : best;
         if (fits < MIN_BITRATE) throw new IOException("Too long for your upload limit");
         bitrate = (int) Math.min(best, fits);
+        job.encoded.set(0);
+        job.total = (long) (seconds * RATE);
     }
 
     private void run() throws IOException {
+        // Half the cores at most: the slow ones of a phone would hold the others back.
+        cores = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+        workers = Executors.newFixedThreadPool(cores);
         try {
             decoder = MediaCodec.createDecoderByType(input.getString(MediaFormat.KEY_MIME));
             decoder.configure(input, null, null, 0);
             decoder.start();
             read(input);
-            progress = System.nanoTime();
             boolean fed = false, decoded = false;
             while (!decoded) {
-                if (!fed) {
-                    int index = decoder.dequeueInputBuffer(WAIT_US);
-                    if (index >= 0) {
-                        int size = extractor.readSampleData(decoder.getInputBuffer(index), 0);
-                        fed = size < 0;
-                        decoder.queueInputBuffer(index, 0, Math.max(size, 0), fed ? 0 : extractor.getSampleTime(), fed ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
-                        if (!fed) extractor.advance();
-                    }
+                int index;
+                while (!fed && (index = decoder.dequeueInputBuffer(0)) >= 0) {
+                    int size = extractor.readSampleData(decoder.getInputBuffer(index), 0);
+                    fed = size < 0;
+                    decoder.queueInputBuffer(index, 0, Math.max(size, 0), fed ? 0 : extractor.getSampleTime(), fed ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
+                    if (!fed) extractor.advance();
                 }
-                int index = decoder.dequeueOutputBuffer(info, WAIT_US);
+                index = decoder.dequeueOutputBuffer(info, WAIT_US);
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) read(decoder.getOutputFormat());
                 else if (index >= 0) {
                     decoded = (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
@@ -183,35 +198,41 @@ final class Converter {
                         decoder.releaseOutputBuffer(index, false);
                         encode(pcm);
                     } else decoder.releaseOutputBuffer(index, false);
-                    progress = System.nanoTime();
+                    watch.moved();
                 }
-                check();
+                watch.check();
             }
-            if (encoder == null) throw new IOException("This file has no sound");
+            if (part == null) throw new IOException("This file has no sound");
             if (resampler != null) queue(resampler.finish());
-            int index;
-            while ((index = encoder.dequeueInputBuffer(WAIT_US)) < 0) { drain(0); check(); }
-            encoder.queueInputBuffer(index, 0, 0, samples * 1000000 / RATE, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-            while (!drain(WAIT_US)) check();
-            if (ogg == null) throw new IOException("This file has no sound");
-            ogg.close(samples);
+            long length = samples;
+            // Silence up to a whole packet, and one more: the encoder gives its last samples late.
+            queue(new float[(int) (960 - length % 960 + 960) * channels]);
+            send();
+            while (!parts.isEmpty()) write();
+            ogg.close(length);
         } finally {
+            workers.shutdownNow();
             if (decoder != null) decoder.release();
-            if (encoder != null) encoder.release();
             if (file != null) file.close();
         }
     }
 
-    /** Called on every turn of every loop. */
-    private void check() throws IOException {
-        if (job.cancelled) throw new IOException("Cancelled");
-        if (seconds > 0) job.progress = Math.min(1, samples / (seconds * RATE));
-        if (System.nanoTime() - progress > STALLED_NS) throw new IOException("The converter stopped answering");
+    /** Stops a conversion that was cancelled, or a codec that no longer answers. */
+    static final class Watch {
+        private final AudioShrink.Job job;
+        private long last = System.nanoTime();
+
+        Watch(AudioShrink.Job job) { this.job = job; }
+        void moved() { last = System.nanoTime(); }
+        void check() throws IOException {
+            if (job.cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Cancelled");
+            if (System.nanoTime() - last > STALLED_NS) throw new IOException("The converter stopped answering");
+        }
     }
 
     private void read(MediaFormat format) throws IOException {
         int newRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE), newChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-        if (encoder != null && (newRate != rate || newChannels != channelsIn)) throw new IOException("The sound format changes midway");
+        if (part != null && (newRate != rate || newChannels != channelsIn)) throw new IOException("The sound format changes midway");
         rate = newRate;
         channelsIn = newChannels;
         encoding = format.containsKey("pcm-encoding") ? format.getInteger("pcm-encoding") : 2;
@@ -248,82 +269,50 @@ final class Converter {
     }
 
     private void encode(float[] pcm) throws IOException {
-        if (encoder == null) {
+        if (part == null) {
             channels = Math.min(2, channelsIn);
             if (rate != RATE) resampler = new Resampler(rate, RATE, channels);
-            MediaFormat format = MediaFormat.createAudioFormat("audio/opus", RATE, channels);
-            format.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
-            try {
-                encoder = MediaCodec.createEncoderByType("audio/opus");
-            } catch (IOException | IllegalArgumentException e) {
-                throw new IOException("Needs Android 10 or newer", e);
-            }
-            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            encoder.start();
+            part = new short[(PART + WARM_UP) * channels];
         }
         queue(resampler == null ? pcm : resampler.push(pcm, pcm.length / channels));
     }
 
     private void queue(float[] pcm) throws IOException {
-        for (int i = 0; i < pcm.length; ) {
-            drain(0);
-            int index = encoder.dequeueInputBuffer(WAIT_US);
-            if (index < 0) { check(); continue; }
-            ByteBuffer data = encoder.getInputBuffer(index);
-            data.clear();
-            data.order(ByteOrder.nativeOrder());
-            int frames = Math.min((pcm.length - i) / channels, data.remaining() / (2 * channels));
-            for (int k = 0; k < frames * channels; k++) data.putShort((short) Math.max(-32768, Math.min(32767, Math.round(pcm[i++] * 32767))));
-            encoder.queueInputBuffer(index, 0, frames * channels * 2, samples * 1000000 / RATE, 0);
-            samples += frames;
-            progress = System.nanoTime();
+        for (float value : pcm) {
+            if (filled == part.length) send();
+            part[filled++] = (short) Math.max(-32768, Math.min(32767, Math.round(value * 32767)));
         }
+        samples += pcm.length / channels;
     }
 
-    /** Writes what the encoder has ready. @return true once it has nothing left to give */
-    private boolean drain(long wait) throws IOException {
-        while (true) {
-            int index = encoder.dequeueOutputBuffer(info, wait);
-            if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                ByteBuffer header = encoder.getOutputFormat().getByteBuffer("csd-0");
-                if (header != null) readHeader(bytes(header.duplicate()));
-                continue;
-            }
-            if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return false;
-            if (index < 0) continue;
-            if (info.size > 0) {
-                ByteBuffer data = encoder.getOutputBuffer(index);
-                data.position(info.offset).limit(info.offset + info.size);
-                byte[] packet = bytes(data);
-                if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) readHeader(packet);
-                else {
-                    if (ogg == null) {
-                        file = new FileOutputStream(target);
-                        ogg = new OggOpus(new BufferedOutputStream(file, 65536), channels, preSkip, sourceRate, tags);
-                    }
-                    ogg.packet(packet);
-                }
-            }
-            boolean end = (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
-            encoder.releaseOutputBuffer(index, false);
-            progress = System.nanoTime();
-            if (end) return true;
-        }
+    /** Hands the current part to a worker, and starts the next one. */
+    private void send() throws IOException {
+        // Songs are decoded faster than they are encoded: wait, instead of keeping all of it in memory.
+        if (parts.size() > cores) write();
+        parts.add(workers.submit(new Encoder(part, filled, warmUp, channels, bitrate, job)));
+        short[] next = new short[part.length];
+        warmUp = WARM_UP;
+        int overlap = Math.min(filled, WARM_UP * channels);
+        System.arraycopy(part, filled - overlap, next, 0, overlap);
+        part = next;
+        filled = overlap;
     }
 
-    /** Android wraps OpusHead in its own format since Android 10: find it, then take the samples to skip at the start. */
-    private void readHeader(byte[] data) {
-        byte[] magic = {'O', 'p', 'u', 's', 'H', 'e', 'a', 'd'};
-        for (int i = 0; i + 12 <= data.length; i++) {
-            int k = 0;
-            while (k < 8 && data[i + k] == magic[k]) k++;
-            if (k == 8) { preSkip = (data[i + 10] & 0xff) | (data[i + 11] & 0xff) << 8; return; }
+    /** Writes the oldest part once it's ready. */
+    private void write() throws IOException {
+        Encoder done;
+        try {
+            done = parts.remove().get();
+        } catch (InterruptedException e) {
+            throw new IOException("Cancelled", e);
+        } catch (ExecutionException e) {
+            throw e.getCause() instanceof IOException ? (IOException) e.getCause() : new IOException(String.valueOf(e.getCause().getMessage()), e);
         }
-    }
-
-    private static byte[] bytes(ByteBuffer data) {
-        byte[] out = new byte[data.remaining()];
-        data.get(out);
-        return out;
+        if (ogg == null) {
+            file = new FileOutputStream(target);
+            ogg = new OggOpus(new BufferedOutputStream(file, 65536), channels, done.preSkip, sourceRate, tags);
+        }
+        for (byte[] packet : done.packets) ogg.packet(packet);
+        watch.moved();
     }
 }

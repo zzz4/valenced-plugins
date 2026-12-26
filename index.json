@@ -9,13 +9,13 @@
       "description": "Offers to convert songs that are over your upload limit.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
-        "1.0.2": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.audio-shrink@1.0.2.zip",
-          "sha256": "231a0805063e9414a18b2df57fbc558ffa98e7ca8ba05f7278e363ade41b46ea",
-          "size": 17124,
+        "1.0.3": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.audio-shrink@1.0.3.zip",
+          "sha256": "cc444cbf663f50afbfcfda21058358a8be21b506b198e56572862b8c8ca88555",
+          "size": 18761,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

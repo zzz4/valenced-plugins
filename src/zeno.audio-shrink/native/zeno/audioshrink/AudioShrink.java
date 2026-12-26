@@ -6,6 +6,7 @@ import app.valenced.plugins.PluginScope;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
@@ -16,8 +17,11 @@ public final class AudioShrink {
     private static final Map<String, Job> jobs = new ConcurrentHashMap<>();
 
     static final class Job {
-        volatile double progress; // 0 to 1
+        volatile long total; // samples at 48 kHz, 0 when unknown
+        final AtomicLong encoded = new AtomicLong();
         volatile boolean cancelled;
+
+        double progress() { return total == 0 ? 0 : Math.min(1, encoded.get() / (double) total); }
     }
 
     public static PluginBuilder getPlugin() {
@@ -49,7 +53,7 @@ public final class AudioShrink {
                 scope.getBridge().registerAsyncMethod("zeno.audio-shrink.progress", new Method() {
                     @Override Object run(List<?> args) {
                         Job job = jobs.get((String) args.get(0));
-                        return job == null ? 0d : job.progress;
+                        return job == null ? 0d : job.progress();
                     }
                 });
                 scope.getBridge().registerAsyncMethod("zeno.audio-shrink.cancel", new Method() {
