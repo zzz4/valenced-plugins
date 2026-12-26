@@ -2,10 +2,11 @@
 
 <p align="center">
   <b>Discord mobile, minus the annoying parts.</b><br>
+  Like them? Consider starring the repo, it keeps me going.
 </p>
 
 ---
 
 <div align="center">
-  <sub>Found a bug ?<a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue</a>.</sub>
+  <sub>Found a bug? <a href="https://github.com/zzz4/valenced-plugins/issues">Open an issue</a>.</sub>
 </div>

@@ -48,6 +48,9 @@ button { font: 700 16px Onest, sans-serif; cursor: pointer; }
 .steps { display: grid; gap: 8px; margin: 26px 0 0; padding: 0; list-style: none; counter-reset: s; font-size: 17px; }
 .steps li { display: flex; gap: 12px; counter-increment: s; }
 .steps li::before { content: counter(s); flex: none; width: 1ch; font: 800 14px/1.85 Unbounded, sans-serif; }
+.star { display: flex; align-items: center; gap: 10px; margin: 24px 0 0; font-size: 16px; }
+.star svg { flex: none; }
+.star a { display: inline-block; padding: 10px 0; color: #fff; font-weight: 700; }
 .openapp { display: none; width: 100%; max-width: 540px; height: 64px; margin-top: 12px; border: 0; border-radius: 18px; background: #fff; color: #2c37b5; font-size: 19px; }
 .openapp:active { background: #e4e6ff; }
 /* Only where the app can be installed: the link alone is what a computer needs */
@@ -168,6 +171,7 @@ footer a { display: inline-block; padding: 6px 0; }
         <li>In Valenced, add it as a plugin source.</li>
         <li>Turn on the plugins you want.</li>
       </ol>
+      <p class="star"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.700 6.200.900-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.900Z"/></svg><span><a href="https://github.com/zzz4/valenced-plugins">Star the repo</a>, it keeps me going.</span></p>
     </div>
     <div class="phone">
       <div class="screen">
