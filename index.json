@@ -316,6 +316,30 @@
       },
       "icon": "ServerIcon"
     },
+    "zeno.stream-preview": {
+      "name": "Stream Preview",
+      "description": "Shows what you're streaming instead of the black tile.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.0.zip",
+          "sha256": "2068ea972f635dcbf2509cfe1ed40697809842578ba53a1d5b808625b5389cdd",
+          "size": 12575,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "ScreenIcon"
+    },
     "zeno.update-guard": {
       "name": "Update Guard",
       "description": "Protects you from plugins that crash after a Valenced update.",
