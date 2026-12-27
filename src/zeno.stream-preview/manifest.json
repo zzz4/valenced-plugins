@@ -5,7 +5,7 @@
   "description": "Shows what you're streaming instead of the black tile.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "ScreenIcon",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

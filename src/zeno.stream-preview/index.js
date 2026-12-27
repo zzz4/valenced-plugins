@@ -4,10 +4,17 @@ Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 const native = (name, ...args) => valenced.modules.native.callNativeMethod(`zeno.stream-preview.${name}`, args);
 
 exports.default = plugin({
-  start({ cleanup }) {
+  jsonStorage: { load: true, default: { hidden: false } },
+  start({ cleanup, jsonStorage }) {
     const React = valenced.react.React, RN = valenced.react.ReactNative, h = React.createElement;
     const runtime = valenced.react.ReactJSXRuntime;
     let alive = true;
+
+    const isHidden = () => Boolean(jsonStorage.cache?.hidden);
+    // Hidden, the stream isn't even read.
+    const watch = () => { native("watch", !isHidden()).catch(() => {}); };
+    cleanup(jsonStorage.subscribe(watch));
+    jsonStorage.get().then(watch).catch(() => {});
 
     /** The view the native part draws the stream on. */
     function Preview() {
@@ -28,29 +35,38 @@ exports.default = plugin({
       return null;
     };
 
-    /** The tile with the preview in place of its texts. Its button stays; the small tile has none. */
-    const withPreview = (tree) => {
+    const bottom = (...buttons) => h(RN.View, { key: "zeno-buttons", pointerEvents: "box-none", style: { position: "absolute", bottom: 24, left: 0, right: 0, alignItems: "center", gap: 12 } }, ...buttons);
+
+    /** The tile with the preview in place of its texts, and a button to hide it. The small tile has no buttons. */
+    const withPreview = (tree, hidden) => {
       if (!React.isValidElement(tree)) return tree;
       const button = findButton(tree);
-      const children = [h(Preview, { key: "zeno-preview" })];
-      if (button) children.push(h(RN.View, { key: "zeno-button", style: { position: "absolute", bottom: 24, left: 0, right: 0, alignItems: "center" } }, button));
-      return React.cloneElement(tree, undefined, ...children);
+      // Same look as Discord's own button
+      const toggle = button && React.cloneElement(button, {
+        key: "zeno-toggle",
+        text: hidden ? "Show preview" : "Hide preview",
+        onPress: () => { jsonStorage.set({ hidden: !hidden }); },
+      });
+      if (hidden) return button ? React.cloneElement(tree, undefined, ...[].concat(tree.props.children), bottom(toggle)) : tree;
+      return React.cloneElement(tree, undefined, h(Preview, { key: "zeno-preview" }), button && bottom(toggle, button));
     };
 
     function Tile({ Original, props }) {
       // Discord's own tile stays until there is an image to show.
       const [ready, setReady] = React.useState(false);
+      const [hidden, setHidden] = React.useState(isHidden);
+      React.useEffect(() => jsonStorage.subscribe(() => setHidden(isHidden())), []);
       React.useEffect(() => {
+        if (hidden) return setReady(false);
         if (ready) return;
         let mounted = true;
         const ask = () => native("ready").then((yes) => { if (mounted && yes) setReady(true); }, () => {});
         ask();
         const timer = setInterval(ask, 1000);
         return () => { mounted = false; clearInterval(timer); };
-      }, [ready]);
+      }, [ready, hidden]);
       const tree = Original(props);
-      if (!alive || !ready) return tree;
-      return withPreview(tree);
+      return alive && (hidden || ready) ? withPreview(tree, hidden) : tree;
     }
 
     // The tile isn't exported, so it's swapped where React creates it.

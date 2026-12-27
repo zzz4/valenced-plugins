@@ -42,6 +42,7 @@ final class Preview extends Drawable {
         boolean sideways = rotation % 180 != 0;
         float w = sideways ? bitmap.getHeight() : bitmap.getWidth(), h = sideways ? bitmap.getWidth() : bitmap.getHeight();
         float scale = Math.min(bounds.width() / w, bounds.height() / h);
+        if (!shown.beside && StreamPreview.fillsScreen()) scale *= 0.8f;
         Matrix matrix = new Matrix();
         matrix.postTranslate(-bitmap.getWidth() / 2f, -bitmap.getHeight() / 2f);
         matrix.postRotate(rotation);
