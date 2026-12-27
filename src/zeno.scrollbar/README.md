@@ -19,7 +19,7 @@ Drag the bar on the right. In chats, a bubble shows the date of the messages you
 | **Smooth scroll** | The chat glides to where you drag, instead of sticking to your finger | Off |
 | **Motion blur** | Slightly blurs fast smooth scrolls (Android 12 or newer) | On |
 | **Always visible** | Keeps the bar on screen, dimmed when you don't scroll | On |
-| **Touch area** | Makes the bar easier or harder to grab, from Tiny to Large | Normal |
+| **Touch area** | Makes the bar easier or harder to grab, from Tiny to Large | Small |
 
 ## Good to know
 

@@ -10,7 +10,11 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Moves the chat list by pixels, once per screen frame. Discord's own command only knows whole messages,
@@ -19,6 +23,7 @@ import java.lang.reflect.Method;
  * Positions are counted in rows from the newest message to the top of the screen: loading older messages
  * doesn't change them. The list is a RecyclerView whose methods R8 renamed, so only the ones it
  * overrides from Android are used: scrollBy, onTouchEvent and onInitializeAccessibilityEvent.
+ * If the last one says nothing, the row numbers are read from the rows themselves.
  */
 final class Glide implements Choreographer.FrameCallback {
     private static final double TAU = 70; // ms: a smooth scroll covers 63% of the way in this time
@@ -32,6 +37,7 @@ final class Glide implements Choreographer.FrameCallback {
     private volatile double wanted; // rows to move since the grab, towards older messages
     private volatile boolean moved, failed = true;
     private volatile double origin = Double.NaN, now, span = 1;
+    private volatile boolean atTop, atBottom;
 
     // Main thread only
     private ViewGroup list;
@@ -43,7 +49,12 @@ final class Glide implements Choreographer.FrameCallback {
     private int blurred;
     private double blurRadius;
 
+    // How a row knows its number: row.getLayoutParams().holder.number. Found once, as the names are scrambled.
+    private Field holder, number;
+    private static final int NO_COUNT = 1000000; // the rows don't know how many they are
+
     private int frames, slow, longest;
+    private volatile String found = "never grabbed"; // for the debug report
 
     /** From the JS thread, before grab gets its turn on the main thread. */
     void expect() {
@@ -52,14 +63,19 @@ final class Glide implements Choreographer.FrameCallback {
         origin = Double.NaN;
     }
 
-    void grab(View root, boolean smooth, boolean blur) {
+    /** @param window where to look for the chat when root isn't it */
+    void grab(View root, View window, boolean smooth, boolean blur) {
         stop();
         this.smooth = smooth;
         this.blur = blur;
         held = true;
         misses = 0;
-        list = findList(root);
-        if (list == null || !read()) {
+        list = findList(root, false);
+        if (list == null) list = findList(window, true);
+        boolean readable = list != null && read();
+        found = "root=" + name(root) + " list=" + name(list) + " rows=" + (list == null ? 0 : list.getChildCount())
+                + (readable ? " at=" + from + "-" + to + "/" + count + " reversed=" + reversed : " unreadable " + describe());
+        if (!readable) {
             failed = true;
             return;
         }
@@ -84,7 +100,8 @@ final class Glide implements Choreographer.FrameCallback {
     /** From the JS thread: how far the list still is, in screens, positive towards older messages. */
     double away() {
         double origin = this.origin;
-        return Double.isNaN(origin) ? 0 : (target(origin) - now) / Math.max(1, span);
+        double away = Double.isNaN(origin) ? 0 : (target(origin) - now) / Math.max(1, span);
+        return (away > 0 ? atTop : atBottom) ? 0 : away;
     }
 
     void drop() {
@@ -101,7 +118,7 @@ final class Glide implements Choreographer.FrameCallback {
     }
 
     String stats() {
-        String out = "frames=" + frames + " slow=" + slow + " longest=" + longest + "ms failed=" + failed;
+        String out = "frames=" + frames + " slow=" + slow + " longest=" + longest + "ms failed=" + failed + " " + found;
         frames = slow = longest = 0;
         return out;
     }
@@ -134,25 +151,24 @@ final class Glide implements Choreographer.FrameCallback {
             return;
         }
         misses = 0;
-        // Newer messages came in below: same place on screen, other count
-        if (count != rows) origin += now - before;
+        // Newer messages came in below: same place on screen, other count.
+        // Without a count, a leap that nobody asked for says the same.
+        if (count != rows || count == NO_COUNT && farSince == 0 && Math.abs(now - before) > 0.5) origin += now - before;
 
         double target = target(origin), distance = pixelsTo(target);
         double screens = Math.abs(target - now) / Math.max(1, span);
         if (screens <= FAR) farSince = 0;
         else if (farSince == 0) farSince = nanos;
-        boolean waiting = farSince != 0 && (nanos - farSince) / 1000000 < JUMP_MS;
+        boolean stuck = !list.canScrollVertically(distance > 0 ? 1 : -1);
+        boolean waiting = !stuck && farSince != 0 && (nanos - farSince) / 1000000 < JUMP_MS;
 
         int step = 0;
-        boolean stuck = false;
-        if (!waiting && Math.abs(distance) >= 0.5) {
+        if (!waiting && !stuck && Math.abs(distance) >= 0.5) {
             double part = smooth ? distance * (1 - Math.exp(-dt / TAU)) : distance;
             double limit = 1.5 * list.getHeight();
             step = (int) Math.round(Math.max(-limit, Math.min(limit, part)));
             if (step == 0) step = distance > 0 ? 1 : -1;
-            stuck = !list.canScrollVertically(step);
-            if (!stuck) list.scrollBy(0, step);
-            else step = 0;
+            list.scrollBy(0, step);
             // Read again: the distance was an estimate if that row wasn't laid out yet
             distance = read() ? pixelsTo(target) : distance - step;
         }
@@ -184,7 +200,8 @@ final class Glide implements Choreographer.FrameCallback {
         list.onInitializeAccessibilityEvent(event);
         int total = event.getItemCount(), a = event.getFromIndex(), b = event.getToIndex();
         event.recycle();
-        if (total <= 0 || a < 0 || b < a) return false;
+        boolean silent = total <= 0 || a < 0 || b < a;
+        if (silent && !findNumber()) return false;
 
         int top = list.getPaddingTop(), bottom = list.getHeight() - list.getPaddingBottom();
         int one = -1, other = -1;
@@ -195,12 +212,20 @@ final class Glide implements Choreographer.FrameCallback {
             other = i;
         }
         if (one < 0) return false;
+        if (silent) {
+            a = numberOf(list.getChildAt(one));
+            b = numberOf(list.getChildAt(other));
+            if (a < 0 || b - a != other - one) return false;
+            total = NO_COUNT;
+        }
         reversed = n > 1 && list.getChildAt(0).getTop() > list.getChildAt(n - 1).getTop();
         // The list also counts a row of which only the margin shows, at the top edge
         if (b - a > other - one) {
             if (!reversed && list.getChildAt(one).getTop() > top) a++;
             else if (reversed && list.getChildAt(other).getTop() > top) b--;
         }
+        atTop = !list.canScrollVertically(-1);
+        atBottom = !list.canScrollVertically(1);
         count = total;
         first = one;
         last = other;
@@ -237,18 +262,87 @@ final class Glide implements Choreographer.FrameCallback {
         return child.getTop() + part * child.getHeight() - list.getPaddingTop();
     }
 
-    /** The view with this tag, or the first list in it. */
-    private static ViewGroup findList(View view) {
-        if (!(view instanceof ViewGroup)) return null;
-        ViewGroup group = (ViewGroup) view;
+    /** Finds the number each row holds: the one that goes up by one from a row to the next. */
+    private boolean findNumber() {
+        int n = list.getChildCount();
+        if (number != null) return true;
+        if (n < 3) return false;
         try {
-            if (group.getClass().getMethod("scrollBy", int.class, int.class).getDeclaringClass() != View.class
-                    && (group.canScrollVertically(1) || group.canScrollVertically(-1))) return group;
+            for (Field outer : fields(list.getChildAt(0).getLayoutParams().getClass())) {
+                if (outer.getType().isPrimitive() || outer.getType().getName().startsWith("android.")) continue;
+                outer.setAccessible(true);
+                for (Field inner : fields(outer.getType())) {
+                    if (inner.getType() != int.class) continue;
+                    inner.setAccessible(true);
+                    holder = outer;
+                    number = inner;
+                    boolean follows = numberOf(list.getChildAt(0)) >= 0;
+                    for (int i = 1; i < n && follows; i++)
+                        follows = numberOf(list.getChildAt(i)) == numberOf(list.getChildAt(i - 1)) + 1;
+                    if (follows) return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            // Not a list whose rows know their number
+        }
+        holder = number = null;
+        return false;
+    }
+
+    private static List<Field> fields(Class<?> type) {
+        List<Field> all = new ArrayList<>();
+        for (; type != null && type != Object.class && !type.getName().startsWith("android."); type = type.getSuperclass())
+            for (Field field : type.getDeclaredFields()) if (!Modifier.isStatic(field.getModifiers())) all.add(field);
+        return all;
+    }
+
+    private int numberOf(View row) {
+        try {
+            Object value = holder.get(row.getLayoutParams());
+            return value == null ? -1 : number.getInt(value);
+        } catch (IllegalAccessException | IllegalArgumentException e) {
+            return -1;
+        }
+    }
+
+    private static String name(Object value) { return value == null ? "none" : value.getClass().getName(); }
+
+    private String describe() {
+        if (list == null || list.getChildCount() == 0) return "";
+        View row = list.getChildAt(0);
+        StringBuilder out = new StringBuilder("row=" + name(row) + " params=" + name(row.getLayoutParams()) + " fields=");
+        for (Field field : fields(row.getLayoutParams().getClass())) {
+            out.append(field.getType().getName()).append(' ');
+            for (Field inner : fields(field.getType())) out.append(inner.getType().getSimpleName()).append(',');
+        }
+        AccessibilityEvent event = AccessibilityEvent.obtain();
+        list.onInitializeAccessibilityEvent(event);
+        return out.append(" event=" + event.getFromIndex() + "-" + event.getToIndex() + "/" + event.getItemCount()
+                + " size=" + list.getWidth() + "x" + list.getHeight() + " first=" + row.getTop() + "-" + row.getBottom()).toString();
+    }
+
+    private static boolean isList(ViewGroup group) {
+        try {
+            return group.getClass().getMethod("scrollBy", int.class, int.class).getDeclaringClass() != View.class
+                    && (group.canScrollVertically(1) || group.canScrollVertically(-1));
         } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
+    /** The view with this tag, or the first list in it. In the whole window, only a visible one with messages. */
+    private static ViewGroup findList(View view, boolean chatOnly) {
+        if (!(view instanceof ViewGroup) || chatOnly && !view.isShown()) return null;
+        ViewGroup group = (ViewGroup) view;
+        if (isList(group)) {
+            if (!chatOnly) return group;
+            for (int i = 0; i < group.getChildCount(); i++)
+                if (group.getChildAt(i).getClass().getName().startsWith("com.discord.chat.")) return group;
             return null;
         }
-        for (int i = 0; i < group.getChildCount(); i++) {
-            ViewGroup found = findList(group.getChildAt(i));
+        // The chat in front is drawn last
+        for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            ViewGroup found = findList(group.getChildAt(i), chatOnly);
             if (found != null) return found;
         }
         return null;

@@ -18,8 +18,8 @@ const CFG = {
   minView: 140,
   chatBottom: 80,
   chatTopGap: 14,
-  hitW: 46,
-  hitPad: 4,
+  hitW: 26,
+  hitPad: 0,
   dmTop: 90,
   dmBottom: 8,
   guildTopPx: 135 + 72,
@@ -254,11 +254,11 @@ function startPlugin() {
   const QUIET = 400; // how long Discord's own scrolls are ignored after ours
   // plugin.jar moves the chat by pixels, Discord's command only knows whole messages.
   // Null where it isn't there (iOS) or didn't find the list: the command is used then.
-  let nativeOk = true;
+  let nativeOk = true, nativeError = null;
   const nativeChat = (name, ...args) => {
     if (!nativeOk) return null;
     try { return valenced.modules.native.callNativeMethodSync("zeno.scrollbar." + name, args); }
-    catch (e) { nativeOk = false; return null; }
+    catch (e) { nativeOk = false; nativeError = String(e).slice(0, 300); return null; }
   };
   const chatTag = () => {
     if (typeof chatRef === "number") return chatRef;
@@ -1020,9 +1020,10 @@ function startPlugin() {
         s.start = s.exact;
         s.hold = 0;
         findCommands();
-        const tag = commands ? chatTag() : null;
-        if (typeof tag === "number") nativeChat("grab", tag, CFG.animated, CFG.animated && CFG.blur);
-        s.px = typeof tag === "number" && nativeOk;
+        const tag = chatTag();
+        // Without a tag, plugin.jar looks for the chat on screen
+        nativeChat("grab", typeof tag === "number" ? tag : -1, CFG.animated, CFG.animated && CFG.blur);
+        s.px = nativeOk;
         if (l.length) showDate(l, Math.round(s.exact), total());
       };
 
@@ -1336,7 +1337,8 @@ function startPlugin() {
       membres: Boolean(UsersFastList),
       hauteurs: Boolean(rowHook && sectionHook),
       cible: CFG.target,
-      natif: nativeChat("stats"),
+      natif: nativeChat("stats") ?? nativeError,
+      tag: chatTag(),
       barres: Array.from(grips).filter((m) => m.on).length,
       decalage: biasKnown ? Number(bias.toFixed(1)) : null,
     }),
@@ -1368,7 +1370,8 @@ function leftSlop(w) {
   return Math.max(0, Math.min(8, Math.round((w - 10) / 4.5)));
 }
 
-const HIT_DEFAULTS = { hitW: 46, hitPad: 4 };
+const HIT_DEFAULTS = { hitW: 26, hitPad: 0 };
+const OLD_HIT = { hitW: 46, hitPad: 4 };
 const HIT_PRESETS = [
   { label: "Tiny", hitW: 10, hitPad: 0 },
   { label: "Small", hitW: 26, hitPad: 0 },
@@ -1381,7 +1384,7 @@ const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
 // Debug report: records which lists get rendered for 20s, then copies the result.
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
 const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
 
@@ -1629,7 +1632,7 @@ function Settings({ api }) {
 }
 
 exports.default = plugin({
-  jsonStorage: { load: true, default: { smoothScroll: false, motionBlur: true, alwaysShow: true, hitW: 46, hitPad: 4 } },
+  jsonStorage: { load: true, default: { smoothScroll: false, motionBlur: true, alwaysShow: true, ...HIT_DEFAULTS, smallByDefault: true } },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage, plugin: self }) {
     if (self.startedLate) self.requireReload();
@@ -1648,7 +1651,14 @@ exports.default = plugin({
     };
     apply();
     cleanup(jsonStorage.subscribe(apply));
-    jsonStorage.get().then(apply).catch(() => {});
+    jsonStorage.get().then(() => {
+      const c = jsonStorage.cache || {};
+      // Valenced saves the defaults, so whoever never chose a size still has the old one.
+      if (!c.smallByDefault) {
+        const old = c.hitW === OLD_HIT.hitW && c.hitPad === OLD_HIT.hitPad;
+        return jsonStorage.set({ ...(old ? HIT_DEFAULTS : {}), smallByDefault: true });
+      }
+    }).then(apply).catch(() => {});
     startPlugin();
     cleanup(onUnload);
     cleanup(() => { if (DBG.stop) DBG.stop(); DBG.status = "idle"; });

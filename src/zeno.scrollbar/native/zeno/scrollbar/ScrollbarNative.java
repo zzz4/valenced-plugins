@@ -33,7 +33,7 @@ public final class ScrollbarNative {
                         final int tag = ((Number) args.get(0)).intValue();
                         final boolean smooth = (Boolean) args.get(1), blur = (Boolean) args.get(2);
                         glide.expect();
-                        main.post(new Runnable() { @Override public void run() { glide.grab(find(tag), smooth, blur); } });
+                        main.post(new Runnable() { @Override public void run() { glide.grab(find(tag), find(android.R.id.content), smooth, blur); } });
                         return null;
                     }
                 });
