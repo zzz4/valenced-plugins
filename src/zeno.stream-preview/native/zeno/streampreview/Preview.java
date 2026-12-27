@@ -48,27 +48,40 @@ final class Preview extends Drawable {
         boolean sideways = rotation % 180 != 0;
         float w = sideways ? bitmap.getHeight() : bitmap.getWidth(), h = sideways ? bitmap.getWidth() : bitmap.getHeight();
         float scale = Math.min(bounds.width() / w, bounds.height() / h);
+        float dp = StreamPreview.density(), x = bounds.exactCenterX(), y = bounds.exactCenterY();
+        // In full size it would only repeat itself until it is black. Smaller, between the header and the button, it is a mirror.
+        boolean mirror = StreamPreview.filmsItself();
+        if (mirror) {
+            scale *= 0.62f;
+            y -= 0.02f * bounds.height();
+        }
         Matrix matrix = new Matrix();
         matrix.postTranslate(-bitmap.getWidth() / 2f, -bitmap.getHeight() / 2f);
         matrix.postRotate(rotation);
         matrix.postScale(scale, scale);
-        matrix.postTranslate(bounds.exactCenterX(), bounds.exactCenterY());
+        matrix.postTranslate(x, y);
         canvas.drawBitmap(bitmap, matrix, paint);
+        if (mirror) {
+            Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            edge.setStyle(Paint.Style.STROKE);
+            edge.setStrokeWidth(1.5f * dp);
+            edge.setColor(0x66ffffff);
+            canvas.drawRect(x - w * scale / 2, y - h * scale / 2, x + w * scale / 2, y + h * scale / 2, edge);
+        }
         // Else a still image looks like a bug. Not on the thumbnails.
-        float dp = StreamPreview.density();
         if (bounds.width() <= 240 * dp || !StreamPreview.paused()) return;
         long left = since + PAUSED_MS - SystemClock.uptimeMillis();
         if (left <= 0) label(canvas, bounds, dp);
         else StreamPreview.redrawIn(left);
     }
 
-    /** At the top, under the call's header in full screen. */
+    /** At the top, under the call's header when the tile is tall. */
     private void label(Canvas canvas, Rect bounds, float dp) {
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
         text.setTextSize(13 * dp);
         text.setTextAlign(Paint.Align.CENTER);
         text.setTypeface(Typeface.DEFAULT_BOLD);
-        float x = bounds.exactCenterX(), y = bounds.top + (StreamPreview.fillsScreen() ? 120 : 26) * dp;
+        float x = bounds.exactCenterX(), y = bounds.top + (bounds.height() > 500 * dp ? 120 : 26) * dp;
         float half = text.measureText("Paused") / 2 + 12 * dp;
         text.setColor(0xb3000000);
         canvas.drawRoundRect(new RectF(x - half, y - 14 * dp, x + half, y + 14 * dp), 14 * dp, 14 * dp, text);

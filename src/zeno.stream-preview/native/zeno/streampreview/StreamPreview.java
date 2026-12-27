@@ -36,8 +36,7 @@ public final class StreamPreview {
     private static volatile WeakReference<Activity> activity = new WeakReference<>(null);
     private static volatile WeakReference<View> view = new WeakReference<>(null);
     private static final ArrayDeque<Frame> frames = new ArrayDeque<>(); // taken outside Discord: the last three, oldest first
-    private static volatile Frame own, still; // taken while Discord is in front, and the last one with the tile not moving
-    private static Rect lastPlace;
+    private static volatile Frame own; // taken while Discord is in front
     private static volatile boolean nudged;
     private static volatile boolean watching = true;
     private static volatile int session;
@@ -130,7 +129,7 @@ public final class StreamPreview {
         }
         @Override public void onActivityStarted(Activity value) { if (mine(value)) { started = true; settle(); } }
         @Override public void onActivityResumed(Activity value) { if (mine(value)) settle(); } // back from picture in picture
-        @Override public void onActivityStopped(Activity value) { if (value == activity.get()) { started = false; own = still = null; } }
+        @Override public void onActivityStopped(Activity value) { if (value == activity.get()) { started = false; own = null; } }
         @Override public void onActivityPaused(Activity value) {}
         @Override public void onActivityCreated(Activity value, Bundle state) {}
         @Override public void onActivitySaveInstanceState(Activity value, Bundle state) {}
@@ -151,20 +150,21 @@ public final class StreamPreview {
         }
     }
 
-    /**
-     * Live, unless the tile fills the shared screen: the only thing left to film is then the tile itself, which ends up black.
-     * It shows what was on screen before it grew, or the last app.
-     */
+    /** Live, or else the last app. */
     static Frame best() {
-        Frame app, live = own, before = still;
-        synchronized (frames) { app = frames.peekLast(); }
-        if (live == null) return app;
-        if (live.beside || !fillsScreen()) return live;
-        return before != null ? before : app != null ? app : live;
+        Frame live = own;
+        if (live != null) return live;
+        synchronized (frames) { return frames.peekLast(); }
     }
 
-    /** Nothing new comes: Discord covers what it should film. */
-    static boolean paused() { return best() != own; }
+    /** Nothing new comes: Discord covers the shared app. */
+    static boolean paused() { return own == null && best() != null; }
+
+    /** The preview is on the screen it films, and fills it. */
+    static boolean filmsItself() {
+        Frame live = own;
+        return live != null && !live.beside && fillsScreen();
+    }
 
     /** Where the preview is on the screen, null if it isn't. */
     private static Rect place() {
@@ -183,7 +183,7 @@ public final class StreamPreview {
         return size;
     }
 
-    static boolean fillsScreen() {
+    private static boolean fillsScreen() {
         Rect rect = place();
         if (rect == null) return false;
         Point screen = screen();
@@ -220,21 +220,15 @@ public final class StreamPreview {
         }
         lastCopy = now;
         try {
-            boolean one = false, calm = false;
+            boolean one = false;
             if (front) {
                 if (activity.get() == null) return;
                 int w = Frame.size(videoFrame, "getRotatedWidth"), h = Frame.size(videoFrame, "getRotatedHeight");
                 Point screen = screen();
                 one = !sameShape(w, h, screen.x, screen.y); // one app next to Discord, but the first frames have a default size
-                if (one ? now - captureStart < 3000 : (w > h) != (screen.x > screen.y) || fillsScreen()) {
-                    main.post(new Runnable() { @Override public void run() { showBest(); } });
-                    return;
-                }
-                Rect place = place();
-                calm = place == null ? lastPlace == null : place.equals(lastPlace);
-                lastPlace = place;
+                if (one ? now - captureStart < 3000 : (w > h) != (screen.x > screen.y)) return;
             }
-            final boolean beside = one, unmoved = calm;
+            final boolean beside = one;
             final int mine = session;
             final Frame.Raw raw = Frame.grab(videoFrame, LONGEST);
             busy = true;
@@ -244,7 +238,7 @@ public final class StreamPreview {
                         Frame frame = raw.convert();
                         frame.time = now;
                         frame.beside = beside;
-                        if (mine == session && front == inFront()) keep(frame, front, unmoved);
+                        if (mine == session && front == inFront()) keep(frame, front);
                     } catch (Throwable e) {
                         failed(e, now);
                     } finally {
@@ -279,13 +273,12 @@ public final class StreamPreview {
         Log.w("StreamPreview", e);
     }
 
-    private static void keep(Frame frame, boolean front, boolean unmoved) {
+    private static void keep(Frame frame, boolean front) {
         if (front) {
             own = frame;
-            if (unmoved) still = frame;
             main.post(new Runnable() { @Override public void run() { showBest(); } });
         } else {
-            own = still = null;
+            own = null;
             synchronized (frames) {
                 frames.addLast(frame);
                 if (frames.size() > 3) frames.removeFirst();
@@ -295,7 +288,7 @@ public final class StreamPreview {
 
     private static void stopped() {
         session++;
-        own = still = null;
+        own = null;
         synchronized (frames) { frames.clear(); }
         main.post(new Runnable() { @Override public void run() { preview.clear(); } });
     }
