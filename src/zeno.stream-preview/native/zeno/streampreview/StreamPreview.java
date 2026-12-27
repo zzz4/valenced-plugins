@@ -137,6 +137,11 @@ public final class StreamPreview {
         @Override public void onActivityDestroyed(Activity value) {}
     };
 
+    static float density() {
+        Activity current = activity.get();
+        return current == null ? 1 : current.getResources().getDisplayMetrics().density;
+    }
+
     static boolean pictureInPicture() {
         try {
             Activity current = activity.get();
@@ -158,6 +163,9 @@ public final class StreamPreview {
         return before != null ? before : app != null ? app : live;
     }
 
+    /** Nothing new comes: Discord covers what it should film. */
+    static boolean paused() { return best() != own; }
+
     /** Where the preview is on the screen, null if it isn't. */
     private static Rect place() {
         View target = view.get();
@@ -175,7 +183,7 @@ public final class StreamPreview {
         return size;
     }
 
-    private static boolean fillsScreen() {
+    static boolean fillsScreen() {
         Rect rect = place();
         if (rect == null) return false;
         Point screen = screen();
@@ -247,6 +255,11 @@ public final class StreamPreview {
         } catch (Throwable e) {
             failed(e, now);
         }
+    }
+
+    /** Later, so a preview that is about to be live again doesn't blink. */
+    static void redrawIn(long ms) {
+        main.postDelayed(new Runnable() { @Override public void run() { preview.invalidateSelf(); } }, ms);
     }
 
     /** Frames only come when the screen changes, so a skipped one may be the last: draw again to get another. */

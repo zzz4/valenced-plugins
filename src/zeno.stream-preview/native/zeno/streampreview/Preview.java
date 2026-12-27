@@ -7,7 +7,10 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import java.util.Arrays;
 
 /** The last image of the stream, fitted in the view it is the foreground of. */
@@ -15,6 +18,8 @@ final class Preview extends Drawable {
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private Bitmap bitmap;
     private Frame shown;
+    private static final long PAUSED_MS = 1000;
+    private long since;
     private int rotation;
 
     /** On the main thread. */
@@ -22,6 +27,7 @@ final class Preview extends Drawable {
         // Drawing changes the shared screen, which gives a new frame: the same image must not be drawn again
         if (shown != null && (shown == frame || Arrays.equals(shown.pixels, frame.pixels) && shown.width == frame.width)) return;
         shown = frame;
+        since = SystemClock.uptimeMillis();
         if (bitmap == null || bitmap.getWidth() != frame.width || bitmap.getHeight() != frame.height) {
             bitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888);
         }
@@ -48,6 +54,26 @@ final class Preview extends Drawable {
         matrix.postScale(scale, scale);
         matrix.postTranslate(bounds.exactCenterX(), bounds.exactCenterY());
         canvas.drawBitmap(bitmap, matrix, paint);
+        // Else a still image looks like a bug. Not on the thumbnails.
+        float dp = StreamPreview.density();
+        if (bounds.width() <= 240 * dp || !StreamPreview.paused()) return;
+        long left = since + PAUSED_MS - SystemClock.uptimeMillis();
+        if (left <= 0) label(canvas, bounds, dp);
+        else StreamPreview.redrawIn(left);
+    }
+
+    /** At the top, under the call's header in full screen. */
+    private void label(Canvas canvas, Rect bounds, float dp) {
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        text.setTextSize(13 * dp);
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setTypeface(Typeface.DEFAULT_BOLD);
+        float x = bounds.exactCenterX(), y = bounds.top + (StreamPreview.fillsScreen() ? 120 : 26) * dp;
+        float half = text.measureText("Paused") / 2 + 12 * dp;
+        text.setColor(0xb3000000);
+        canvas.drawRoundRect(new RectF(x - half, y - 14 * dp, x + half, y + 14 * dp), 14 * dp, 14 * dp, text);
+        text.setColor(0xffffffff);
+        canvas.drawText("Paused", x, y + 4.7f * dp, text);
     }
 
     @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
