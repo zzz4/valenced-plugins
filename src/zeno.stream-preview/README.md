@@ -10,12 +10,12 @@ Shows what you're streaming, instead of the black "You're sharing your screen!" 
 
 ## How to use
 
-Share your screen in a voice channel: the preview shows up in your stream's tile. Open the tile in full screen and tap **Hide preview** to get Discord's tile back. Your choice is remembered.
+Share your screen in a voice channel: the preview shows up in your stream's tile. Tap the eye at the top of the tile to hide it. Your choice is remembered.
 
 ## Good to know
 
 - To watch an app live, share only that app and open it in split screen with Discord.
-- When you share the whole screen, the tile shows Discord itself while you're on it, like a mirror.
+- When you share the whole screen, the tile shows Discord itself while you're on it, like a mirror. In full screen it stays on what was there before, as there is nothing else left to show.
 - The preview is as sharp as the stream, up to 1440 pixels on the long side.
 - Android only. The images come from the stream itself and stay on your phone, read by `plugin.jar`, built from [`native`](native) with `native/build.sh`.
 

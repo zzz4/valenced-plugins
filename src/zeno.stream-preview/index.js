@@ -35,20 +35,40 @@ exports.default = plugin({
       return null;
     };
 
-    const bottom = (...buttons) => h(RN.View, { key: "zeno-buttons", pointerEvents: "box-none", style: { position: "absolute", bottom: 24, left: 0, right: 0, alignItems: "center", gap: 12 } }, ...buttons);
+    const gestures = (() => {
+      const { lookupModules, filters } = valenced.modules.finders;
+      for (const [m] of lookupModules(filters.withProps("Gesture", "GestureDetector"))) if (m?.Gesture?.Tap && m.GestureDetector) return m;
+      return null;
+    })();
 
-    /** The tile with the preview in place of its texts, and a button to hide it. The small tile has no buttons. */
+    /** Hides or shows the preview. Next to Discord's cross, or under its header in full screen. */
+    function Eye({ hidden, big }) {
+      const [wide, setWide] = React.useState(false);
+      const toggle = () => { jsonStorage.set({ hidden: !isHidden() }); };
+      // The tile itself opens full screen when tapped: only a gesture inside it goes first.
+      const tap = React.useMemo(() => gestures?.Gesture.Tap().runOnJS(true).onEnd((_, ok) => { if (ok !== false) toggle(); }), []);
+      const icon = valenced.assets.getAssetIdByName(hidden ? "EyeSlashIcon" : "EyeIcon", "png") ?? valenced.assets.getAssetIdByName("ic_eye", "png");
+      const props = {
+        collapsable: false,
+        accessible: true,
+        accessibilityRole: "button",
+        accessibilityLabel: hidden ? "Show preview" : "Hide preview",
+        style: { position: "absolute", top: big ? 96 : 2, left: big ? 4 : 42, width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+      };
+      const image = h(RN.Image, { source: icon, style: { width: 24, height: 24, tintColor: "#fff", opacity: hidden ? 0.6 : 1 } });
+      return h(RN.View, { pointerEvents: "box-none", onLayout: (e) => setWide(e.nativeEvent.layout.width > 240), style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } },
+        // Not on the thumbnails
+        !wide ? null : tap ? h(gestures.GestureDetector, { gesture: tap }, h(RN.View, { ...props, onAccessibilityTap: toggle }, image)) : h(RN.Pressable, { ...props, onPress: toggle }, image));
+    }
+
+    /** The tile with the preview in place of its texts. In full screen, its button stays, above the call's bar. */
     const withPreview = (tree, hidden) => {
       if (!React.isValidElement(tree)) return tree;
       const button = findButton(tree);
-      // Same look as Discord's own button
-      const toggle = button && React.cloneElement(button, {
-        key: "zeno-toggle",
-        text: hidden ? "Show preview" : "Hide preview",
-        onPress: () => { jsonStorage.set({ hidden: !hidden }); },
-      });
-      if (hidden) return button ? React.cloneElement(tree, undefined, ...[].concat(tree.props.children), bottom(toggle)) : tree;
-      return React.cloneElement(tree, undefined, h(Preview, { key: "zeno-preview" }), button && bottom(toggle, button));
+      const eye = h(Eye, { key: "zeno-eye", hidden, big: Boolean(button) });
+      if (hidden) return React.cloneElement(tree, undefined, ...[].concat(tree.props.children), eye);
+      return React.cloneElement(tree, undefined, h(Preview, { key: "zeno-preview" }),
+        button && h(RN.View, { key: "zeno-button", pointerEvents: "box-none", style: { position: "absolute", bottom: 128, left: 0, right: 0, alignItems: "center" } }, button), eye);
     };
 
     function Tile({ Original, props }) {

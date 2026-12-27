@@ -321,13 +321,13 @@
       "description": "Shows what you're streaming instead of the black tile.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.1"
+        "latest": "1.0.2"
       },
       "versions": {
-        "1.0.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.1.zip",
-          "sha256": "00a983778bff1d2572c4d6c917ae6edd5c9d7a0de712b9142b33c559007d9be4",
-          "size": 12865,
+        "1.0.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.2.zip",
+          "sha256": "842a5789a4d263f800cc9b00ba215f20dcfdfdf001f0beb18a5abe91f4ac8636",
+          "size": 13937,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
