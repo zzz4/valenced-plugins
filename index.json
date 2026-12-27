@@ -318,16 +318,16 @@
     },
     "zeno.stream-preview": {
       "name": "Stream Preview",
-      "description": "Shows what you're streaming instead of the black tile.",
+      "description": "Shows what you're streaming, and keeps previews of other streams fresh.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.4"
+        "latest": "1.0.5"
       },
       "versions": {
-        "1.0.4": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.4.zip",
-          "sha256": "00f687cebd03c55f1248b8e400cefaea402c2d80369e34bcbadbbb40bf924c06",
-          "size": 14859,
+        "1.0.5": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.5.zip",
+          "sha256": "e6bfa56adb84ec2c7bc5349ce3160d875b47ba7a45c6138ac55a8c4199c915a4",
+          "size": 16360,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.stream-preview",
   "name": "Stream Preview",
-  "description": "Shows what you're streaming instead of the black tile.",
+  "description": "Shows what you're streaming, and keeps previews of other streams fresh.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "ScreenIcon",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"
