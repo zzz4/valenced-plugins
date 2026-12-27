@@ -2,6 +2,7 @@
 const CFG = {
   debug: false,
   animated: false,
+  blur: true,
   smoothRows: 25,
   smoothInterval: 80,
   target: "ChatInputGuardWrapper",
@@ -249,7 +250,25 @@ function startPlugin() {
   let lastNativeAt = 0, shown = true, overlap = false;
   // How many rows below the top of the chat a requested row lands (the chat runs under its header).
   let bias = 1.6, biasKnown = false;
+  const GLIDE = 400; // how long a smooth scroll takes to settle once the thumb is released
   const QUIET = 400; // how long Discord's own scrolls are ignored after ours
+  // plugin.jar moves the chat by pixels, Discord's command only knows whole messages.
+  // Null where it isn't there (iOS) or didn't find the list: the command is used then.
+  let nativeOk = true;
+  const nativeChat = (name, ...args) => {
+    if (!nativeOk) return null;
+    try { return valenced.modules.native.callNativeMethodSync("zeno.scrollbar." + name, args); }
+    catch (e) { nativeOk = false; return null; }
+  };
+  const chatTag = () => {
+    if (typeof chatRef === "number") return chatRef;
+    const tag = chatRef && (chatRef.__nativeTag ?? chatRef._nativeTag);
+    if (typeof tag === "number") return tag;
+    try { return RN.findNodeHandle(chatRef); } catch (e) { return null; }
+  };
+  const NEAR = 2.5; // screens plugin.jar covers on its own, same as FAR in Glide.java
+  // Discord's own animation, only when plugin.jar isn't the one that glides
+  const animated = () => CFG.animated && !(barState && barState.px);
   const cancelScroll = () => {
     if (frame != null) { cancelAnimationFrame(frame); frame = null; }
     if (smoothTimer != null) { clearTimeout(smoothTimer); smoothTimer = null; }
@@ -269,16 +288,16 @@ function startPlugin() {
     frame = null;
     if (!alive || !commands || !chatRef || nextRow === lastRow) return;
     const dist = lastRow != null ? Math.abs(nextRow - lastRow) : Infinity;
-    dispatch(CFG.animated && dist <= CFG.smoothRows);
+    dispatch(animated() && dist <= CFG.smoothRows);
   };
   const scrolled = () => {
     shown = true;
-    if (!CFG.animated && smoothTimer != null) send(nextRow, true);
+    if (!animated() && smoothTimer != null) send(nextRow, true);
   };
   const send = (row, forceNow) => {
     if (!commands || !chatRef) return;
     nextRow = Math.max(0, Math.round(row));
-    if (!CFG.animated) {
+    if (!animated()) {
       cancelScroll();
       if (nextRow === lastRow) return;
       const wait = shown ? 0 : 32 - (Date.now() - lastNativeAt);
@@ -311,7 +330,7 @@ function startPlugin() {
         smoothTimer = null;
         if (!alive || !commands || !chatRef || nextRow === lastRow) return;
         const d = lastRow != null ? Math.abs(nextRow - lastRow) : Infinity;
-        dispatch(CFG.animated && d <= CFG.smoothRows);
+        dispatch(animated() && d <= CFG.smoothRows);
       }, wait);
     }
   };
@@ -831,7 +850,7 @@ function startPlugin() {
     const s = React.useRef({
       cid: null, row: null, rows: 0, rowsFor: 0, first: null, top: null, oldest: null, inverted: false,
       fetching: false, last: 0, sig: "", span: 0, dspan: 0, avg: 0, dateId: null,
-      anchorFrac: 1, anchorRow: 0, exact: 0, moved: false, sentTop: null, obs: null, bias,
+      anchorFrac: 1, anchorRow: 0, exact: 0, px: false, start: 0, hold: 0, frac: null, moved: false, sentTop: null, obs: null, bias,
     }).current;
     s.grip = m;
     barState = s;
@@ -891,6 +910,7 @@ function startPlugin() {
           if (at > 0) {
             const added = dayInfo(l).table.lastIndexOf(at) + lead() - 1;
             if (lastRow != null && !s.inverted) lastRow += added;
+            s.start += added;
             anchorAt(s.exact + added);
           }
         }
@@ -915,7 +935,7 @@ function startPlugin() {
       const learn = () => {
         const o = s.obs, sent = s.sentTop;
         s.sentTop = null;
-        if (sent == null || overlap || CFG.animated || o.edge) return;
+        if (sent == null || overlap || animated() || o.edge) return;
         const seen = sent - o.top;
         if (seen < -1 || seen > o.span + 1) return;
         const first = !biasKnown;
@@ -937,6 +957,20 @@ function startPlugin() {
         load(l, idx);
         showDate(l, edge === "bottom" ? reach() : Math.round(exact), rows);
         s.exact = exact;
+        if (s.px) {
+          const away = nativeChat("to", edge === "top" ? 1e6 : edge === "bottom" ? -1e6 : s.start - exact);
+          if (typeof away === "number") {
+            s.moved = true;
+            s.row = s.sentTop = pending = null;
+            quietUntil = Date.now() + QUIET;
+            if (Math.abs(away) <= NEAR) { cancelScroll(); lastRow = null; return; }
+            // Too far to go through every message: jump there, or one screen before when it then glides.
+            if (CFG.animated) {
+              const short = clamp(Math.round(exact + s.bias + Math.sign(away) * s.span), 0, rows - 1);
+              return send(s.inverted ? rows - 1 - short : short);
+            }
+          } else s.px = false;
+        }
         if (row === s.row) return;
         if (CFG.debug) traceLog.push([Number(r.toFixed(3)), row, rows, s.span, s.inverted ? 1 : 0, bias.toFixed(1), edge || ""].join(","));
         if (traceLog.length > 40) traceLog.shift();
@@ -952,7 +986,7 @@ function startPlugin() {
             lastRow = s.inverted ? 0 : rows - 1;
             lastSmoothAt = Date.now();
             mine = true;
-            try { commands.scrollToBottom(chatRef, CFG.animated); } finally { mine = false; }
+            try { commands.scrollToBottom(chatRef, animated()); } finally { mine = false; }
           } else {
             s.sentTop = edge ? null : row;
             send(s.inverted ? rows - 1 - row : row, !m.drag || edge === "top");
@@ -983,15 +1017,34 @@ function startPlugin() {
         s.moved = false;
         s.dateId = null;
         anchorAt(s.top != null ? s.top : m.frac * reach());
+        s.start = s.exact;
+        s.hold = 0;
+        findCommands();
+        const tag = commands ? chatTag() : null;
+        if (typeof tag === "number") nativeChat("grab", tag, CFG.animated, CFG.animated && CFG.blur);
+        s.px = typeof tag === "number" && nativeOk;
         if (l.length) showDate(l, Math.round(s.exact), total());
       };
 
       m.drop = () => {
-        if (smoothTimer != null && !CFG.animated) send(nextRow, true);
+        cancelSettle();
+        if (smoothTimer != null && !animated()) send(nextRow, true);
         s.dspan = 0;
         m.ease();
+        if (s.px) {
+          nativeChat("drop");
+          if (CFG.animated) {
+            // The chat still glides to the thumb: following it would pull the thumb back.
+            s.frac = null;
+            s.hold = Date.now() + GLIDE;
+            timers.push(setTimeout(() => {
+              if (m.drag || s.frac === null) return;
+              m.ease();
+              m.place(s.frac);
+            }, GLIDE));
+          }
+        }
         quietUntil = Date.now() + QUIET;
-        cancelSettle();
         const row = pending;
         const oldest = s.oldest;
         if (row != null) {
@@ -1054,10 +1107,13 @@ function startPlugin() {
 
         if (m.drag) {
           // A fling can still be running when the thumb is caught.
-          if (!s.moved) fn.anchorAt(s.top);
+          if (!s.moved) { fn.anchorAt(s.top); s.start = s.exact; }
           return;
         }
-        if (e.dragging) cancelSettle();
+        if (e.dragging) {
+          cancelSettle();
+          if (s.hold) { s.hold = 0; nativeChat("stop"); }
+        }
 
         // Messages have uneven heights: average them, or the thumb would pulse while scrolling.
         s.avg = s.avg ? s.avg * 0.9 + (s.span + 1) * 0.1 : s.span + 1;
@@ -1069,7 +1125,8 @@ function startPlugin() {
           : (e.isFirstMessageVisible && !more && above < 1) ? 0
           : above / Math.max(0.001, above + below);
         if (m.on && (e.dragging || Math.abs(frac - m.frac) > 0.001)) m.wake();
-        m.place(frac);
+        s.frac = frac;
+        if (Date.now() >= s.hold) m.place(frac);
       };
       listeners.add(follow);
       return () => listeners.delete(follow);
@@ -1092,6 +1149,7 @@ function startPlugin() {
 
     React.useEffect(() => {
       m.end();
+      if (s.px) nativeChat("stop");
       cancelSettle();
       cancelScroll();
       lastRow = null;
@@ -1099,7 +1157,7 @@ function startPlugin() {
       pending = null;
       quietUntil = 0;
       m.easeUntil = 0;
-      Object.assign(s, { cid, row: null, first: null, top: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, avg: 0, dateId: null, sentTop: null, obs: null });
+      Object.assign(s, { cid, px: false, hold: 0, row: null, first: null, top: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, avg: 0, dateId: null, sentTop: null, obs: null });
       m.place(1);
     }, [cid]);
 
@@ -1278,6 +1336,7 @@ function startPlugin() {
       membres: Boolean(UsersFastList),
       hauteurs: Boolean(rowHook && sectionHook),
       cible: CFG.target,
+      natif: nativeChat("stats"),
       barres: Array.from(grips).filter((m) => m.on).length,
       decalage: biasKnown ? Number(bias.toFixed(1)) : null,
     }),
@@ -1322,7 +1381,7 @@ const MUTED = "#949BA4";
 const CARD = "rgba(128,128,128,0.12)";
 
 // Debug report: records which lists get rendered for 20s, then copies the result.
-const VERSION = "1.2.28";
+const VERSION = "1.3.0";
 const DBG = { status: "idle", report: "", stop: null, listeners: new Set() };
 const dbgSet = (status) => { DBG.status = status; DBG.listeners.forEach((l) => l()); };
 
@@ -1539,9 +1598,16 @@ function Settings({ api }) {
     h(TableRowGroup, { title: "Chat" },
       h(TableSwitchRow, {
         label: "Smooth scroll",
-        subLabel: "Glide on slow drags. Turn off for the fastest, instant scrolling.",
+        subLabel: "The chat glides to where you drag. Off: it sticks to your finger.",
         value: Boolean(cache.smoothScroll),
         onValueChange: (value) => api.jsonStorage.set({ smoothScroll: value }),
+      }),
+      h(TableSwitchRow, {
+        label: "Motion blur",
+        subLabel: "Slightly blurs fast smooth scrolls. Needs Android 12 or newer.",
+        disabled: !cache.smoothScroll,
+        value: cache.motionBlur !== false,
+        onValueChange: (value) => api.jsonStorage.set({ motionBlur: value }),
       })),
     h(TableRowGroup, { title: "Bar" },
       h(TableSwitchRow, {
@@ -1563,7 +1629,7 @@ function Settings({ api }) {
 }
 
 exports.default = plugin({
-  jsonStorage: { load: true, default: { smoothScroll: false, alwaysShow: true, hitW: 46, hitPad: 4 } },
+  jsonStorage: { load: true, default: { smoothScroll: false, motionBlur: true, alwaysShow: true, hitW: 46, hitPad: 4 } },
   SettingsComponent: Settings,
   start({ cleanup, jsonStorage, plugin: self }) {
     if (self.startedLate) self.requireReload();
@@ -1571,6 +1637,7 @@ exports.default = plugin({
     const apply = () => {
       const c = jsonStorage.cache || {};
       CFG.animated = Boolean(c.smoothScroll);
+      CFG.blur = c.motionBlur !== false;
       const idle = c.alwaysShow === false ? 0 : 0.5;
       if (idle !== CFG.idleOpacity) {
         CFG.idleOpacity = idle;

@@ -42,6 +42,7 @@ final class StatusHooks extends XC_MethodHook {
 
     // Main thread only
     private final Set<ViewGroup> rows = Collections.newSetFromMap(new WeakHashMap<ViewGroup, Boolean>());
+    private final Map<ViewGroup, String> waiting = new WeakHashMap<>(); // rows shown before index.js told who wrote them
     private boolean disposed;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -65,10 +66,16 @@ final class StatusHooks extends XC_MethodHook {
     @Override protected void afterHookedMethod(MethodHookParam param) throws Throwable {
         if (disposed || param.args[0] == null) return;
         ViewGroup row = (ViewGroup) param.thisObject;
-        String author;
+        String author, id = (String) messageId.get(param.args[0]);
         synchronized (lock) {
-            author = authors.get((String) messageId.get(param.args[0]));
+            author = authors.get(id);
         }
+        if (author == null) waiting.put(row, id);
+        else waiting.remove(row);
+        bind(row, author);
+    }
+
+    private void bind(ViewGroup row, String author) {
         StatusDot dot = (StatusDot) row.getTag(DOT_TAG);
         if (dot == null) {
             if (author == null) return;
@@ -78,22 +85,22 @@ final class StatusHooks extends XC_MethodHook {
             rows.add(row);
         }
         dot.author = author;
-        show(dot);
+        show(dot, false);
     }
 
-    private void show(StatusDot dot) {
+    private void show(StatusDot dot, boolean redraw) {
         Integer status;
         synchronized (lock) {
             status = statuses.get(dot.author);
         }
         int code = status == null ? StatusDot.NONE : status;
-        dot.show(code & 7, code >> 3, colors[code & 7]);
+        dot.show(code & 7, code >> 3, colors[code & 7], redraw);
     }
 
     /** { messages: { messageId: userId }, users: { userId: status + 8 * platform }, colors: [none, online, idle, dnd, offline],
      *  icons: { platform: resource name } } */
     void put(String json) {
-        boolean refresh = false;
+        boolean refresh = false, arrived = false, newIcons = false;
         try {
             JSONObject data = new JSONObject(json);
             JSONObject messages = data.optJSONObject("messages");
@@ -103,6 +110,7 @@ final class StatusHooks extends XC_MethodHook {
                 if (messages != null) for (Iterator<String> it = messages.keys(); it.hasNext(); ) {
                     String id = it.next();
                     authors.put(id, messages.getString(id));
+                    arrived = true;
                 }
                 if (users != null) for (Iterator<String> it = users.keys(); it.hasNext(); ) {
                     String id = it.next();
@@ -117,7 +125,7 @@ final class StatusHooks extends XC_MethodHook {
                 String[] names = new String[PlatformIcons.VR + 1];
                 for (int i = 1; i < names.length; i++) names[i] = resources.optString(String.valueOf(i), null);
                 icons.set(names);
-                refresh = true;
+                refresh = newIcons = true;
             }
             if (palette != null) {
                 int[] next = new int[5];
@@ -128,10 +136,21 @@ final class StatusHooks extends XC_MethodHook {
         } catch (JSONException e) {
             throw new IllegalArgumentException(e);
         }
-        if (refresh) main.post(new Runnable() {
+        final boolean statuses = refresh, redraw = newIcons;
+        if (refresh || arrived) main.post(new Runnable() {
             @Override public void run() {
                 if (disposed) return;
-                for (ViewGroup row : rows) show((StatusDot) row.getTag(DOT_TAG));
+                if (redraw) StatusDot.forgetShapes();
+                if (statuses) for (ViewGroup row : rows) show((StatusDot) row.getTag(DOT_TAG), redraw);
+                for (Map.Entry<ViewGroup, String> entry : new ArrayList<>(waiting.entrySet())) {
+                    String author;
+                    synchronized (lock) {
+                        author = authors.get(entry.getValue());
+                    }
+                    if (author == null || entry.getKey() == null) continue;
+                    waiting.remove(entry.getKey());
+                    bind(entry.getKey(), author);
+                }
             }
         });
     }
@@ -146,6 +165,7 @@ final class StatusHooks extends XC_MethodHook {
                     row.setTag(DOT_TAG, null);
                 }
                 rows.clear();
+                waiting.clear();
             }
         });
     }

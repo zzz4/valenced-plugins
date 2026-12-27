@@ -1,0 +1,271 @@
+package zeno.scrollbar;
+
+import android.graphics.Shader;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Choreographer;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import java.lang.reflect.Method;
+
+/**
+ * Moves the chat list by pixels, once per screen frame. Discord's own command only knows whole messages,
+ * so a slow drag jumps from one to the next.
+ *
+ * Positions are counted in rows from the newest message to the top of the screen: loading older messages
+ * doesn't change them. The list is a RecyclerView whose methods R8 renamed, so only the ones it
+ * overrides from Android are used: scrollBy, onTouchEvent and onInitializeAccessibilityEvent.
+ */
+final class Glide implements Choreographer.FrameCallback {
+    private static final double TAU = 70; // ms: a smooth scroll covers 63% of the way in this time
+    static final double FAR = 2.5; // screens: beyond, index.js jumps with Discord's command first
+    private static final long JUMP_MS = 150; // how long that jump is waited for
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable start = new Runnable() { @Override public void run() { start(); } };
+
+    // Written by one thread, read by the other
+    private volatile double wanted; // rows to move since the grab, towards older messages
+    private volatile boolean moved, failed = true;
+    private volatile double origin = Double.NaN, now, span = 1;
+
+    // Main thread only
+    private ViewGroup list;
+    private boolean smooth, blur, held, running;
+    private long lastFrame, farSince;
+    private int count, first, last, from, to, misses;
+    private boolean reversed;
+    private double rowHeight;
+    private int blurred;
+    private double blurRadius;
+
+    private int frames, slow, longest;
+
+    /** From the JS thread, before grab gets its turn on the main thread. */
+    void expect() {
+        failed = moved = false;
+        wanted = 0;
+        origin = Double.NaN;
+    }
+
+    void grab(View root, boolean smooth, boolean blur) {
+        stop();
+        this.smooth = smooth;
+        this.blur = blur;
+        held = true;
+        misses = 0;
+        list = findList(root);
+        if (list == null || !read()) {
+            failed = true;
+            return;
+        }
+        // Stops a fling, like any native scrollbar. It is what Android sends when a touch is taken away.
+        long time = SystemClock.uptimeMillis();
+        MotionEvent cancel = MotionEvent.obtain(time, time, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+        list.onTouchEvent(cancel);
+        cancel.recycle();
+        origin = now;
+        if (moved) start();
+    }
+
+    /** From the JS thread. False when the list can't be moved this way. */
+    boolean to(double rows) {
+        if (failed) return false;
+        wanted = rows;
+        moved = true;
+        main.post(start);
+        return true;
+    }
+
+    /** From the JS thread: how far the list still is, in screens, positive towards older messages. */
+    double away() {
+        double origin = this.origin;
+        return Double.isNaN(origin) ? 0 : (target(origin) - now) / Math.max(1, span);
+    }
+
+    void drop() {
+        held = false;
+        if (!running) stop();
+    }
+
+    void stop() {
+        if (running) Choreographer.getInstance().removeFrameCallback(this);
+        running = held = false;
+        setBlur(0);
+        blurRadius = 0;
+        list = null;
+    }
+
+    String stats() {
+        String out = "frames=" + frames + " slow=" + slow + " longest=" + longest + "ms failed=" + failed;
+        frames = slow = longest = 0;
+        return out;
+    }
+
+    private double target(double origin) { return Math.max(0, Math.min(count, origin + wanted)); }
+
+    private void start() {
+        if (running || list == null || failed || Double.isNaN(origin)) return;
+        running = true;
+        lastFrame = farSince = 0;
+        Choreographer.getInstance().postFrameCallback(this);
+    }
+
+    @Override public void doFrame(long nanos) {
+        if (!running) return;
+        double dt = lastFrame == 0 ? 8 : Math.max(1, Math.min(50, (nanos - lastFrame) / 1e6));
+        if (lastFrame != 0) {
+            int ms = (int) ((nanos - lastFrame) / 1000000);
+            frames++;
+            if (ms > 20) slow++;
+            longest = Math.max(longest, ms);
+        }
+        lastFrame = nanos;
+        double before = now;
+        int rows = count;
+        // No position while the list applies new messages: that takes a frame
+        if (!list.isAttachedToWindow() || !read()) {
+            if (++misses > 30) { failed = true; stop(); }
+            else Choreographer.getInstance().postFrameCallback(this);
+            return;
+        }
+        misses = 0;
+        // Newer messages came in below: same place on screen, other count
+        if (count != rows) origin += now - before;
+
+        double target = target(origin), distance = pixelsTo(target);
+        double screens = Math.abs(target - now) / Math.max(1, span);
+        if (screens <= FAR) farSince = 0;
+        else if (farSince == 0) farSince = nanos;
+        boolean waiting = farSince != 0 && (nanos - farSince) / 1000000 < JUMP_MS;
+
+        int step = 0;
+        boolean stuck = false;
+        if (!waiting && Math.abs(distance) >= 0.5) {
+            double part = smooth ? distance * (1 - Math.exp(-dt / TAU)) : distance;
+            double limit = 1.5 * list.getHeight();
+            step = (int) Math.round(Math.max(-limit, Math.min(limit, part)));
+            if (step == 0) step = distance > 0 ? 1 : -1;
+            stuck = !list.canScrollVertically(step);
+            if (!stuck) list.scrollBy(0, step);
+            else step = 0;
+            // Read again: the distance was an estimate if that row wasn't laid out yet
+            distance = read() ? pixelsTo(target) : distance - step;
+        }
+        boolean arrived = !waiting && (stuck || Math.abs(distance) < 1);
+
+        if (blur) {
+            // Also counts the jumps, which hides them
+            double speed = arrived ? 0 : Math.abs(now - before) * rowHeight / dt / list.getResources().getDisplayMetrics().density;
+            blurRadius += (Math.max(0, Math.min(20, (speed - 0.6) * 4)) - blurRadius) * 0.35;
+            if (blurRadius < 1 && arrived) blurRadius = 0;
+            setBlur((int) blurRadius);
+        }
+        if (!arrived || blurRadius > 0) {
+            Choreographer.getInstance().postFrameCallback(this);
+        } else {
+            running = false;
+            if (!held) stop();
+        }
+    }
+
+    /** Reads where the list is. False when it doesn't say. */
+    private boolean read() {
+        int n = list.getChildCount();
+        if (n == 0) return false;
+        AccessibilityEvent event = AccessibilityEvent.obtain();
+        event.setItemCount(-1);
+        event.setFromIndex(-1);
+        event.setToIndex(-1);
+        list.onInitializeAccessibilityEvent(event);
+        int total = event.getItemCount(), a = event.getFromIndex(), b = event.getToIndex();
+        event.recycle();
+        if (total <= 0 || a < 0 || b < a) return false;
+
+        int top = list.getPaddingTop(), bottom = list.getHeight() - list.getPaddingBottom();
+        int one = -1, other = -1;
+        for (int i = 0; i < n; i++) {
+            View child = list.getChildAt(i);
+            if (child.getBottom() <= top || child.getTop() >= bottom) continue;
+            if (one < 0) one = i;
+            other = i;
+        }
+        if (one < 0) return false;
+        reversed = n > 1 && list.getChildAt(0).getTop() > list.getChildAt(n - 1).getTop();
+        // The list also counts a row of which only the margin shows, at the top edge
+        if (b - a > other - one) {
+            if (!reversed && list.getChildAt(one).getTop() > top) a++;
+            else if (reversed && list.getChildAt(other).getTop() > top) b--;
+        }
+        count = total;
+        first = one;
+        last = other;
+        from = a;
+        to = b;
+        span = other - one + 1;
+        int low = Math.min(list.getChildAt(one).getTop(), list.getChildAt(other).getTop());
+        int high = Math.max(list.getChildAt(one).getBottom(), list.getChildAt(other).getBottom());
+        rowHeight = Math.max(1, (high - low) / span);
+        View edge = list.getChildAt(reversed ? other : one);
+        double hidden = Math.max(0, Math.min(1, (double) (top - edge.getTop()) / Math.max(1, edge.getHeight())));
+        now = reversed ? b + 1 - hidden : count - a - hidden;
+        return true;
+    }
+
+    /** What to give scrollBy so the top of the screen gets there: exact when that row is laid out. */
+    private double pixelsTo(double target) {
+        int index;
+        double part;
+        if (reversed) {
+            int row = Math.max(0, (int) Math.ceil(target) - 1);
+            part = 1 - (target - row);
+            index = last + row - to;
+        } else {
+            double place = count - target;
+            int row = Math.min(count - 1, (int) Math.floor(place));
+            part = place - row;
+            index = first + row - from;
+        }
+        if (index < 0 || index >= list.getChildCount()) return (now - target) * rowHeight;
+        // Up to the very end, margins included
+        if (target >= count) return -list.getHeight();
+        View child = list.getChildAt(index);
+        return child.getTop() + part * child.getHeight() - list.getPaddingTop();
+    }
+
+    /** The view with this tag, or the first list in it. */
+    private static ViewGroup findList(View view) {
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        try {
+            if (group.getClass().getMethod("scrollBy", int.class, int.class).getDeclaringClass() != View.class
+                    && (group.canScrollVertically(1) || group.canScrollVertically(-1))) return group;
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+        for (int i = 0; i < group.getChildCount(); i++) {
+            ViewGroup found = findList(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Vertical only, like something that moves fast. Android 12 and newer. */
+    private void setBlur(int radius) {
+        if (radius == blurred || list == null) return;
+        blurred = radius;
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            Class<?> effect = Class.forName("android.graphics.RenderEffect");
+            Method create = effect.getMethod("createBlurEffect", float.class, float.class, Shader.TileMode.class);
+            View.class.getMethod("setRenderEffect", effect)
+                    .invoke(list, radius == 0 ? null : create.invoke(null, 0f, (float) radius, Shader.TileMode.CLAMP));
+        } catch (ReflectiveOperationException e) {
+            blur = false;
+        }
+    }
+}

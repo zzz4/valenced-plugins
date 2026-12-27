@@ -11,6 +11,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -56,15 +57,25 @@ final class StatusDot {
         row.getOverlay().add(mark);
     }
 
-    void show(int status, int platform, int color) {
-        if (this.status == status && mark.paint.getColor() == color && status == NONE) return;
-        this.status = status;
-        this.platform = platform;
-        mark.paint.setColor(color);
-        mark.tint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-        for (Hole hole : holes) hole.update();
+    /** Runs for every row that scrolls in, so it only touches what changed. */
+    void show(int status, int platform, int color, boolean redraw) {
+        boolean same = !redraw && this.status == status && this.platform == platform && mark.paint.getColor() == color;
+        if (same && status == NONE) return;
+        if (!same) {
+            this.status = status;
+            this.platform = platform;
+            mark.paint.setColor(color);
+            mark.tint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        }
+        // A hole costs a new layer: only when it changes, or if another plugin removed the layer
+        for (Hole hole : holes) if (!same || hole.view.getLayerType() == View.LAYER_TYPE_NONE) hole.update();
         row.invalidate();
     }
+
+    /** Shapes already computed, by kind and avatar size. Main thread only, as everything that draws. */
+    private static final SparseArray<Path> shapes = new SparseArray<>();
+
+    static void forgetShapes() { shapes.clear(); }
 
     void detach() {
         status = NONE;
@@ -83,7 +94,11 @@ final class StatusDot {
 
     /** Discord's status dot, on an avatar of size s whose corner is 0,0. */
     static Path dot(int status, float s) {
-        Path path = new Path(), cut = new Path();
+        int key = status << 16 | (int) s;
+        Path path = shapes.get(key), cut = new Path();
+        if (path != null) return path;
+        path = new Path();
+        shapes.put(key, path);
         path.addCircle(0.85f * s, 0.85f * s, 0.15f * s, Path.Direction.CW);
         if (status == IDLE) cut.addCircle(0.775f * s, 0.775f * s, 0.1125f * s, Path.Direction.CW);
         if (status == DND) box(cut, 0.7375f * s, 0.8125f * s, 0.9625f * s, 0.8875f * s, 0.0375f * s);
@@ -107,7 +122,11 @@ final class StatusDot {
 
     /** What is erased around the dot, or around the icon at r. */
     static Path gap(int platform, RectF r, float s) {
-        Path path = new Path();
+        int key = (r == null ? 8 : 8 + platform) << 16 | (int) s;
+        Path path = shapes.get(key);
+        if (path != null) return path;
+        path = new Path();
+        shapes.put(key, path);
         float p = 0.05f * s;
         if (r == null) {
             path.addCircle(0.85f * s, 0.85f * s, 0.215f * s, Path.Direction.CW);

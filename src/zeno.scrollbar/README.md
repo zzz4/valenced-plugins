@@ -16,9 +16,14 @@ Drag the bar on the right. In chats, a bubble shows the date of the messages you
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Smooth scroll** | Glides on slow drags instead of moving instantly | Off |
+| **Smooth scroll** | The chat glides to where you drag, instead of sticking to your finger | Off |
+| **Motion blur** | Slightly blurs fast smooth scrolls (Android 12 or newer) | On |
 | **Always visible** | Keeps the bar on screen, dimmed when you don't scroll | On |
 | **Touch area** | Makes the bar easier or harder to grab, from Tiny to Large | Normal |
+
+## Good to know
+
+- On Android, chats move pixel by pixel thanks to `plugin.jar`, built from [`native`](native) with `native/build.sh`. Restart Valenced after installing or updating.
 
 ---
 

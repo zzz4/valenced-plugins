@@ -78,6 +78,15 @@ exports.default = plugin({
 
     const sent = new Set(); // messages native knows
     const users = new Map(); // userId -> code native shows, least recently seen first
+    // A chat that loads sends dozens of messages: they go to native together, just before their rows.
+    let batch = null, batching = false, late = null;
+    const flush = () => {
+      clearTimeout(late);
+      late = null;
+      const data = batch;
+      batch = null;
+      if (data) attempt(() => put(data));
+    };
     let timer = null;
     let failed = false;
 
@@ -127,14 +136,19 @@ exports.default = plugin({
 
     const onMessage = ({ id, authorId }) => {
       if (!iconsSent) attempt(sendIcons);
-      const data = {};
+      const data = batch ?? {};
       if (!sent.has(id)) {
         if (sent.size >= MAX_MESSAGES) sent.clear();
-        data.messages = { [id]: authorId };
+        (data.messages ??= {})[id] = authorId;
       }
-      const code = codeOf(authorId);
-      if (users.get(authorId) !== code) data.users = { [authorId]: code };
-      if (data.messages || data.users) put(data);
+      // refresh keeps the known ones up to date
+      const code = users.get(authorId) || codeOf(authorId);
+      if (users.get(authorId) !== code) (data.users ??= {})[authorId] = code;
+      if (data.messages || data.users) {
+        batch = data;
+        if (!batching) flush();
+        else late ??= setTimeout(flush, 0);
+      }
       sent.add(id);
       users.delete(authorId);
       users.set(authorId, code);
@@ -150,12 +164,13 @@ exports.default = plugin({
           if (code !== old) changed[id] = code;
         }
         if (!Object.keys(changed).length) return;
+        flush();
         put({ users: changed });
         for (const id in changed) users.set(id, changed[id]);
       });
     };
     // PresenceStore changes many times a second in big servers.
-    const schedule = () => { timer ??= setTimeout(refresh, 250); };
+    const schedule = () => { timer ??= setTimeout(refresh, 1000); };
 
     const sendColors = () => attempt(() => {
       const T = attempt(() => valenced.discord.common.tokens.Tokens.default);
@@ -183,7 +198,12 @@ exports.default = plugin({
     if (typeof unsubscribe === "function") cleanup(unsubscribe);
 
     cleanup(
-      () => clearTimeout(timer),
+      () => { clearTimeout(timer); clearTimeout(late); },
+      finders.getModules(finders.filters.withProps("Commands"), ({ Commands }) => {
+        if (batching || typeof Commands?.updateRows !== "function") return;
+        batching = true;
+        cleanup(valenced.patcher.before(Commands, "updateRows", (args) => { flush(); return args; }));
+      }),
       finders.getModules(finders.filters.withName("RowManager"), ({ prototype }) => {
         cleanup(valenced.patcher.after(prototype, "generate", (row) => {
           const message = row?.type === MESSAGE_ROW ? row.message : null;
