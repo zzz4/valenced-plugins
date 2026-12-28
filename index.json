@@ -172,6 +172,30 @@
       },
       "icon": "SoundboardIcon"
     },
+    "zeno.my-token": {
+      "name": "My Token",
+      "description": "Shows your own Discord token, only on your phone.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.my-token@1.0.0.zip",
+          "sha256": "87bd2e59cc9aaac96db3acab762812a2ae2a04f17103cf8dcb902b07a8bcaf83",
+          "size": 2339,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "KeyIcon"
+    },
     "zeno.quick-messages": {
       "name": "QuickMessages",
       "description": "Send saved messages from the input bar.",
