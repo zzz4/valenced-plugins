@@ -5,7 +5,7 @@
   "description": "Shows your own Discord token, only on your phone.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "KeyIcon",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

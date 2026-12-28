@@ -201,13 +201,13 @@
       "description": "Shows your own Discord token, only on your phone.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.2"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.my-token@1.0.0.zip",
-          "sha256": "87bd2e59cc9aaac96db3acab762812a2ae2a04f17103cf8dcb902b07a8bcaf83",
-          "size": 2339,
+        "1.0.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.my-token@1.0.2.zip",
+          "sha256": "e6f5b6cae08e81c387eaf86d1ed6d314b9b95a21a24233c3c5204be5315604e2",
+          "size": 2449,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
