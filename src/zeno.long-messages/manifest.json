@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "zeno.long-messages",
+  "name": "Long Messages",
+  "description": "Message too long? Send it in several parts or as a text file.",
+  "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+  "icon": "ChatIcon",
+  "version": "1.0.0",
+  "dependencies": {
+    "valenced.api": {
+      "version": ">=1 <2"
+    },
+    "discord": {
+      "version": "*"
+    }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}

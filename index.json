@@ -172,6 +172,30 @@
       },
       "icon": "SoundboardIcon"
     },
+    "zeno.long-messages": {
+      "name": "Long Messages",
+      "description": "Message too long? Send it in several parts or as a text file.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.long-messages@1.0.0.zip",
+          "sha256": "2f163b580a3501bfb45c3e966708442e3a3e0d83b538a862ff929b05ba6c178b",
+          "size": 4268,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "ChatIcon"
+    },
     "zeno.my-token": {
       "name": "My Token",
       "description": "Shows your own Discord token, only on your phone.",
