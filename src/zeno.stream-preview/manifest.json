@@ -5,7 +5,7 @@
   "description": "Shows what you're streaming, and keeps previews of other streams fresh.",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "ScreenIcon",
-  "version": "1.0.5",
+  "version": "1.0.7",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

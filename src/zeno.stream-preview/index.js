@@ -130,6 +130,25 @@ exports.default = plugin({
             h(RN.Text, { style: { position: "absolute", bottom: 16, alignSelf: "center", color: "#fff", fontSize: 12, backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: "hidden" } }, "Latest snapshot, not live. Tap to close."))));
     }
 
+    const isClass = (type) => Boolean(type.prototype?.isReactComponent);
+    /** What a component draws, with more on top. */
+    const withExtra = (tree, extra) => !extra || !React.isValidElement(tree) || typeof tree.props.children === "function" ? tree
+      : React.cloneElement(tree, undefined, ...[].concat(tree.props.children), ...extra);
+    const extended = new WeakMap();
+    /** A class can't be called like a function: this one draws the same, then adds `zenoExtra`. */
+    const extend = (Original) => {
+      if (!extended.has(Original)) {
+        const Extended = function (...args) { return Reflect.construct(Original, args, Extended); };
+        Object.setPrototypeOf(Extended, Original);
+        Extended.prototype = Object.create(Original.prototype, {
+          constructor: { value: Extended },
+          render: { value() { return withExtra(Original.prototype.render.call(this), this.props.zenoExtra); } },
+        });
+        extended.set(Original, Extended);
+      }
+      return extended.get(Original);
+    };
+
     function Other({ Original, props }) {
       const key = streamKey(props.stream);
       const [fresh, setFresh] = React.useState(null);
@@ -145,15 +164,16 @@ exports.default = plugin({
         const timer = setInterval(load, REFRESH);
         return () => { mounted = false; clearTimeout(first); clearInterval(timer); };
       }, [key]);
-      const tree = Original(url === props.url ? props : { ...props, url, isFetching: false });
-      if (!alive || !url || !React.isValidElement(tree) || typeof tree.props.children === "function") return tree;
-      return React.cloneElement(tree, undefined, ...[].concat(tree.props.children),
+      const extra = alive && url ? [
         h(WhenWide, { key: "zeno-eye" }, h(Press, {
           label: "Open preview",
           onPress: () => setOpen(true),
           style: { position: "absolute", top: 8, right: 8, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
         }, h(RN.Image, { source: eyeIcon(false), style: { width: 22, height: 22, tintColor: "#fff" } }))),
-        open ? h(Viewer, { key: "zeno-viewer", url, onClose: () => setOpen(false) }) : null);
+        open ? h(Viewer, { key: "zeno-viewer", url, onClose: () => setOpen(false) }) : null,
+      ] : null;
+      const next = url === props.url ? props : { ...props, url, isFetching: false };
+      return isClass(Original) ? h(extend(Original), { ...next, zenoExtra: extra }) : withExtra(Original(next), extra);
     }
 
     // The tiles aren't exported, so they're swapped where React creates them.
@@ -162,7 +182,7 @@ exports.default = plugin({
       const Original = typeof type === "function" ? type : type?.type;
       const name = typeof Original === "function" ? Original.name : null;
       // Two components have this name: the one that draws the picture gets its url
-      const Mine = name === "SelfStreamCard" ? Tile : name === "StreamPreview" && args[1] && "url" in args[1] ? Other : null;
+      const Mine = name === "SelfStreamCard" && !isClass(Original) ? Tile : name === "StreamPreview" && args[1] && "url" in args[1] ? Other : null;
       return Mine ? original.call(runtime, Mine, { Original, props: args[1] }, args[2]) : original.apply(runtime, args);
     };
     cleanup(valenced.patcher.instead(runtime, "jsx", hook), valenced.patcher.instead(runtime, "jsxs", hook), () => { alive = false; });

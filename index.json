@@ -369,13 +369,13 @@
       "description": "Shows what you're streaming, and keeps previews of other streams fresh.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.5"
+        "latest": "1.0.7"
       },
       "versions": {
-        "1.0.5": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.5.zip",
-          "sha256": "e6bfa56adb84ec2c7bc5349ce3160d875b47ba7a45c6138ac55a8c4199c915a4",
-          "size": 16360,
+        "1.0.7": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.stream-preview@1.0.7.zip",
+          "sha256": "6e0f199e58c664921e8fa12a93ca501161f419c2e6f83c157d4976eb7b95f625",
+          "size": 16704,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
