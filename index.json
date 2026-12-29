@@ -345,13 +345,13 @@
       "description": "Adds a draggable scrollbar to chats and lists.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.3.1"
+        "latest": "1.3.2"
       },
       "versions": {
-        "1.3.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.3.1.zip",
-          "sha256": "e09a9776ca222f68ddd4bd431d1f461b2e6bbc50372950941e46fba9b98406e4",
-          "size": 30726,
+        "1.3.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.scrollbar@1.3.2.zip",
+          "sha256": "816660f807b9b06ca5a5618eff87cadc77c939856367241509e6440881b209d5",
+          "size": 30875,
           "dependencies": {
             "valenced.api": {
               "version": ">=1.1.0 <2"

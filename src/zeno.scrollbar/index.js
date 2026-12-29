@@ -433,6 +433,15 @@ function startPlugin() {
     return props;
   };
 
+  // Builds an element with the hooks that come after ours. Never keep what our hook receives: it belongs
+  // to the next plugin and dies when that one is turned off, so ask for it again each time.
+  let nextJsx = null;
+  const passOn = (type, props, key) => {
+    nextJsx = R.jsx; // stays, once our own hook is gone
+    R.jsx(React.Fragment, {});
+    return nextJsx.call(R, type, props, key);
+  };
+
   function Scrollable(compProps) {
     const sv = compProps.sv;
     const props = hostProps(sv.props, compProps, ["sv"]);
@@ -532,7 +541,7 @@ function startPlugin() {
     }, []);
     React.useEffect(api.update, [s.enabled]);
 
-    const list = orig.jsx.call(R, sv.type, Object.assign({}, props, api.handlers, {
+    const list = passOn(sv.type, Object.assign({}, props, api.handlers, {
       ref: setRef,
       zenoHost: true,
       scrollEventThrottle: 16,
@@ -685,7 +694,7 @@ function startPlugin() {
       else if (r && typeof r === "object") r.current = n;
     }, []);
 
-    const list = orig.jsx.call(R, List, Object.assign({}, listProps, api.handlers, { ref: setRef }), "zeno-members");
+    const list = passOn(List, Object.assign({}, listProps, api.handlers, { ref: setRef }), "zeno-members");
     const reader = (rowHook && sectionHook)
       ? h(SafeBoundary, { key: "zeno-hr" }, h(HeightReader, { row: rowHook, section: sectionHook, m: s }))
       : null;
@@ -811,7 +820,7 @@ function startPlugin() {
       else if (r && typeof r === "object") r.current = n;
     }, []);
 
-    const list = orig.jsx.call(R, List, Object.assign({}, listProps, { ref: setRef }), "zeno-dm");
+    const list = passOn(List, Object.assign({}, listProps, { ref: setRef }), "zeno-dm");
     const layer = h(RN.View, {
       collapsable: false,
       pointerEvents: "box-none",
@@ -1254,10 +1263,8 @@ function startPlugin() {
     return i;
   };
 
-  const orig = {};
   const hook = (key) => (args, original) => {
-    if (!orig[key]) orig[key] = original;
-    if (!orig.jsx) orig.jsx = original;
+    if (key === "jsx") nextJsx = original;
     if (!alive) return Reflect.apply(original, R, args);
 
     const t = args[0];
