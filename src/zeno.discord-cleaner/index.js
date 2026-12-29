@@ -354,6 +354,21 @@ const send = task(function* (job, method, url, options, missingIsFine) {
 });
 const closeDM = (job, channelId) => send(job, "del", `/channels/${channelId}`, {}, true);
 
+const goTo = (guildId, channelId) => attempt(() => valenced.modules.finders.lookupModule(valenced.modules.finders.filters.withProps("transitionToGuild"))[0].transitionToGuild(guildId, channelId));
+/** Shows the conversation with someone, even one that was just closed. */
+const openChat = task(function* (entry) {
+  let { channelId } = entry;
+  const known = () => channelId && attempt(() => stores().ChannelStore.getChannel(channelId));
+  if (entry.kind !== "group" && !known()) {
+    const r = yield request("post", "/users/@me/channels", { body: { recipient_id: entry.id } }, {});
+    if (!r.ok) throw new Error(r.body?.message || text().failed);
+    channelId = r.body.id;
+    // Discord's app hears about it a moment later
+    for (let i = 0; i < 20 && !known(); i++) yield sleep(100);
+  }
+  goTo("@me", channelId);
+});
+
 /** One action on one thing. Throws when it couldn't be done. Gives what was deleted on the way. */
 const perform = task(function* (job, entry, act, first) {
   const result = { deleted: 0, reactions: 0 }, words = text();
@@ -444,6 +459,8 @@ const run = task(function* (act, entries, first) {
     if (!entry || !can(entry, act)) { job.total--; continue; }
     job.name = entry.name;
     job.wiped = 0;
+    // To go and see the result, when there is only one conversation
+    if (entries.length === 1 && act !== "leave" && (entry.channelId || act === "clean")) job.chat = entry;
     update({});
     try {
       const result = yield perform(job, entry, act, first);
@@ -610,7 +627,7 @@ function Settings() {
   const ask = (act, targets) => {
     if (act === "open") {
       const [e] = targets;
-      attempt(() => valenced.modules.finders.lookupModule(valenced.modules.finders.filters.withProps("transitionToGuild"))[0].transitionToGuild(e.kind === "server" ? e.id : "@me", e.kind === "server" ? undefined : e.channelId));
+      goTo(e.kind === "server" ? e.id : "@me", e.kind === "server" ? undefined : e.channelId);
       return;
     }
     const single = targets.length === 1, { danger } = ACTS[act];
@@ -680,6 +697,10 @@ function Settings() {
         h(RN.View, { style: { flex: 1, gap: 2 } },
           h(Text, { variant: "text-md/semibold", lineClamp: running ? 1 : 3, numberOfLines: running ? 1 : 3, style: { color: colors.text } }, running ? `${job.done + job.failures.length}/${job.total} \u00b7 ${job.act === "count" ? words.counting : job.name}` : summaryOf(job)),
           detail ? h(Text, { variant: "text-xs/medium", lineClamp: 6, numberOfLines: 6, style: { color: !running ? colors.red : colors.muted } }, detail) : null),
+        !running && job.chat ? h(Button, { size: "sm", variant: "primary", text: words.open, onPress: () => {
+          update({ job: null });
+          openChat(job.chat).catch((e) => valenced.discord.actions.ToastActionCreators.open("discord-cleaner", { text: e?.message || words.failed, variant: "critical", duration: 4000 }));
+        } }) : null,
         h(Button, { size: "sm", variant: running ? "destructive" : "secondary", disabled: running && job.cancelled, text: running ? (job.cancelled ? words.stopping : words.stop) : words.ok, onPress: () => { if (running) { job.cancelled = true; update({}); } else update({ job: null }); } })),
       h(RN.View, { style: { height: 4, borderRadius: 2, backgroundColor: colors.field, overflow: "hidden" } }, h(RN.View, { style: { height: 4, borderRadius: 2, width: `${Math.round(Math.min(1, share) * 100)}%`, backgroundColor: job.failures.length || job.fatal ? colors.red : colors.brand } })));
   } else if (chosen.length) {
