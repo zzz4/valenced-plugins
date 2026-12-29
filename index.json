@@ -52,6 +52,30 @@
       },
       "icon": "UserCircleIcon"
     },
+    "zeno.discord-cleaner": {
+      "name": "Discord Cleaner",
+      "description": "Clean up your friends, DMs, groups and servers, one by one or in bulk.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.discord-cleaner@1.0.0.zip",
+          "sha256": "61920227b44b391e553aa1bd4be6137ac11b9b36bff642dc9409031776de4aa9",
+          "size": 16473,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "TrashIcon"
+    },
     "zeno.dm-typing-indicator": {
       "name": "DM Typing Indicator",
       "description": "Shows typing dots on the DM button. Tap to open the chat.",
