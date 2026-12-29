@@ -54,16 +54,16 @@
     },
     "zeno.discord-cleaner": {
       "name": "Discord Cleaner",
-      "description": "Clean up your friends, DMs, groups and servers, one by one or in bulk.",
+      "description": "Clean up your friends, DMs, groups and servers, one by one or in bulk (use at your own risk).",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
-        "1.0.0": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.discord-cleaner@1.0.0.zip",
-          "sha256": "61920227b44b391e553aa1bd4be6137ac11b9b36bff642dc9409031776de4aa9",
-          "size": 16473,
+        "1.0.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.discord-cleaner@1.0.1.zip",
+          "sha256": "f11c7aa5d855f0814e417989e5665892f8efbbf181dffcf59ddda61ba9ed8fee",
+          "size": 16487,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

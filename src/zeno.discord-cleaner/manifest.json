@@ -2,10 +2,10 @@
   "format": 1,
   "id": "zeno.discord-cleaner",
   "name": "Discord Cleaner",
-  "description": "Clean up your friends, DMs, groups and servers, one by one or in bulk.",
+  "description": "Clean up your friends, DMs, groups and servers, one by one or in bulk (use at your own risk).",
   "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
   "icon": "TrashIcon",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "dependencies": {
     "valenced.api": {
       "version": ">=1 <2"

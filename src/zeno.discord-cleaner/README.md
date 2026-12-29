@@ -2,7 +2,7 @@
 
 # <img src="../../assets/icons/TrashIcon.png" width="20" alt=""> Discord Cleaner
 
-Clean up your friends, DMs, groups and servers, one by one or in bulk.
+Clean up your friends, DMs, groups and servers, one by one or in bulk (use at your own risk).
 
 <p align="center">
   <img src="../../assets/cards/discord-cleaner.svg" alt="Discord Cleaner preview" width="440">
