@@ -172,6 +172,30 @@
       },
       "icon": "SoundboardIcon"
     },
+    "zeno.link-to-file": {
+      "name": "Link to File",
+      "description": "Sends social media links as real files that fit your upload limit.",
+      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
+      "channels": {
+        "latest": "1.16.1"
+      },
+      "versions": {
+        "1.16.1": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.link-to-file@1.16.1.zip",
+          "sha256": "588ad0f05e93d0725805be0674c4bf76587c2a0aea5ada9989496b5b59db35d3",
+          "size": 67065,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      },
+      "icon": "DownloadIcon"
+    },
     "zeno.long-messages": {
       "name": "Long Messages",
       "description": "Message too long? Send it in several parts or as a text file.",
@@ -411,30 +435,6 @@
         }
       },
       "icon": "ShieldIcon"
-    },
-    "zeno.video-shrink": {
-      "name": "Link to File",
-      "description": "Sends social media links as real files that fit your upload limit.",
-      "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
-      "channels": {
-        "latest": "1.15.31"
-      },
-      "versions": {
-        "1.15.31": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.video-shrink@1.15.31.zip",
-          "sha256": "6b03bc3e4e6985d7698fda60139191a7a43ba876e561a3528395f813d6ae1be6",
-          "size": 49231,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      },
-      "icon": "DownloadIcon"
     }
   }
 }

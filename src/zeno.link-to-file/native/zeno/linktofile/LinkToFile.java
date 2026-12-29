@@ -1,0 +1,78 @@
+package zeno.linktofile;
+
+import android.content.Context;
+import app.valenced.plugins.PluginBuilder;
+import app.valenced.plugins.PluginScope;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+import kotlin.jvm.functions.Function2;
+
+/** Entry point: Valenced takes the PluginBuilder this class exposes. */
+public final class LinkToFile {
+    private static volatile Context context;
+    private static final Map<String, Job> jobs = new ConcurrentHashMap<>();
+
+    static final class Job {
+        volatile double progress; // 0 to 1 while downloading, 1 to 2 while encoding
+        volatile boolean cancelled;
+    }
+
+    public static PluginBuilder getPlugin() {
+        PluginBuilder builder = new PluginBuilder();
+        builder.start(new Function1<PluginScope, Unit>() {
+            @Override public Unit invoke(PluginScope scope) {
+                scope.withAppContext(new Function1<Context, Unit>() {
+                    @Override public Unit invoke(Context value) {
+                        context = value;
+                        return Unit.INSTANCE;
+                    }
+                });
+                // All run on background threads. A job is an id chosen by the script, to follow or cancel a conversion.
+                scope.getBridge().registerAsyncMethod("zeno.link-to-file.ugoira", new Method() {
+                    @Override Object run(List<?> args) throws Exception {
+                        Job job = new Job();
+                        String id = (String) args.get(0);
+                        jobs.put(id, job);
+                        try {
+                            return Ugoira.convert(context, (String) args.get(1), (String) args.get(2), (String) args.get(3), (String) args.get(4),
+                                ((Number) args.get(5)).longValue(), ((Number) args.get(6)).longValue(), job);
+                        } finally {
+                            jobs.remove(id);
+                        }
+                    }
+                });
+                scope.getBridge().registerAsyncMethod("zeno.link-to-file.progress", new Method() {
+                    @Override Object run(List<?> args) {
+                        Job job = jobs.get((String) args.get(0));
+                        return job == null ? 0d : job.progress;
+                    }
+                });
+                scope.getBridge().registerAsyncMethod("zeno.link-to-file.cancel", new Method() {
+                    @Override Object run(List<?> args) {
+                        Job job = jobs.get((String) args.get(0));
+                        if (job != null) job.cancelled = true;
+                        return null;
+                    }
+                });
+                return Unit.INSTANCE;
+            }
+        });
+        return builder;
+    }
+
+    private abstract static class Method implements Function2<Object, Object, Object> {
+        abstract Object run(List<?> args) throws Exception;
+        @Override public Object invoke(Object args, Object continuation) {
+            try {
+                return run((List<?>) args);
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new RuntimeException(e.getMessage(), e);
+            }
+        }
+    }
+}
