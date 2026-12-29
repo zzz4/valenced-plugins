@@ -355,6 +355,38 @@ const send = task(function* (job, method, url, options, missingIsFine) {
 const closeDM = (job, channelId) => send(job, "del", `/channels/${channelId}`, {}, true);
 
 const goTo = (guildId, channelId) => attempt(() => valenced.modules.finders.lookupModule(valenced.modules.finders.filters.withProps("transitionToGuild"))[0].transitionToGuild(guildId, channelId));
+let view = null, resume = null; // what the screen shows, and what to show again after coming back
+let unwatch = null;
+const stopWatching = () => { unwatch?.(); unwatch = null; };
+/** Leaving the conversation with Back brings this screen again, the way it was. */
+const goToChat = (channelId) => {
+  stopWatching();
+  const navigation = attempt(() => valenced.modules.finders.lookupModule(valenced.modules.finders.filters.withProps("getRootNavigationRef"))[0].getRootNavigationRef());
+  const routes = (state) => (state?.routes || []).flatMap((route) => [route, ...routes(route.state)]);
+  const open = () => attempt(() => routes(navigation.getRootState())) || [];
+  const before = new Set(open().map((route) => route.key)), left = view;
+  goTo("@me", channelId);
+  if (!attempt(() => navigation.isReady())) return;
+  let chat = null;
+  const look = () => {
+    if (!chat) return;
+    const route = open().find(({ key }) => key === chat.key);
+    // Still there, under a profile for instance
+    if (route) { if (route.params?.channelId !== chat.params?.channelId) stopWatching(); return; }
+    stopWatching();
+    resume = left;
+    setTimeout(() => attempt(() => navigation.navigate("settings", { screen: "zeno.discord-cleaner", initial: false })), 0);
+  };
+  const off = attempt(() => navigation.addListener("state", look));
+  // Once the change of screen is over
+  const timer = setTimeout(() => {
+    const route = attempt(() => navigation.getCurrentRoute());
+    // A tab that was already there isn't left by going back
+    if (route && (!before.has(route.key) || route.params?.channelId === channelId)) chat = route;
+    else stopWatching();
+  }, 700);
+  unwatch = () => { clearTimeout(timer); attempt(off); };
+};
 /** Shows the conversation with someone, even one that was just closed. */
 const openChat = task(function* (entry) {
   let { channelId } = entry;
@@ -366,7 +398,7 @@ const openChat = task(function* (entry) {
     // Discord's app hears about it a moment later
     for (let i = 0; i < 20 && !known(); i++) yield sleep(100);
   }
-  goTo("@me", channelId);
+  goToChat(channelId);
 });
 
 /** One action on one thing. Throws when it couldn't be done. Gives what was deleted on the way. */
@@ -576,13 +608,16 @@ function Settings() {
   const { ActionSheetActionCreators: sheets, AlertActionCreators: alerts } = valenced.discord.actions;
   const words = text(), colors = React.useMemo(palette, []);
   const [version, refresh] = React.useReducer((n) => n + 1, 0);
-  const [kind, setKind] = React.useState("friend");
-  const [filter, setFilter] = React.useState(null);
-  const [search, setSearch] = React.useState("");
-  const [sort, setSort] = React.useState({ by: "last", up: true });
+  const [shown] = React.useState(() => resume || { kind: "friend", filter: null, search: "", sort: { by: "last", up: true } });
+  const [kind, setKind] = React.useState(shown.kind);
+  const [filter, setFilter] = React.useState(shown.filter);
+  const [search, setSearch] = React.useState(shown.search);
+  const [sort, setSort] = React.useState(shown.sort);
+  view = { kind, filter, search, sort };
   const [selected, setSelected] = React.useState(() => new Set());
 
   React.useEffect(() => {
+    resume = null;
     listeners.add(refresh);
     if (!store.job || store.job.finished) load();
     return () => { listeners.delete(refresh); };
@@ -627,7 +662,7 @@ function Settings() {
   const ask = (act, targets) => {
     if (act === "open") {
       const [e] = targets;
-      goTo(e.kind === "server" ? e.id : "@me", e.kind === "server" ? undefined : e.channelId);
+      if (e.kind === "server") goTo(e.id); else goToChat(e.channelId);
       return;
     }
     const single = targets.length === 1, { danger } = ACTS[act];
@@ -731,7 +766,7 @@ exports.default = plugin({
     storage = jsonStorage;
     jsonStorage.get().then((saved) => { if (Array.isArray(saved?.history) && !store.history.length) update({ history: saved.history }); }).catch(() => {});
     // Turned off, or another account: nothing goes on, nothing is kept
-    const stop = () => { if (store.job) store.job.cancelled = true; store.counts.clear(); update({ entries: null, job: null }); };
+    const stop = () => { stopWatching(); if (store.job) store.job.cancelled = true; store.counts.clear(); update({ entries: null, job: null }); };
     const { Dispatcher } = valenced.discord.common.flux;
     Dispatcher.subscribe("LOGOUT", stop);
     cleanup(() => { attempt(() => Dispatcher.unsubscribe("LOGOUT", stop)); stop(); });

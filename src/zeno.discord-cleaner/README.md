@@ -14,7 +14,7 @@ Clean up your friends, DMs, groups and servers, one by one or in bulk (use at yo
 2. Pick a tab, then tick what you want. Filters help: deleted accounts, quiet for 6 months, no avatar...
 3. Tap **Actions**, choose one and confirm.
 
-For a single one, tap **⋯** on its row.
+For a single one, tap **⋯** on its row. Once done, **Open** takes you to the conversation, and going back brings you here again.
 
 ## What it can do
 
