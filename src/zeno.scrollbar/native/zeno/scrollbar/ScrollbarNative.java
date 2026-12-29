@@ -27,20 +27,27 @@ public final class ScrollbarNative {
                         return Unit.INSTANCE;
                     }
                 });
+                final Messages messages = messages(scope);
+                main.post(new Runnable() { @Override public void run() { glide.messages = messages; } });
                 // Called from the JS thread, sometimes every frame: they only leave a note for the main thread.
                 scope.getBridge().registerMethod("zeno.scrollbar.grab", new Function1<List<? extends Object>, Object>() {
                     @Override public Object invoke(List<? extends Object> args) {
                         final int tag = ((Number) args.get(0)).intValue();
                         final boolean smooth = (Boolean) args.get(1), blur = (Boolean) args.get(2);
-                        glide.expect();
-                        main.post(new Runnable() { @Override public void run() { glide.grab(find(tag), find(android.R.id.content), smooth, blur); } });
+                        final double perScreen = ((Number) args.get(4)).doubleValue();
+                        final int anchor = ((Number) args.get(5)).intValue();
+                        glide.expect(((Number) args.get(3)).doubleValue(), ((Number) args.get(6)).doubleValue());
+                        main.post(new Runnable() { @Override public void run() { glide.grab(find(tag), find(android.R.id.content), find(anchor), smooth, blur, perScreen); } });
                         return null;
                     }
                 });
                 scope.getBridge().registerMethod("zeno.scrollbar.to", new Function1<List<? extends Object>, Object>() {
                     @Override public Object invoke(List<? extends Object> args) {
-                        return glide.to(((Number) args.get(0)).doubleValue()) ? glide.away() : null;
+                        return glide.to(((Number) args.get(0)).doubleValue(), ((Number) args.get(1)).intValue(), ((Number) args.get(2)).doubleValue()) ? glide.goal() : null;
                     }
+                });
+                scope.getBridge().registerMethod("zeno.scrollbar.under", new Function1<List<? extends Object>, Object>() {
+                    @Override public Object invoke(List<? extends Object> args) { return glide.under(); }
                 });
                 scope.getBridge().registerMethod("zeno.scrollbar.drop", new Function1<List<? extends Object>, Object>() {
                     @Override public Object invoke(List<? extends Object> args) {
@@ -62,11 +69,24 @@ public final class ScrollbarNative {
         });
         builder.stop(new Function1<PluginScope, Unit>() {
             @Override public Unit invoke(PluginScope scope) {
-                main.post(new Runnable() { @Override public void run() { glide.stop(); } });
+                main.post(new Runnable() { @Override public void run() {
+                    glide.stop();
+                    if (glide.messages != null) glide.messages.dispose();
+                    glide.messages = null;
+                } });
                 return Unit.INSTANCE;
             }
         });
         return builder;
+    }
+
+    /** Without them, index.js works out the date from the position. */
+    private static Messages messages(PluginScope scope) {
+        try {
+            return new Messages(scope.getDexFinder().getClassLoader());
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null;
+        }
     }
 
     private static View find(int tag) {

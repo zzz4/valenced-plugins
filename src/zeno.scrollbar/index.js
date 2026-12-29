@@ -260,11 +260,11 @@ function startPlugin() {
     try { return valenced.modules.native.callNativeMethodSync("zeno.scrollbar." + name, args); }
     catch (e) { nativeOk = false; nativeError = String(e).slice(0, 300); return null; }
   };
-  const chatTag = () => {
-    if (typeof chatRef === "number") return chatRef;
-    const tag = chatRef && (chatRef.__nativeTag ?? chatRef._nativeTag);
+  const tagOf = (ref) => {
+    if (typeof ref === "number") return ref;
+    const tag = ref && (ref.__nativeTag ?? ref._nativeTag);
     if (typeof tag === "number") return tag;
-    try { return RN.findNodeHandle(chatRef); } catch (e) { return null; }
+    try { return RN.findNodeHandle(ref); } catch (e) { return null; }
   };
   const NEAR = 2.5; // screens plugin.jar covers on its own, same as FAR in Glide.java
   // Discord's own animation, only when plugin.jar isn't the one that glides
@@ -857,12 +857,13 @@ function startPlugin() {
     const [, refresh] = React.useReducer((x) => x + 1, 0);
     const [m] = React.useState(createGrip);
     const s = React.useRef({
-      cid: null, row: null, rows: 0, rowsFor: 0, first: null, top: null, oldest: null, inverted: false,
+      cid: null, row: null, extra: 0, first: null, top: null, oldest: null, inverted: false,
       fetching: false, last: 0, sig: "", span: 0, dspan: 0, avg: 0, dateId: null,
-      anchorFrac: 1, anchorRow: 0, exact: 0, px: false, start: 0, hold: 0, frac: null, moved: false, sentTop: null, obs: null, bias,
+      anchorFrac: 1, anchorRow: 0, exact: 0, px: false, hold: 0, frac: null, moved: false, sentTop: null, obs: null, bias,
     }).current;
     s.grip = m;
     barState = s;
+    const anchor = React.useRef(null);
 
     const cid = Stores.SelectedChannelStore.getChannelId();
     const messages = cid ? Stores.MessageStore.getMessages(cid) : null;
@@ -894,11 +895,9 @@ function startPlugin() {
           .then(() => { clearTimeout(fallback); done(); });
       };
 
-      const total = () => {
-        const l = list();
-        if (s.rows && s.rowsFor > 0) return Math.max(1, s.rows + (l.length - s.rowsFor));
-        return Math.max(1, l.length + dayInfo(l).days + lead());
-      };
+      // Messages, dates and intro, plus the rows only the list itself knows about.
+      const known = () => dayInfo(list()).table.length + lead();
+      const total = () => Math.max(1, known() + s.extra);
       const reach = () => Math.max(0, total() - 1 - (s.dspan || s.span || 0));
 
       // The row under the finger is measured from where the thumb was grabbed, so neither
@@ -919,7 +918,6 @@ function startPlugin() {
           if (at > 0) {
             const added = dayInfo(l).table.lastIndexOf(at) + lead() - 1;
             if (lastRow != null && !s.inverted) lastRow += added;
-            s.start += added;
             anchorAt(s.exact + added);
           }
         }
@@ -928,7 +926,7 @@ function startPlugin() {
       };
 
       const showDate = (l, row, rows) => {
-        const front = clamp(row + Math.round(m.frac * s.span), 0, rows - 1);
+        const front = clamp(Math.floor(row + m.frac * s.span), 0, rows - 1);
         const table = dayInfo(l).table;
         const size = table.length + lead();
         const at = Math.round(front * (size - 1) / Math.max(1, rows - 1));
@@ -939,6 +937,25 @@ function startPlugin() {
         try { label = formatDate(message.timestamp); } catch (e) {}
         m.set({ label });
       };
+
+      // The date of the message that is next to the bubble, read by plugin.jar from the rows on screen.
+      const look = () => {
+        const id = nativeChat("under");
+        if (!id) return false;
+        if (id !== s.dateId) {
+          s.dateId = id;
+          // An id starts with its date, counted from 2015.
+          m.set({ label: formatDate(Math.floor(Number(id) / 4194304) + 1420070400000) });
+        }
+        return true;
+      };
+      // The chat moves right after it is asked to: look again once it did.
+      const lookSoon = () => {
+        clearTimeout(s.look);
+        s.look = setTimeout(() => { if (m.drag && s.px) look(); }, 40);
+      };
+      // The middle of the bubble, in pixels from the anchor
+      const badgeAt = () => (m.top + m.frac * m.range() + m.th / 2) * (RN.PixelRatio ? RN.PixelRatio.get() : 1);
 
       // Compare each request with what the chat then showed, unless two requests overlapped.
       const learn = () => {
@@ -958,27 +975,34 @@ function startPlugin() {
       m.scroll = (r) => {
         const l = sync();
         if (l.length < 2 || !s.cid) return;
-        const rows = total();
+        let rows = total();
         const edge = r <= 0 ? "top" : r >= 1 ? "bottom" : null;
-        const exact = edge === "top" ? 0 : edge === "bottom" ? rows - 1 : rowAt(r);
+        let exact = edge === "top" ? 0 : edge === "bottom" ? rows - 1 : rowAt(r);
+        // plugin.jar knows where the chat really goes. Empty: it is still looking for it.
+        const goal = s.px ? nativeChat("to", r, rows, badgeAt()) : null;
+        if (typeof goal !== "string") s.px = false;
+        const [away, at, all, span] = goal ? goal.split("|").map(Number) : [0];
+        if (goal) {
+          rows = all;
+          if (!edge) exact = clamp(at, 0, rows - 1);
+          s.span = span - 1;
+        }
         const row = edge ? exact : clamp(Math.round(exact + s.bias), 0, rows - 1);
         const idx = Math.round(exact / Math.max(1, rows - 1) * (l.length - 1));
         load(l, idx);
-        showDate(l, edge === "bottom" ? reach() : Math.round(exact), rows);
+        if (goal) lookSoon();
+        if (goal ? !look() : s.top == null && !s.px) showDate(l, edge === "bottom" ? Math.max(0, rows - 1 - s.span) : exact, rows);
         s.exact = exact;
         if (s.px) {
-          const away = nativeChat("to", edge === "top" ? 1e6 : edge === "bottom" ? -1e6 : s.start - exact);
-          if (typeof away === "number") {
-            s.moved = true;
-            s.row = s.sentTop = pending = null;
-            quietUntil = Date.now() + QUIET;
-            if (Math.abs(away) <= NEAR) { cancelScroll(); lastRow = null; return; }
-            // Too far to go through every message: jump there, or one screen before when it then glides.
-            if (CFG.animated) {
-              const short = clamp(Math.round(exact + s.bias + Math.sign(away) * s.span), 0, rows - 1);
-              return send(s.inverted ? rows - 1 - short : short);
-            }
-          } else s.px = false;
+          s.moved = true;
+          s.row = s.sentTop = pending = null;
+          quietUntil = Date.now() + QUIET;
+          if (Math.abs(away) <= NEAR) { cancelScroll(); lastRow = null; return; }
+          // Too far to go through every message: jump there, or one screen before when it then glides.
+          if (CFG.animated) {
+            const short = clamp(Math.round(exact + s.bias + Math.sign(away) * s.span), 0, rows - 1);
+            return send(s.inverted ? rows - 1 - short : short);
+          }
         }
         if (row === s.row) return;
         if (CFG.debug) traceLog.push([Number(r.toFixed(3)), row, rows, s.span, s.inverted ? 1 : 0, bias.toFixed(1), edge || ""].join(","));
@@ -1026,14 +1050,13 @@ function startPlugin() {
         s.moved = false;
         s.dateId = null;
         anchorAt(s.top != null ? s.top : m.frac * reach());
-        s.start = s.exact;
         s.hold = 0;
         findCommands();
-        const tag = chatTag();
         // Without a tag, plugin.jar looks for the chat on screen
-        nativeChat("grab", typeof tag === "number" ? tag : -1, CFG.animated, CFG.animated && CFG.blur);
+        nativeChat("grab", tagOf(chatRef) ?? -1, CFG.animated, CFG.animated && CFG.blur, m.frac, s.avg, tagOf(anchor.current) ?? -1, badgeAt());
         s.px = nativeOk;
-        if (l.length) showDate(l, Math.round(s.exact), total());
+        if (s.px) { m.set({ label: "" }); lookSoon(); }
+        else if (l.length) showDate(l, s.exact, total());
       };
 
       m.drop = () => {
@@ -1069,7 +1092,7 @@ function startPlugin() {
         }
       };
 
-      return { list, total, learn, anchorAt };
+      return { list, known, total, learn, anchorAt, showDate, look };
     }, []);
 
     React.useEffect(() => {
@@ -1094,8 +1117,9 @@ function startPlugin() {
 
         let rows = fn.total();
         if (e.isAtBottom && !s.inverted) {
-          s.rows = rows = Math.max(first, last) + 1;
-          s.rowsFor = l.length;
+          rows = Math.max(first, last) + 1;
+          // A larger gap: the list hasn't drawn the messages that were just loaded.
+          if (Math.abs(rows - fn.known()) < 10) s.extra = rows - fn.known();
         }
         rows = Math.max(rows, first + 1, last + 1);
         if (s.inverted) {
@@ -1117,7 +1141,10 @@ function startPlugin() {
 
         if (m.drag) {
           // A fling can still be running when the thumb is caught.
-          if (!s.moved) { fn.anchorAt(s.top); s.start = s.exact; }
+          if (!s.moved) fn.anchorAt(s.top);
+          // Discord's command doesn't land exactly where asked: show what the chat says.
+          if (s.px) fn.look();
+          else fn.showDate(l, s.top, rows);
           return;
         }
         if (e.dragging) {
@@ -1167,7 +1194,7 @@ function startPlugin() {
       pending = null;
       quietUntil = 0;
       m.easeUntil = 0;
-      Object.assign(s, { cid, px: false, hold: 0, row: null, first: null, top: null, oldest: null, rows: 0, rowsFor: 0, inverted: nativeInverted, fetching: false, span: 0, avg: 0, dateId: null, sentTop: null, obs: null });
+      Object.assign(s, { cid, px: false, hold: 0, row: null, first: null, top: null, oldest: null, extra: 0, inverted: nativeInverted, fetching: false, span: 0, avg: 0, dateId: null, sentTop: null, obs: null });
       m.place(1);
     }, [cid]);
 
@@ -1176,7 +1203,6 @@ function startPlugin() {
       else m.ease();
     }, [count]);
 
-    const anchor = React.useRef(null);
     const [bottom, setBottom] = React.useState(0);
     const measure = React.useCallback(() => {
       const a = anchor.current;
@@ -1345,14 +1371,14 @@ function startPlugin() {
       hauteurs: Boolean(rowHook && sectionHook),
       cible: CFG.target,
       natif: nativeChat("stats") ?? nativeError,
-      tag: chatTag(),
+      tag: tagOf(chatRef),
       barres: Array.from(grips).filter((m) => m.on).length,
       decalage: biasKnown ? Number(bias.toFixed(1)) : null,
     }),
 
     probe: () => JSON.stringify(events, null, 1),
     trace: () => "ratio,ligne,total,span,inverse,decalage,extreme\n" + traceLog.join("\n"),
-    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, rows: barState.rows, rowsFor: barState.rowsFor, span: barState.span, first: barState.first, ratio: barState.grip.frac, decalage: bias, msgs: (() => { try { const m = Stores.MessageStore.getMessages(Stores.SelectedChannelStore.getChannelId()); return m && m._array ? m._array.length : 0; } catch (e) { return -1; } })() }) : "(pas de chat)"),
+    chat: () => (barState ? JSON.stringify({ inverted: barState.inverted, native: nativeInverted, extra: barState.extra, span: barState.span, first: barState.first, ratio: barState.grip.frac, decalage: bias, msgs: (() => { try { const m = Stores.MessageStore.getMessages(Stores.SelectedChannelStore.getChannelId()); return m && m._array ? m._array.length : 0; } catch (e) { return -1; } })() }) : "(pas de chat)"),
   };
 
   cleanupFn = stop;

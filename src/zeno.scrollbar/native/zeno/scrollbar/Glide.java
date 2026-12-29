@@ -20,6 +20,7 @@ import java.util.List;
  * Moves the chat list by pixels, once per screen frame. Discord's own command only knows whole messages,
  * so a slow drag jumps from one to the next.
  *
+ * The same gesture always moves the chat by about the same distance, whatever the size of the messages.
  * Positions are counted in rows from the newest message to the top of the screen: loading older messages
  * doesn't change them. The list is a RecyclerView whose methods R8 renamed, so only the ones it
  * overrides from Android are used: scrollBy, onTouchEvent and onInitializeAccessibilityEvent.
@@ -34,17 +35,24 @@ final class Glide implements Choreographer.FrameCallback {
     private final Runnable start = new Runnable() { @Override public void run() { start(); } };
 
     // Written by one thread, read by the other
-    private volatile double wanted; // rows to move since the grab, towards older messages
-    private volatile boolean moved, failed = true;
-    private volatile double origin = Double.NaN, now, span = 1;
+    private volatile double wanted = 1, done = 1; // where the thumb is, where it was last followed: 0 at the top
+    private volatile int rows = 1; // how many the chat has, for a list that doesn't say
+    private volatile boolean moved, ready, failed = true;
+    private volatile double debt; // pixels left to scroll, towards older messages
+    private volatile double now, span = 1, average = 1, slope, base, height = 1;
     private volatile boolean atTop, atBottom;
+    private volatile double badge; // where the date bubble is, in pixels from the anchor
+    private volatile String under; // the message next to it
 
     // Main thread only
+    Messages messages; // null when Discord's message view wasn't found
+    private View anchor;
     private ViewGroup list;
     private boolean smooth, blur, held, running;
     private long lastFrame, farSince;
-    private int count, first, last, from, to, misses;
-    private boolean reversed;
+    private volatile int count;
+    private int from, to, misses;
+    private volatile boolean reversed;
     private double rowHeight;
     private int blurred;
     private double blurRadius;
@@ -52,20 +60,28 @@ final class Glide implements Choreographer.FrameCallback {
     // How a row knows its number: row.getLayoutParams().holder.number. Found once, as the names are scrambled.
     private Field holder, number;
     private static final int NO_COUNT = 1000000; // the rows don't know how many they are
+    private static final double END = 1e9; // pixels: all the way
 
     private int frames, slow, longest;
     private volatile String found = "never grabbed"; // for the debug report
 
     /** From the JS thread, before grab gets its turn on the main thread. */
-    void expect() {
-        failed = moved = false;
-        wanted = 0;
-        origin = Double.NaN;
+    void expect(double frac, double badge) {
+        this.badge = badge;
+        under = null;
+        failed = moved = ready = false;
+        wanted = done = frac;
+        debt = 0;
     }
 
-    /** @param window where to look for the chat when root isn't it */
-    void grab(View root, View window, boolean smooth, boolean blur) {
+    /**
+     * @param window where to look for the chat when root isn't it
+     * @param anchor what the badge's place is counted from
+     * @param perScreen how many rows a screen usually shows in this chat, 0 when unknown
+     */
+    void grab(View root, View window, View anchor, boolean smooth, boolean blur, double perScreen) {
         stop();
+        this.anchor = anchor;
         this.smooth = smooth;
         this.blur = blur;
         held = true;
@@ -84,24 +100,76 @@ final class Glide implements Choreographer.FrameCallback {
         MotionEvent cancel = MotionEvent.obtain(time, time, MotionEvent.ACTION_CANCEL, 0, 0, 0);
         list.onTouchEvent(cancel);
         cancel.recycle();
-        origin = now;
+        average = perScreen > 0 ? height / perScreen : rowHeight;
+        base = slope = 0;
+        ready = true;
+        look();
         if (moved) start();
     }
 
     /** From the JS thread. False when the list can't be moved this way. */
-    boolean to(double rows) {
+    boolean to(double frac, int rows, double badge) {
         if (failed) return false;
-        wanted = rows;
+        this.badge = badge;
+        this.rows = rows;
+        wanted = frac;
         moved = true;
         main.post(start);
         return true;
     }
 
-    /** From the JS thread: how far the list still is, in screens, positive towards older messages. */
-    double away() {
-        double origin = this.origin;
-        double away = Double.isNaN(origin) ? 0 : (target(origin) - now) / Math.max(1, span);
-        return (away > 0 ? atTop : atBottom) ? 0 : away;
+    /**
+     * From the JS thread: how far the list still is, in screens, positive towards older messages, then the row
+     * it goes to, how many there are and how many are on screen. Empty as long as the list wasn't read.
+     */
+    String goal() {
+        if (!ready) return "";
+        double frac = wanted, left = frac <= 0 ? above() * average : frac >= 1 ? -below() * average
+                : debt + (done - frac) * slope(done, done > frac) * average;
+        if (left > 0 ? atTop : atBottom) left = 0;
+        return left / height + "|" + (above() - left / average) + "|" + total() + "|" + span;
+    }
+
+    /** The message next to the date bubble, null when unknown. */
+    String under() { return under; }
+
+    private void look() {
+        if (messages == null || anchor == null || !anchor.isAttachedToWindow()) return;
+        int[] from = new int[2], to = new int[2];
+        anchor.getLocationInWindow(from);
+        list.getLocationInWindow(to);
+        under = messages.at(list, from[1] + badge - to[1]);
+    }
+
+    private int total() { return count == NO_COUNT ? rows : count; }
+    private double above() { return Math.max(0, (reversed ? total() : count) - now); }
+    private double below() { return Math.max(0, total() - above() - span); }
+
+    /**
+     * Rows to cross for the whole track. The same everywhere, except to reach the end of the chat together with the
+     * thumb: when the rows left are more or less than expected, it changes a little, and never at once.
+     */
+    private double slope(double frac, boolean up) {
+        double fit = up ? above() / Math.max(0.02, frac) : below() / Math.max(0.02, 1 - frac);
+        double usual = base > 0 ? base : Math.max(1, above() + below());
+        return Math.max(0.6 * usual, Math.min(1.5 * usual, fit));
+    }
+
+    /** What the thumb did since the last time, in pixels. */
+    private void follow() {
+        double frac = wanted, by = done - frac;
+        if (frac <= 0 || frac >= 1) debt = frac <= 0 ? END : -END;
+        else if (by != 0) {
+            if (Math.abs(debt) > END / 2) debt = 0;
+            double next = slope(done, by > 0);
+            if (base == 0) {
+                base = Math.max(1, above() + below());
+                slope = next;
+            }
+            slope += (next - slope) * (1 - Math.exp(-Math.abs(by) / 0.06));
+            debt += by * slope * average;
+        }
+        done = frac;
     }
 
     void drop() {
@@ -115,6 +183,7 @@ final class Glide implements Choreographer.FrameCallback {
         setBlur(0);
         blurRadius = 0;
         list = null;
+        anchor = null;
     }
 
     String stats() {
@@ -123,10 +192,8 @@ final class Glide implements Choreographer.FrameCallback {
         return out;
     }
 
-    private double target(double origin) { return Math.max(0, Math.min(count, origin + wanted)); }
-
     private void start() {
-        if (running || list == null || failed || Double.isNaN(origin)) return;
+        if (running || list == null || failed || !ready) return;
         running = true;
         lastFrame = farSince = 0;
         Choreographer.getInstance().postFrameCallback(this);
@@ -151,28 +218,29 @@ final class Glide implements Choreographer.FrameCallback {
             return;
         }
         misses = 0;
-        // Newer messages came in below: same place on screen, other count.
-        // Without a count, a leap that nobody asked for says the same.
-        if (count != rows || count == NO_COUNT && farSince == 0 && Math.abs(now - before) > 0.5) origin += now - before;
+        // The jump index.js asked for: that much is done. Otherwise the messages themselves changed.
+        if (farSince != 0 && count == rows && Math.abs(now - before) > 0.5 && Math.abs(debt) < END / 2) debt -= (now - before) * average;
+        follow();
 
-        double target = target(origin), distance = pixelsTo(target);
-        double screens = Math.abs(target - now) / Math.max(1, span);
+        double screens = Math.abs(debt) / height;
         if (screens <= FAR) farSince = 0;
         else if (farSince == 0) farSince = nanos;
-        boolean stuck = !list.canScrollVertically(distance > 0 ? 1 : -1);
+        boolean stuck = !list.canScrollVertically(debt > 0 ? -1 : 1);
         boolean waiting = !stuck && farSince != 0 && (nanos - farSince) / 1000000 < JUMP_MS;
 
-        int step = 0;
-        if (!waiting && !stuck && Math.abs(distance) >= 0.5) {
-            double part = smooth ? distance * (1 - Math.exp(-dt / TAU)) : distance;
+        if (stuck) debt = 0;
+        else if (!waiting && Math.abs(debt) >= 0.5) {
+            double part = smooth ? debt * (1 - Math.exp(-dt / TAU)) : debt;
             double limit = 1.5 * list.getHeight();
-            step = (int) Math.round(Math.max(-limit, Math.min(limit, part)));
-            if (step == 0) step = distance > 0 ? 1 : -1;
-            list.scrollBy(0, step);
-            // Read again: the distance was an estimate if that row wasn't laid out yet
-            distance = read() ? pixelsTo(target) : distance - step;
+            int step = (int) Math.round(Math.max(-limit, Math.min(limit, part)));
+            if (step == 0) step = debt > 0 ? 1 : -1;
+            list.scrollBy(0, -step);
+            debt -= step;
+            // The average follows the messages, slowly enough to never be felt
+            if (read()) average += (rowHeight - average) * Math.min(1, Math.abs(step) / (8 * height));
         }
-        boolean arrived = !waiting && (stuck || Math.abs(distance) < 1);
+        look();
+        boolean arrived = !waiting && Math.abs(debt) < 1;
 
         if (blur) {
             // Also counts the jumps, which hides them
@@ -227,8 +295,7 @@ final class Glide implements Choreographer.FrameCallback {
         atTop = !list.canScrollVertically(-1);
         atBottom = !list.canScrollVertically(1);
         count = total;
-        first = one;
-        last = other;
+        height = Math.max(1, bottom - top);
         from = a;
         to = b;
         span = other - one + 1;
@@ -239,27 +306,6 @@ final class Glide implements Choreographer.FrameCallback {
         double hidden = Math.max(0, Math.min(1, (double) (top - edge.getTop()) / Math.max(1, edge.getHeight())));
         now = reversed ? b + 1 - hidden : count - a - hidden;
         return true;
-    }
-
-    /** What to give scrollBy so the top of the screen gets there: exact when that row is laid out. */
-    private double pixelsTo(double target) {
-        int index;
-        double part;
-        if (reversed) {
-            int row = Math.max(0, (int) Math.ceil(target) - 1);
-            part = 1 - (target - row);
-            index = last + row - to;
-        } else {
-            double place = count - target;
-            int row = Math.min(count - 1, (int) Math.floor(place));
-            part = place - row;
-            index = first + row - from;
-        }
-        if (index < 0 || index >= list.getChildCount()) return (now - target) * rowHeight;
-        // Up to the very end, margins included
-        if (target >= count) return -list.getHeight();
-        View child = list.getChildAt(index);
-        return child.getTop() + part * child.getHeight() - list.getPaddingTop();
     }
 
     /** Finds the number each row holds: the one that goes up by one from a row to the next. */
