@@ -333,7 +333,8 @@ const remember = (entry, act, deleted) => {
   attempt(() => storage.set({ history }, true).catch(() => {}));
 };
 
-const load = task(function* () {
+/** `still`: back from a conversation. Opening it can reveal an old date and send the person far down the list, so everyone keeps the date they had. */
+const load = task(function* (still) {
   if (store.loading) return;
   update({ loading: true, error: null });
   const job = {}, before = store.job;
@@ -341,7 +342,10 @@ const load = task(function* () {
     const answers = yield Promise.all(["relationships", "channels", "guilds"].map((list) => request("get", `/users/@me/${list}`, {}, job)));
     if (!answers.every((r) => r.ok && Array.isArray(r.body))) throw new Error(job.fatal || text().failed);
     // A job that started meanwhile knows better
-    if (store.job === before) update({ entries: buildEntries(...answers.map((r) => r.body)) });
+    if (store.job === before) {
+      const dates = new Map(still && store.entries ? store.entries.map((e) => [e.key, e.last]) : []);
+      update({ entries: buildEntries(...answers.map((r) => r.body)).map((e) => (dates.has(e.key) ? { ...e, last: dates.get(e.key) } : e)) });
+    }
   } catch (e) { update({ error: job.fatal || e?.message || text().failed }); }
   update({ loading: false });
 });
@@ -641,9 +645,9 @@ function Settings() {
   const [selected, setSelected] = React.useState(shown.selected);
 
   React.useEffect(() => {
-    resume = null;
     listeners.add(refresh);
-    if (!store.job || store.job.finished) load();
+    if (!store.job || store.job.finished) load(Boolean(resume));
+    resume = null;
     return () => { listeners.delete(refresh); };
   }, []);
 
