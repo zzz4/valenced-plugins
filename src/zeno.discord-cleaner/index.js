@@ -34,7 +34,7 @@ const TEXT = {
     search: "Search a name or an ID", none: "Nothing here", noHistory: "What you do will show up here", loading: "Loading\u2026", retry: "Try again",
     items: (n) => `${n} item${s(n)}`, people: (n) => (n > 1 ? `${n} people` : "1 person"), selected: (n) => `${n} selected`, selectAll: "Select all", clear: "Clear", actions: "Actions",
     sort: "Sort by", sorts: { last: "Last activity", since: "Date added", created: "Created", name: "Name" },
-    more: "More", refresh: "Refresh", exportList: "Export my lists", count: "Count my messages", clearHistory: "Clear history", open: "Open",
+    more: "More", refresh: "Refresh", exportList: "Export my lists", count: "Count my messages", clearHistory: "Clear history", jump: { person: "Go to DM", group: "Go to group", server: "Go to server" },
     friendSince: (d) => `Friend since ${d}`, lastMessage: (d) => `Last message ${d}`, noMessage: "No message", created: (d) => `Created ${d}`, members: (n) => `${n} member${s(n)}`, owner: "You own it", muted: "Muted",
     mine: (n) => (n >= PAGE ? "100+ messages from you" : `${n} message${s(n)} from you`),
     ago: ["today", (n) => `${n} d ago`, (n) => `${n} mo ago`, (n) => `${n} y ago`],
@@ -58,7 +58,7 @@ const TEXT = {
     search: "Chercher un nom ou un ID", none: "Rien ici", noHistory: "Ce que tu fais s'affichera ici", loading: "Chargement\u2026", retry: "R\u00e9essayer",
     items: (n) => `${n} \u00e9l\u00e9ment${s(n)}`, people: (n) => `${n} personne${s(n)}`, selected: (n) => `${n} s\u00e9lectionn\u00e9${s(n)}`, selectAll: "Tout s\u00e9lectionner", clear: "Effacer", actions: "Actions",
     sort: "Trier par", sorts: { last: "Derni\u00e8re activit\u00e9", since: "Date d'ajout", created: "Cr\u00e9ation", name: "Nom" },
-    more: "Plus", refresh: "Actualiser", exportList: "Exporter mes listes", count: "Compter mes messages", clearHistory: "Vider l'historique", open: "Ouvrir",
+    more: "Plus", refresh: "Actualiser", exportList: "Exporter mes listes", count: "Compter mes messages", clearHistory: "Vider l'historique", jump: { person: "Aller au MP", group: "Aller au groupe", server: "Aller au serveur" },
     friendSince: (d) => `Ami depuis ${d}`, lastMessage: (d) => `Dernier message ${d}`, noMessage: "Aucun message", created: (d) => `Cr\u00e9\u00e9 ${d}`, members: (n) => `${n} membre${s(n)}`, owner: "Il est \u00e0 toi", muted: "En sourdine",
     mine: (n) => (n >= PAGE ? "100+ messages de toi" : `${n} message${s(n)} de toi`),
     ago: ["aujourd'hui", (n) => `il y a ${n} j`, (n) => `il y a ${n} mois`, (n) => `il y a ${n} an${s(n)}`],
@@ -304,7 +304,7 @@ const FILTERS_OF = {
 // ---- What can be done, and to what ----
 const PERSON = ["friend", "dm", "incoming", "outgoing"];
 const ACTS = {
-  open: { kinds: ["friend", "dm", "group", "server", "blocked"], need: (e) => e.channelId || e.kind === "server", icon: "ArrowAngleRightUpIcon" },
+  open: { kinds: [...PERSON, "group", "server", "blocked"], need: (e) => e.kind !== "blocked" || e.channelId, icon: "ArrowAngleRightUpIcon" },
   accept: { kinds: ["incoming"], icon: "CheckmarkLargeIcon" },
   mute: { kinds: ["server"], need: (e) => !e.muted, icon: "BellSlashIcon" },
   unmute: { kinds: ["server"], need: (e) => e.muted, icon: "BellIcon" },
@@ -358,26 +358,48 @@ const goTo = (guildId, channelId) => attempt(() => valenced.modules.finders.look
 let view = null, resume = null; // what the screen shows, and what to show again after coming back
 let unwatch = null;
 const stopWatching = () => { unwatch?.(); unwatch = null; };
-/** Leaving the conversation with Back brings this screen again, the way it was. */
+/**
+ * Leaving the conversation with Back, the phone's or the arrow at the top, brings this screen again, the way it was.
+ * Swiping the conversation away to pick another one doesn't.
+ */
 const goToChat = (channelId) => {
   stopWatching();
   const navigation = attempt(() => valenced.modules.finders.lookupModule(valenced.modules.finders.filters.withProps("getRootNavigationRef"))[0].getRootNavigationRef());
   const routes = (state) => (state?.routes || []).flatMap((route) => [route, ...routes(route.state)]);
   const open = () => attempt(() => routes(navigation.getRootState())) || [];
-  const before = new Set(open().map((route) => route.key)), left = view;
+  const before = new Set(open().map((route) => route.key)), left = { ...view, ...view?.place.current };
+  let backAt = 0;
+  const back = () => { backAt = Date.now(); };
+  const { ReactJSXRuntime: runtime, ReactNative: { DeviceEventEmitter } } = valenced.react;
+  const arrow = (args, original) => {
+    const [type, props, ...rest] = args;
+    if ((type?.type || type)?.name !== "PressableNavigatorBackIcon") return original.apply(runtime, args);
+    return original.call(runtime, type, { ...props, onPressIn: (...event) => { back(); return props?.onPressIn?.(...event); } }, ...rest);
+  };
+  const offs = [
+    attempt(() => valenced.patcher.instead(runtime, "jsx", arrow)), attempt(() => valenced.patcher.instead(runtime, "jsxs", arrow)),
+    attempt(() => { const listener = DeviceEventEmitter.addListener("hardwareBackPress", back); return () => listener.remove(); }),
+  ];
+  unwatch = () => offs.forEach((off) => attempt(off));
   goTo("@me", channelId);
-  if (!attempt(() => navigation.isReady())) return;
+  if (!attempt(() => navigation.isReady())) { stopWatching(); return; }
   let chat = null;
   const look = () => {
     if (!chat) return;
     const route = open().find(({ key }) => key === chat.key);
     // Still there, under a profile for instance
     if (route) { if (route.params?.channelId !== chat.params?.channelId) stopWatching(); return; }
-    stopWatching();
-    resume = left;
-    setTimeout(() => attempt(() => navigation.navigate("settings", { screen: "zeno.discord-cleaner", initial: false })), 0);
+    chat = null;
+    // Discord may hear about Back before this does
+    setTimeout(() => {
+      if (!unwatch) return;
+      stopWatching();
+      if (Date.now() - backAt > 1500) return;
+      resume = left;
+      attempt(() => navigation.navigate("settings", { screen: "zeno.discord-cleaner", initial: false }));
+    }, 50);
   };
-  const off = attempt(() => navigation.addListener("state", look));
+  offs.push(attempt(() => navigation.addListener("state", look)));
   // Once the change of screen is over
   const timer = setTimeout(() => {
     const route = attempt(() => navigation.getCurrentRoute());
@@ -385,7 +407,7 @@ const goToChat = (channelId) => {
     if (route && (!before.has(route.key) || route.params?.channelId === channelId)) chat = route;
     else stopWatching();
   }, 700);
-  unwatch = () => { clearTimeout(timer); attempt(off); };
+  offs.push(() => clearTimeout(timer));
 };
 /** Shows the conversation with someone, even one that was just closed. */
 const openChat = task(function* (entry) {
@@ -608,13 +630,15 @@ function Settings() {
   const { ActionSheetActionCreators: sheets, AlertActionCreators: alerts } = valenced.discord.actions;
   const words = text(), colors = React.useMemo(palette, []);
   const [version, refresh] = React.useReducer((n) => n + 1, 0);
-  const [shown] = React.useState(() => resume || { kind: "friend", filter: null, search: "", sort: { by: "last", up: true } });
+  const [shown] = React.useState(() => resume || { kind: "friend", filter: null, search: "", sort: { by: "last", up: true }, selected: new Set(), x: 0, y: 0 });
   const [kind, setKind] = React.useState(shown.kind);
   const [filter, setFilter] = React.useState(shown.filter);
   const [search, setSearch] = React.useState(shown.search);
   const [sort, setSort] = React.useState(shown.sort);
-  view = { kind, filter, search, sort };
-  const [selected, setSelected] = React.useState(() => new Set());
+  // Where the list and the tabs are scrolled to
+  const place = React.useRef({ x: shown.x, y: shown.y });
+  const listRef = React.useRef(null), placed = React.useRef(!shown.y);
+  const [selected, setSelected] = React.useState(shown.selected);
 
   React.useEffect(() => {
     resume = null;
@@ -632,6 +656,7 @@ function Settings() {
     return () => clearInterval(timer);
   }, [running]);
 
+  view = { kind, filter, search, sort, selected, place };
   const visible = React.useMemo(() => {
     const query = search.trim().toLowerCase();
     const list = (entries || []).filter((e) => inKind(e, kind) && (!filter || FILTERS[filter](e)) && (!query || e.search.includes(query)));
@@ -658,11 +683,15 @@ function Settings() {
     title, content, actions: h(React.Fragment, null, buttons.map(([label, variant, onPress]) => h(AlertActionButton, { key: label, text: label, variant, onPress }))),
   }));
 
+  const jumpLabel = (e) => words.jump[e.kind] || words.jump.person;
+  const jump = (e) => {
+    if (e.kind === "server") goTo(e.id);
+    else openChat(e).catch((error) => valenced.discord.actions.ToastActionCreators.open("discord-cleaner", { text: error?.message || words.failed, variant: "critical", duration: 4000 }));
+  };
   const start = (act, targets, first) => { setSelected(new Set()); run(act, targets, first); };
   const ask = (act, targets) => {
     if (act === "open") {
-      const [e] = targets;
-      if (e.kind === "server") goTo(e.id); else goToChat(e.channelId);
+      jump(targets[0]);
       return;
     }
     const single = targets.length === 1, { danger } = ACTS[act];
@@ -678,7 +707,7 @@ function Settings() {
   const showActions = (targets, title) => showSheet("actions", title, Object.keys(ACTS)
     .filter((act) => act !== "open" || targets.length === 1)
     .map((act) => ({ act, on: targets.filter((e) => can(e, act)) })).filter(({ on }) => on.length)
-    .map(({ act, on }) => ({ label: (act === "open" ? words.open : words.acts[act]) + (targets.length > 1 ? ` (${on.length})` : ""), icon: ACTS[act].icon, danger: ACTS[act].danger, onPress: () => ask(act, on) })));
+    .map(({ act, on }) => ({ label: (act === "open" ? jumpLabel(on[0]) : words.acts[act]) + (targets.length > 1 ? ` (${on.length})` : ""), icon: ACTS[act].icon, danger: ACTS[act].danger, onPress: () => ask(act, on) })));
   // Rows keep the function they were given first
   const latest = React.useRef(null);
   latest.current = (entry) => { if (!store.job || store.job.finished) showActions([entry], entry.name); };
@@ -699,8 +728,9 @@ function Settings() {
     h(RN.Image, { source: iconOf(icon), style: { width: 20, height: 20, tintColor: colors.text } }));
   const chip = (id, label, active, onPress, small) => h(RN.Pressable, { key: id, onPress, accessibilityRole: "button", accessibilityState: { selected: active }, hitSlop: { top: 6, bottom: 6 }, style: { height: small ? 32 : 38, paddingHorizontal: small ? 12 : 14, borderRadius: 19, justifyContent: "center", backgroundColor: active ? (small ? "transparent" : colors.brand) : small ? "transparent" : colors.card, borderWidth: small ? 1 : 0, borderColor: active ? colors.brand : colors.line } },
     h(Text, { variant: small ? "text-xs/medium" : "text-sm/semibold", style: { color: active && !small ? "#fff" : active ? colors.text : small ? colors.muted : colors.text } }, label));
-  const chips = (key, children) => h(RN.ScrollView, { key, horizontal: true, showsHorizontalScrollIndicator: false, keyboardShouldPersistTaps: "handled", style: { flexGrow: 0 }, contentContainerStyle: { paddingHorizontal: 16, gap: 8 } }, children);
+  const chips = (key, children, more) => h(RN.ScrollView, { ...more, key, horizontal: true, showsHorizontalScrollIndicator: false, keyboardShouldPersistTaps: "handled", style: { flexGrow: 0 }, contentContainerStyle: { paddingHorizontal: 16, gap: 8 } }, children);
   const kinds = Object.keys(words.kinds);
+  const [tabsAt] = React.useState({ x: shown.x, y: 0 });
   const sizeOf = (id) => (id === "history" ? store.history.length : (entries || []).filter((e) => inKind(e, id)).length);
   const filters = (FILTERS_OF[kind] || []).filter((id) => filter === id || (entries || []).some((e) => inKind(e, kind) && FILTERS[id](e)));
   const link = (label, onPress) => h(RN.Pressable, { onPress, accessibilityRole: "button", hitSlop: 12 }, h(Text, { variant: "text-sm/semibold", style: { color: colors.brand } }, label));
@@ -712,12 +742,22 @@ function Settings() {
       renderItem: ({ item }) => h(RN.View, { style: { height: ROW, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 12 } }, h(Picture, { RN, h, entry: item, colors }),
         h(RN.View, { style: { flex: 1, minWidth: 0 } },
           h(Text, { variant: "text-md/semibold", lineClamp: 1, numberOfLines: 1, style: { color: colors.text } }, item.name + (item.username && item.username !== item.name ? ` (@${item.username})` : "")),
-          h(Text, { variant: "text-xs/medium", lineClamp: 1, numberOfLines: 1, style: { color: colors.muted } }, [words.done[item.act], ago(item.at), item.deleted ? words.messages(item.deleted) : null].filter(Boolean).join(" \u00b7 ")))),
+          h(Text, { variant: "text-xs/medium", lineClamp: 1, numberOfLines: 1, style: { color: colors.muted } }, [words.done[item.act], ago(item.at), item.deleted ? words.messages(item.deleted) : null].filter(Boolean).join(" \u00b7 "))),
+        item.act === "leave" ? null : h(RN.Pressable, { onPress: () => jump({ kind: item.kind, id: item.id, channelId: item.kind === "group" ? item.id : null }), accessibilityRole: "button", accessibilityLabel: jumpLabel(item), hitSlop: 12 },
+          h(RN.Image, { source: iconOf("ArrowAngleRightUpIcon"), style: { width: 20, height: 20, tintColor: colors.muted } }))),
     }) : message(words.noHistory))
     : store.error && !entries ? message(store.error, h(Button, { text: words.retry, onPress: () => { load(); } }))
       : !entries ? message(words.loading)
         : visible.length ? h(RN.FlatList, {
           key: "entries", data: visible, extraData: selected, keyExtractor: (e) => e.key, style: { flex: 1 }, keyboardShouldPersistTaps: "handled", getItemLayout: (_, index) => ({ length: ROW, offset: ROW * index, index }),
+          ref: listRef, scrollEventThrottle: 16, onScroll: (e) => { if (placed.current) place.current.y = e.nativeEvent.contentOffset.y; },
+          // Straight to the rows that were on screen, then to the exact pixel
+          initialScrollIndex: shown.y ? Math.min(visible.length - 1, Math.floor(shown.y / ROW)) : undefined,
+          onContentSizeChange: () => {
+            if (placed.current) return;
+            placed.current = true;
+            listRef.current?.scrollToOffset({ offset: shown.y, animated: false });
+          },
           refreshing: store.loading, onRefresh: running ? undefined : () => { load(); },
           renderItem: ({ item }) => h(getRow(React, RN, h), { entry: item, sub: subLine(item, kind === "all"), selected: selected.has(item.key), colors, onToggle: toggle, onMore }),
         }) : message(words.none);
@@ -732,10 +772,7 @@ function Settings() {
         h(RN.View, { style: { flex: 1, gap: 2 } },
           h(Text, { variant: "text-md/semibold", lineClamp: running ? 1 : 3, numberOfLines: running ? 1 : 3, style: { color: colors.text } }, running ? `${job.done + job.failures.length}/${job.total} \u00b7 ${job.act === "count" ? words.counting : job.name}` : summaryOf(job)),
           detail ? h(Text, { variant: "text-xs/medium", lineClamp: 6, numberOfLines: 6, style: { color: !running ? colors.red : colors.muted } }, detail) : null),
-        !running && job.chat ? h(Button, { size: "sm", variant: "primary", text: words.open, onPress: () => {
-          update({ job: null });
-          openChat(job.chat).catch((e) => valenced.discord.actions.ToastActionCreators.open("discord-cleaner", { text: e?.message || words.failed, variant: "critical", duration: 4000 }));
-        } }) : null,
+        !running && job.chat ? h(Button, { size: "sm", variant: "primary", text: jumpLabel(job.chat), onPress: () => { update({ job: null }); jump(job.chat); } }) : null,
         h(Button, { size: "sm", variant: running ? "destructive" : "secondary", disabled: running && job.cancelled, text: running ? (job.cancelled ? words.stopping : words.stop) : words.ok, onPress: () => { if (running) { job.cancelled = true; update({}); } else update({ job: null }); } })),
       h(RN.View, { style: { height: 4, borderRadius: 2, backgroundColor: colors.field, overflow: "hidden" } }, h(RN.View, { style: { height: 4, borderRadius: 2, width: `${Math.round(Math.min(1, share) * 100)}%`, backgroundColor: job.failures.length || job.fatal ? colors.red : colors.brand } })));
   } else if (chosen.length) {
@@ -750,7 +787,7 @@ function Settings() {
       h(RN.View, { style: { flexDirection: "row", gap: 8, paddingHorizontal: 16 } },
         h(RN.TextInput, { value: search, onChangeText: setSearch, placeholder: words.search, placeholderTextColor: colors.muted, accessibilityLabel: words.search, autoCapitalize: "none", autoCorrect: false, returnKeyType: "search", style: { flex: 1, minWidth: 0, height: 44, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 0, backgroundColor: colors.card, color: colors.text, fontSize: 16 } }),
         iconButton("ArrowsUpDownIcon", words.sort, showSort), iconButton("MoreHorizontalIcon", words.more, showMore)),
-      chips("kinds", kinds.map((id) => chip(id, sizeOf(id) ? `${words.kinds[id]} ${sizeOf(id)}` : words.kinds[id], kind === id, () => go(id)))),
+      chips("kinds", kinds.map((id) => chip(id, sizeOf(id) ? `${words.kinds[id]} ${sizeOf(id)}` : words.kinds[id], kind === id, () => go(id))), { contentOffset: tabsAt, scrollEventThrottle: 16, onScroll: (e) => { place.current.x = e.nativeEvent.contentOffset.x; } }),
       filters.length ? chips(`filters-${kind}`, filters.map((id) => chip(id, words.filters[id], filter === id, () => setFilter(filter === id ? null : id), true))) : null,
       kind !== "history" && visible.length ? h(RN.View, { style: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 4 } },
         h(Text, { variant: "text-sm/medium", style: { color: colors.muted } }, visible.every((e) => e.user) ? words.people(visible.length) : words.items(visible.length)),
