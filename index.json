@@ -9,13 +9,13 @@
       "description": "Offers to convert songs that are over your upload limit.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\") (https://discord.com/users/793083413119893504 \"Discord\")",
       "channels": {
-        "latest": "1.0.3"
+        "latest": "1.0.4"
       },
       "versions": {
-        "1.0.3": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.audio-shrink@1.0.3.zip",
-          "sha256": "cc444cbf663f50afbfcfda21058358a8be21b506b198e56572862b8c8ca88555",
-          "size": 18761,
+        "1.0.4": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.audio-shrink@1.0.4.zip",
+          "sha256": "3f77b1231d442590cbd31da0e44eb665f171237e2438423820f445d96f8d8c72",
+          "size": 18874,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -177,13 +177,13 @@
       "description": "Sends social media links as real files that fit your upload limit.",
       "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
       "channels": {
-        "latest": "1.16.1"
+        "latest": "1.16.2"
       },
       "versions": {
-        "1.16.1": {
-          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.link-to-file@1.16.1.zip",
-          "sha256": "588ad0f05e93d0725805be0674c4bf76587c2a0aea5ada9989496b5b59db35d3",
-          "size": 67065,
+        "1.16.2": {
+          "url": "https://zzz4.github.io/valenced-plugins/pool/zeno.link-to-file@1.16.2.zip",
+          "sha256": "fcaa5b0a2fded43140c3a7c3fc8708099928636a8aa05a2ab014d895a8dbc8e9",
+          "size": 67194,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"

@@ -5,7 +5,7 @@
     "description": "Sends social media links as real files that fit your upload limit.",
     "author": "Zeno <793083413119893504> (https://github.com/zzz4 \"GitHub\")",
     "icon": "DownloadIcon",
-    "version": "1.16.1",
+    "version": "1.16.2",
     "dependencies": {
         "valenced.api": {
             "version": ">=1 <2"

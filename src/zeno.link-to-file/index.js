@@ -4456,7 +4456,7 @@
       function scheduleToastReopen(job) {
         if (!job || job.cancelled || job.done || activeToastJob !== job) return;
         if (Date.now() - lastToastOpenAt < 1000) {
-          if (++fastReopens > 3) return;
+          fastReopens++;
         } else {
           fastReopens = 0;
         }
@@ -4464,7 +4464,7 @@
         toastReopenTimer = setTimeout(() => {
           toastReopenTimer = null;
           openSendingToast(job);
-        }, 150);
+        }, fastReopens > 3 ? 2000 : 150);
       }
 
       function hideSendingToast(job) {
@@ -4675,6 +4675,13 @@
           job.done = true;
           if (activeToastJob === job) hideSendingToast(job);
           activeJobs.delete(jobKey);
+          // Another upload is still running: its toast comes back once this one's result was read.
+          const next = activeToastJob ? null : Array.from(activeJobs.values()).find((other) => !other.cancelled);
+          if (next) {
+            clearToastReopen();
+            activeToastJob = next;
+            toastReopenTimer = setTimeout(() => { toastReopenTimer = null; openSendingToast(next); }, 2000);
+          }
         }
 
       }

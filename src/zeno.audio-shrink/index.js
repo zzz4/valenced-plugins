@@ -67,6 +67,8 @@ exports.default = plugin({
     const toasts = valenced.discord.actions.ToastActionCreators;
     let count = 0;
     let active = null; // the conversion shown in the toast
+    let queue = Promise.resolve(); // one at a time: two would share the toast, and the phone's few encoders
+    let stopped = false;
 
     // Discord's toasts let touches through: Cancel needs them. Same as Link to File.
     const runtime = valenced.react.ReactJSXRuntime;
@@ -87,7 +89,8 @@ exports.default = plugin({
         return () => {
           clearInterval(timer);
           // Another toast took its place: come back, so that Cancel stays reachable.
-          if (active === job && job.shown < 6) setTimeout(() => { if (active === job) showWorking(job); }, 150);
+          // Not at once if that one closed right away: the two would fight.
+          if (active === job) setTimeout(() => { if (active === job) showWorking(job); }, Date.now() - job.shownAt < 1000 ? 2000 : 150);
         };
       }, [job]);
       const label = (color, value) => h(RN.Text, { style: { color, fontSize: 14, fontWeight: "600" } }, value);
@@ -98,7 +101,7 @@ exports.default = plugin({
     }
     const showWorking = (job) => {
       active = job;
-      job.shown++;
+      job.shownAt = Date.now();
       attempt(() => toasts.open("audio-shrink-working", { text: h(Working, { job }), variant: "default", duration: 3600000 }));
     };
     // Opening another toast doesn't close this one.
@@ -111,7 +114,7 @@ exports.default = plugin({
       hideWorking();
       attempt(() => toasts.open("audio-shrink-done", { text: message, variant, duration: 3000 }));
     };
-    cleanup(() => { active?.cancel(); hideWorking(); });
+    cleanup(() => { stopped = true; active?.cancel(); hideWorking(); });
 
     // The two calls Discord makes for its own check: they know Nitro, boosts and experiments.
     const uploadLimit = (channelId) => attempt(() => {
@@ -125,7 +128,7 @@ exports.default = plugin({
 
     /** Resolves to the file to attach: the converted one, the original if that fails, or null once cancelled. */
     const convert = ({ file }, limit, step) => {
-      const job = { id: String(++count), step, shown: 0, cancelled: false };
+      const job = { id: String(++count), step, shownAt: 0, cancelled: false };
       job.cancel = () => {
         if (job.cancelled) return;
         job.cancelled = true;
@@ -207,10 +210,10 @@ exports.default = plugin({
           if (!wanted.length) return;
           const keep = () => attach(wanted.map((song) => song.file));
           // One after the other. Cancelling one cancels the ones after it.
-          const run = () => wanted.reduce((previous, song, i) => previous.then((go) => go && convert(song, limit, wanted.length > 1 ? ` ${i + 1}/${wanted.length}` : "").then((file) => {
+          const run = () => { queue = wanted.reduce((previous, song, i) => previous.then((go) => go && convert(song, limit, wanted.length > 1 ? ` ${i + 1}/${wanted.length}` : "").then((file) => {
             if (file) attach([file]);
             return !!file;
-          })), Promise.resolve(true));
+          })), queue.then(() => !stopped)).catch(() => {}); };
           if (cfg.ask) prompt(wanted, limit, run, keep);
           else run();
         });
